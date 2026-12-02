@@ -13,7 +13,7 @@ public class ThreadBuilderTests
     public void ThreadBuilder_RequiresComposer()
     {
         var builder = new ThreadBuilder();
-        Assert.ThrowsException<ArgumentException>(() => builder.Build());
+        Assert.ThrowsExactly<ArgumentException>(() => builder.Build());
     }
 
     [TestMethod]
