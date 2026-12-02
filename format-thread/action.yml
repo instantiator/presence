@@ -19,6 +19,11 @@ inputs:
 runs:
   using: "composite"
   steps:
+    # The downloaded binaries are framework-dependent, so they need the .NET runtime they target
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 10.0.x
     - name: Download latest binaries
       shell: bash
       run: |
