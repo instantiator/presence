@@ -28,7 +28,7 @@ The CLI tools are available as binaries attached to each release and available t
   Presence.Posting.Console --version
   ```
 
-The homebrew formula will install standalone binaries that do not have a dependency on the .NET 8 runtime.
+The homebrew formula will install standalone binaries that do not have a dependency on the .NET 10 runtime.
 
 ## Option 2: Download binaries directly
 
@@ -54,8 +54,8 @@ Pick a binary for your operating system.
 
 NB. Each binary comes in 2 versions:
 
-- **Dependent:** Smaller binary, requires an installation of the .NET 8 runtime
-- **Self-contained:** Larger, has no dependency on .NET 8
+- **Dependent:** Smaller binary, requires an installation of the .NET 10 runtime
+- **Self-contained:** Larger, has no dependency on .NET 10
 
 ### Debugging information
 
