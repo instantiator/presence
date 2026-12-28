@@ -15,8 +15,9 @@ Use the test scripts to run tests locally.
 | ---------------------------------- | ---------------------------------------------- |
 | `scripts/run-unit-tests.sh`        | Run all unit tests across the solution.        |
 | `scripts/run-integration-tests.sh` | Run all integration tests across the solution. |
+| `scripts/test-watch-prs.sh`        | Test the script that watches pull requests.    |
 
-Both scripts accept an `-f` / `--filter` parameter to allow you to filter the tests that will run by name.
+The first two scripts accept an `-f` / `--filter` parameter to allow you to filter the tests that will run by name.
 
 A plain `dotnet test` runs the unit tests only. `test.runsettings` (wired in through `Directory.Build.props`) excludes `Integration` tests, because they post to real accounts. `scripts/run-integration-tests.sh` clears that setting to run them.
 
