@@ -16,6 +16,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Presence.Posting.Lib.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Presence.SocialFormat.Lib\Presence.SocialFormat.Lib.csproj" />
   </ItemGroup>
 
