@@ -11,7 +11,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="FishyFlip" Version="4.3.0" />
     <PackageReference Include="RestSharp" Version="114.1.0" />
   </ItemGroup>
 

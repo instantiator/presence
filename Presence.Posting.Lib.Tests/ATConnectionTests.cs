@@ -1,6 +1,5 @@
+using System.Net;
 using System.Text;
-using FishyFlip.Lexicon.App.Bsky.Embed;
-using FishyFlip.Lexicon.App.Bsky.Feed;
 using Presence.Posting.Lib.Config;
 using Presence.Posting.Lib.Connections;
 using Presence.Posting.Lib.Connections.AT;
@@ -54,8 +53,8 @@ public class ATConnectionTests
         var resultAsAT = (ATPostReference)result;
         Assert.AreEqual(post, resultAsAT.Origin);
         Assert.IsNotNull(resultAsAT.Uri);
-        Assert.IsFalse(string.IsNullOrWhiteSpace(resultAsAT.Uri.Rkey));
-        Assert.IsFalse(string.IsNullOrWhiteSpace(resultAsAT.Uri.Did?.ToString()));
+        Assert.IsFalse(string.IsNullOrWhiteSpace(resultAsAT.RKey));
+        Assert.IsFalse(string.IsNullOrWhiteSpace(resultAsAT.Did));
     }
 
     [TestMethod]
@@ -96,7 +95,6 @@ public class ATConnectionTests
         Assert.IsTrue(result.All(r => r.Network == SocialNetwork.AT));
         Assert.IsTrue(result.All(r => r.Origin != null));
         Assert.IsTrue(result.All(r => r is ATPostReference));
-        Assert.IsTrue(result.All(r => ((ATPostReference)r).Output != null));
         Assert.IsTrue(result.All(r => ((ATPostReference)r).Cid != null));
         Assert.IsTrue(result.All(r => ((ATPostReference)r).Did != null));
         Assert.IsTrue(result.All(r => ((ATPostReference)r).Uri != null));
@@ -121,6 +119,49 @@ public class ATConnectionTests
         };
         var result = await connection.PostAsync(post);
         Assert.IsFalse(string.IsNullOrWhiteSpace(result.NetworkReferences["rkey"]));
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public async Task ATConnection_PostsReplyWithImage_AndDeletes()
+    {
+        var posted = 0;
+        var server = new FakeServer(request => (HttpStatusCode.OK, request.Url.Split('.').Last() switch
+        {
+            "createSession" => """{"accessJwt":"access","refreshJwt":"refresh","handle":"test.example","did":"did:plc:test"}""",
+            "uploadBlob" => """{"blob":{"$type":"blob","mimeType":"image/png"}}""",
+            "createRecord" => $$"""{"uri":"at://did:plc:test/app.bsky.feed.post/key{{++posted}}","cid":"cid{{posted}}"}""",
+            _ => "{}",
+        }));
+        var account = new ATAccount("TEST1", new Dictionary<NetworkCredentialType, string?>
+        {
+            { NetworkCredentialType.AccountName, "test.example" },
+            { NetworkCredentialType.AppPassword, "secret-password" },
+            { NetworkCredentialType.Server, "pds.example" },
+        });
+        await using var connection = new ATConnection(account, server);
+        await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => connection.PostAsync(new CommonPost(0, ATThreadComposer.AtPostRenderRules)));
+        Assert.IsTrue(await connection.ConnectAsync());
+        Assert.AreEqual("test.example", connection.Author);
+
+        var image = new CommonPostImage { SourceUrl = new Uri(Path.GetFullPath("SampleData/icon.png")).ToString(), AltText = "alt text" };
+        var first = await connection.PostAsync(new CommonPost(0, ATThreadComposer.AtPostRenderRules) { Message = [new SocialSnippet("first")] });
+        var second = await connection.PostAsync(new CommonPost(1, ATThreadComposer.AtPostRenderRules) { Message = [new SocialSnippet("second")], Images = [image] }, first);
+        Assert.IsTrue(await connection.DeletePostAsync(second));
+
+        Assert.IsTrue(server.Requests.All(r => r.Url.StartsWith("https://pds.example/xrpc/", StringComparison.Ordinal)));
+        var records = server.Requests.Where(r => r.Url.EndsWith("createRecord", StringComparison.Ordinal)).Select(r => r.Json.GetProperty("record")).ToList();
+        Assert.IsFalse(records[0].TryGetProperty("reply", out _));
+        Assert.IsFalse(records[0].TryGetProperty("embed", out _));
+        Assert.AreEqual("cid1", records[1].GetProperty("reply").GetProperty("parent").GetProperty("cid").GetString());
+        Assert.AreEqual("alt text", records[1].GetProperty("embed").GetProperty("images")[0].GetProperty("alt").GetString());
+        var upload = server.Requests.Single(r => r.Url.EndsWith("uploadBlob", StringComparison.Ordinal));
+        Assert.AreEqual("image/png", upload.ContentType);
+        Assert.AreSequenceEqual(await File.ReadAllBytesAsync("SampleData/icon.png"), upload.Body);
+        Assert.AreEqual("key2", server.Requests.Last().Json.GetProperty("rkey").GetString());
+
+        await connection.DisconnectAsync();
+        Assert.IsFalse(connection.Connected);
     }
 
     [TestMethod]
@@ -193,15 +234,13 @@ public class ATConnectionTests
         Assert.IsNotNull(images);
         Assert.AreEqual(post.Images.Count, images.Length);
 
-        var embed = new EmbedImages(images: images.ToList());
-        var atPost = new Post
+        var atPost = new AtPost(post.ComposeText(), DateTime.UtcNow)
         {
-            Text = post.ComposeText(),
             Facets = ATConnection.GetFacets(post),
-            Embed = embed,
+            Embed = new AtImagesEmbed(images),
         };
 
         var response = await connection.AtPostAsync(atPost);
-        Assert.IsFalse(string.IsNullOrWhiteSpace(response.Uri?.Rkey));
+        Assert.IsFalse(string.IsNullOrWhiteSpace(new ATPostReference(response.Uri, response.Cid, "server", "handle").RKey));
     }
 }
