@@ -1,0 +1,3 @@
+# GitHub Actions unpacks an archive of this repository to run format-thread and post-thread.
+# It fails on these links, because their targets in the dev-qual submodule aren't in the archive.
+.claude/skills export-ignore
