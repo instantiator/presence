@@ -19,19 +19,19 @@ jobs:
   build-and-package:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # for MinVer
           submodules: true # dev-qual provides the C# build baseline
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
       - name: Build project
         run: ./build-sln.sh
       - name: Run tests
         run: ./scripts/run-unit-tests.sh
       - name: Create NuGet packages
         run: ./prepare-nuget-packages.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: nuget-packages
           if-no-files-found: error
@@ -43,10 +43,10 @@ jobs:
     needs: [build-and-package]
     steps:
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x # no checkout in this job, so no global.json to read
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: nuget-packages
           path: ${{ env.NuGetDirectory }}
@@ -63,12 +63,12 @@ jobs:
     needs: [validate_nuget]
     steps:
       - name: Get packages artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: nuget-packages
           path: ${{ env.NuGetDirectory }}
       - name: Setup .NET Core
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x # no checkout in this job, so no global.json to read
       # Publish all NuGet packages to NuGet.org

@@ -1,15 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Net.Http.Headers;
-using System.Security.Authentication;
 using System.Text;
-using FishyFlip;
-using FishyFlip.Lexicon;
-using FishyFlip.Lexicon.App.Bsky.Embed;
-using FishyFlip.Lexicon.App.Bsky.Feed;
-using FishyFlip.Lexicon.App.Bsky.Richtext;
-using FishyFlip.Lexicon.Com.Atproto.Repo;
-using FishyFlip.Models;
-using FishyFlip.Tools;
 using Presence.Posting.Lib.Constants;
 using Presence.SocialFormat.Lib.Helpers;
 using Presence.SocialFormat.Lib.Post;
@@ -25,16 +15,26 @@ public class ATConnection : AbstractNetworkConnection
             ? new Uri("https://" + account[NetworkCredentialType.Server])
             : new Uri("https://bsky.social");
 
-    public ATProtocol? Protocol { get; private set; }
-    public Session? Session { get; private set; }
-    public ATHandle? Author { get; private set; }
+    private readonly HttpMessageHandler? handler;
+    private AtProtoClient? client;
 
     [SetsRequiredMembers]
-    public ATConnection(ATAccount account) : base(account)
+    public ATConnection(ATAccount account) : this(account, null)
     {
     }
 
-    public override bool Connected => Session != null;
+    /// <param name="account">The account to connect to.</param>
+    /// <param name="handler">Replaces the network, for testing.</param>
+    [SetsRequiredMembers]
+    internal ATConnection(ATAccount account, HttpMessageHandler? handler) : base(account)
+    {
+        this.handler = handler;
+    }
+
+    /// <summary>The handle of the signed-in account.</summary>
+    public string? Author => client?.Session?.Handle;
+
+    public override bool Connected => client?.Session != null;
 
     protected override async Task RateLimitImplementationAsync(DateTime? lastAction)
     {
@@ -50,31 +50,21 @@ public class ATConnection : AbstractNetworkConnection
 
     protected override async Task<bool> ConnectImplementationAsync(INetworkAccount account)
     {
-        this.Protocol = new ATProtocolBuilder()
-            .EnableAutoRenewSession(true)
-            .WithInstanceUrl(Server(account))
-            .Build();
+        client?.Dispose();
+        client = new AtProtoClient(Server(account), handler);
 
         await RateLimitAsync();
-        var (session, error) = await Protocol.AuthenticateWithPasswordResultAsync(
+        await client.SignInAsync(
             RequireCredential(account, NetworkCredentialType.AccountName),
             RequireCredential(account, NetworkCredentialType.AppPassword));
-
-        if (error != null)
-        {
-            throw new AuthenticationException($"{error.StatusCode}: {error.Detail}");
-        }
-        this.Session = session ?? throw new AuthenticationException("Authentication returned no session");
-        this.Author = session.Handle;
 
         return Connected;
     }
 
     protected override async Task DisconnectImplementationAsync()
     {
-        Session = null;
-        Protocol?.Dispose();
-        Protocol = null;
+        client?.Dispose();
+        client = null;
     }
 
     private static string RequireCredential(INetworkAccount account, NetworkCredentialType type)
@@ -82,32 +72,34 @@ public class ATConnection : AbstractNetworkConnection
             ? value
             : throw new ArgumentException($"Missing credential: {type}", nameof(account));
 
-    [MemberNotNull(nameof(Protocol), nameof(Session), nameof(Author))]
-    private void RequireAuthenticated()
-    {
-        if (Protocol == null || Session == null || Author == null)
-        {
-            throw new InvalidOperationException("Not connected: call ConnectAsync first");
-        }
-    }
+    private AtProtoClient RequireClient()
+        => Connected && client != null ? client : throw NotConnected();
+
+    private static InvalidOperationException NotConnected() => new("Not connected: call ConnectAsync first");
 
     public override async Task<INetworkPostReference> PostAsync(CommonPost post, INetworkPostReference? replyTo = default)
     {
-        RequireAuthenticated();
-        var images = await Task.WhenAll(post.Images.Select(async i => await UploadImage(i)));
-        var embed = images.Length > 0 ? new EmbedImages(images: images.ToList()) : null;
-        var atPost = new Post
+        var author = Author ?? throw NotConnected();
+        var images = await Task.WhenAll(post.Images.Select(UploadImage));
+        var atPost = new AtPost(post.ComposeText(), DateTime.UtcNow)
         {
-            Text = post.ComposeText(),
             Facets = GetFacets(post),
-            Embed = embed,
+            Embed = images.Length > 0 ? new AtImagesEmbed(images) : null,
+            Reply = CreateReply(replyTo as ATPostReference),
         };
-
-        var response = await AtPostAsync(atPost, replyTo as ATPostReference);
-        return new ATPostReference(response, Server(Account).Host, Author.Handle, post);
+        var created = await AtPostAsync(atPost);
+        return new ATPostReference(created.Uri, created.Cid, Server(Account).Host, author, post);
     }
 
-    public async Task<Image> UploadImage(CommonPostImage cpi)
+    // Replies treat the previous post as the root of the thread, too (see #34)
+    private static AtReply? CreateReply(ATPostReference? replyTo)
+    {
+        if (replyTo == null) { return null; }
+        var previous = new AtRecordRef(replyTo.Uri, replyTo.Cid);
+        return new AtReply(previous, previous);
+    }
+
+    internal async Task<AtImage> UploadImage(CommonPostImage cpi)
     {
         var uri = cpi.SourceUrl.ToUri();
         if (uri == null) { throw new ArgumentException($"Could not parse image uri: {cpi.SourceUrl}", nameof(cpi)); }
@@ -116,9 +108,9 @@ public class ATConnection : AbstractNetworkConnection
         return image;
     }
 
-    public async Task<Image> UploadImage(Uri src, string alt)
+    private async Task<AtImage> UploadImage(Uri src, string alt)
     {
-        RequireAuthenticated();
+        var connected = RequireClient();
         var metadata = src.GetMetadata();
         if (!metadata.IsImage) { throw new ArgumentException($"Uri target is not an image: {src}", nameof(src)); }
         if (!metadata.IsFile && !metadata.IsHttp) { throw new ArgumentException($"Uri is neither file or link {src}", nameof(src)); }
@@ -126,27 +118,17 @@ public class ATConnection : AbstractNetworkConnection
         var mimeType = metadata.MimeType ?? throw new ArgumentException($"Could not determine the image type: {src}", nameof(src));
 
         using var httpClient = new HttpClient();
-        var stream = await src.GetStreamAsync(metadata, httpClient);
-        var content = new StreamContent(stream);
-        content.Headers.ContentLength = stream.CanSeek ? stream.Length : null;
-        content.Headers.ContentType = new MediaTypeHeaderValue(mimeType);
+        using var stream = await src.GetStreamAsync(metadata, httpClient);
+        using var data = new MemoryStream();
+        await stream.CopyToAsync(data);
 
         await RateLimitAsync();
-        var blobResult = await Protocol.Repo.UploadBlobAsync(content);
-        var success = blobResult.HandleResult();
-        if (success != null)
-        {
-            return new Image(success.Blob, alt);
-        }
-        else
-        {
-            throw new InvalidOperationException($"Error uploading image: {src}");
-        }
+        return new AtImage(await connected.UploadBlobAsync(data.ToArray(), mimeType), alt);
     }
 
-    public static List<Facet> GetFacets(CommonPost post)
+    internal static List<AtFacet> GetFacets(CommonPost post)
     {
-        var facets = new List<Facet>();
+        var facets = new List<AtFacet>();
         var allItems = post.Compose().Select((pair, index) => new { pair, index });
         foreach (var item in allItems)
         {
@@ -160,48 +142,35 @@ public class ATConnection : AbstractNetworkConnection
             {
                 case SnippetType.Link:
                     reference.RequireText("Link reference");
-                    facets.Add(Facet.CreateFacetLink(position, position + length, reference));
+                    facets.Add(new AtFacet(new AtByteSlice(position, position + length), [AtFacetFeature.ForLink(reference)]));
                     break;
                 case SnippetType.Tag:
                     text.RequireText("Tag text");
-                    // The tag .Text does not contain the # prefix, which is correct for the Facet.CreateFacetHashtag.
+                    // The tag .Text does not contain the # prefix, which is correct for the facet.
                     // The strings found in allData come from CommonPost.Compose, which does contain the prefix, which is correct.
-                    facets.Add(Facet.CreateFacetHashtag(position, position + length, text));
+                    facets.Add(new AtFacet(new AtByteSlice(position, position + length), [AtFacetFeature.ForTag(text)]));
                     break;
             }
         }
         return facets;
     }
 
-    public async Task<CreateRecordOutput> AtPostAsync(Post post, ATPostReference? replyTo = default)
+    internal async Task<AtRecordRef> AtPostAsync(AtPost post)
     {
-        RequireAuthenticated();
+        var connected = RequireClient();
         await RateLimitAsync();
-
-        var reply = replyTo != null
-            ? new ReplyRefDef(new StrongRef(replyTo.Uri, replyTo.Cid), new StrongRef(replyTo.Uri, replyTo.Cid))
-            : null;
-
-        var result = await Protocol.Feed.CreatePostAsync(
-            text: post.Text,
-            facets: post.Facets,
-            embed: post.Embed,
-            reply: reply,
-            validate: true);
-
-        return result.HandleResult() ?? throw new InvalidOperationException("Post was not created");
+        return await connected.CreatePostAsync(post);
     }
 
     public override async Task<bool> DeletePostAsync(INetworkPostReference reference)
     {
-        RequireAuthenticated();
+        var connected = RequireClient();
         await RateLimitAsync();
         if (reference is not ATPostReference atReference)
         {
             throw new ArgumentException($"Not an AT post reference: {reference.Network}", nameof(reference));
         }
-        var result = await Protocol.Feed.DeletePostAsync(atReference.RKey);
-        return result.HandleResult() != null;
+        await connected.DeletePostAsync(atReference.RKey);
+        return true;
     }
-
 }

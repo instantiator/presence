@@ -92,6 +92,6 @@ for BINARY in "${BINARIES[@]}"; do
 
   echo "Copying from: ${TMP_DIR}/release/${SYSTEM}/${BINARY_FILE}"
   echo "Copying to:   ${TARGET_DIRECTORY}/${BINARY_FILE}"
-  cp -rf "${TMP_DIR}/release/${SYSTEM}/${BINARY_FILE}" "${TARGET_DIRECTORY}/${BINARY_FILE}"
+  cp -Rf "${TMP_DIR}/release/${SYSTEM}/${BINARY_FILE}" "${TARGET_DIRECTORY}/${BINARY_FILE}"
   chmod +x "${TARGET_DIRECTORY}/${BINARY_FILE}"
 done

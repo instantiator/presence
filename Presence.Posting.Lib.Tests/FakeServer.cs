@@ -1,0 +1,35 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+
+namespace Presence.Posting.Lib.Tests;
+
+/// <summary>A request that a <see cref="FakeServer"/> received.</summary>
+internal sealed record SentRequest(string Url, string? Authorization, string? ContentType, byte[] Body)
+{
+    public JsonElement Json => JsonSerializer.Deserialize<JsonElement>(Body);
+}
+
+/// <summary>
+/// Stands in for the network: records each request, and answers using <paramref name="respond"/>.
+/// </summary>
+internal sealed class FakeServer(Func<SentRequest, (HttpStatusCode, string)> respond) : HttpMessageHandler
+{
+    public List<SentRequest> Requests { get; } = [];
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var sent = new SentRequest(
+            request.RequestUri?.ToString() ?? string.Empty,
+            request.Headers.Authorization?.ToString(),
+            request.Content?.Headers.ContentType?.MediaType,
+            request.Content == null ? [] : await request.Content.ReadAsByteArrayAsync(cancellationToken));
+        (HttpStatusCode status, string body) answer;
+        lock (Requests)
+        {
+            Requests.Add(sent);
+            answer = respond(sent);
+        }
+        return new HttpResponseMessage(answer.status) { Content = new StringContent(answer.body, Encoding.UTF8, "application/json") };
+    }
+}
