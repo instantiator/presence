@@ -12,8 +12,11 @@ on:
       - Presence.SocialFormat.Console/**
       - Presence.SocialFormat.Lib.Tests/**
       - Presence.Posting.Lib/**
+      - Presence.Posting.Console/**
       - Presence.Posting.Lib.Tests/**
       - Directory.Build.props
+      - Directory.Build.targets
+      - global.json
       - test.runsettings
       - scripts/run-*-tests.sh
       - .github/workflows/on-push-build-and-test.yaml
@@ -29,6 +32,8 @@ on:
       - Presence.Posting.Console/**
       - Presence.Posting.Lib.Tests/**
       - Directory.Build.props
+      - Directory.Build.targets
+      - global.json
       - test.runsettings
       - scripts/run-*-tests.sh
       - .github/workflows/on-push-build-and-test.yaml
@@ -46,12 +51,12 @@ jobs:
   build-and-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # for MinVer
           submodules: true # dev-qual provides the C# build baseline
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
       - name: Build project
         run: ./build-sln.sh
       - name: Run unit tests

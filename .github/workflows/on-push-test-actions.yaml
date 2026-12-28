@@ -47,7 +47,7 @@ jobs:
 
       # 2. create and post a thread from input provided from a file in the repository
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Format sample thread from file
         id: format-sample-thread
         uses: instantiator/presence/format-thread@main
