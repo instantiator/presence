@@ -4,6 +4,7 @@ using Presence.SocialFormat.Lib.Networks.Slack;
 using Presence.SocialFormat.Lib.Thread.Composition;
 
 namespace Presence.SocialFormat.Lib.Networks;
+
 public class ComposerFactory
 {
     public static IThreadComposer ForNetwork(SocialNetwork network)

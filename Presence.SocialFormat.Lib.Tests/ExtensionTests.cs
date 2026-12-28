@@ -11,7 +11,7 @@ public class ExtensionTests
     {
         var items = new List<int> { 1, 2, 3, 4, 5 };
         var interspersed = items.Intersperse(0);
-        Assert.AreEqual(new List<int> { 1, 0, 2, 0, 3, 0, 4, 0, 5 }, interspersed, new IEnumerableEqualityComparer<int>());
+        Assert.AreSequenceEqual(new List<int> { 1, 0, 2, 0, 3, 0, 4, 0, 5 }, interspersed);
     }
 
     public class TestObject
@@ -39,7 +39,7 @@ public class ExtensionTests
     {
         var items = new List<TestObject> { new TestObject { Id = 1, Name = "One" }, new TestObject { Id = 2, Name = "Two" }, new TestObject { Id = 3, Name = "Three" } };
         var interspersed = items.Intersperse(new TestObject { Id = 0, Name = "Zero" });
-        Assert.AreEqual(new List<TestObject> { new TestObject { Id = 1, Name = "One" }, new TestObject { Id = 0, Name = "Zero" }, new TestObject { Id = 2, Name = "Two" }, new TestObject { Id = 0, Name = "Zero" }, new TestObject { Id = 3, Name = "Three" } }, interspersed, new IEnumerableEqualityComparer<TestObject>());
+        Assert.AreSequenceEqual(new List<TestObject> { new TestObject { Id = 1, Name = "One" }, new TestObject { Id = 0, Name = "Zero" }, new TestObject { Id = 2, Name = "Two" }, new TestObject { Id = 0, Name = "Zero" }, new TestObject { Id = 3, Name = "Three" } }, interspersed);
     }
 
 }

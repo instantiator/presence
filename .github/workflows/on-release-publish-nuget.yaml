@@ -44,6 +44,8 @@ jobs:
     steps:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x # no checkout in this job, so no global.json to read
       - uses: actions/download-artifact@v4
         with:
           name: nuget-packages
@@ -67,6 +69,8 @@ jobs:
           path: ${{ env.NuGetDirectory }}
       - name: Setup .NET Core
         uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x # no checkout in this job, so no global.json to read
       # Publish all NuGet packages to NuGet.org
       # Use --skip-duplicate to prevent errors if a package with the same version already exists.
       # If you retry a failed workflow, already published packages will be skipped without error.

@@ -5,7 +5,7 @@
 
 ## Prerequisites
 
-- [.NET 8.0](https://dotnet.microsoft.com/en-us/download/dotnet/8.0) (download link)
+- [.NET 10.0](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) (download link)
 
 ## `Presence.SocialFormat.Lib`
 
