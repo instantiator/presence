@@ -9,7 +9,7 @@ Output from the first step is a fully formatted set of threads, one for each net
 
 For a worked example, see the sample workflow found in:
 
-* [`on-push-test-actions.yml`](https://github.com/instantiator/presence/blob/main/.github/workflows/on-push-test-actions.yml)
+* [`on-push-test-actions.yaml`](https://github.com/instantiator/presence/blob/main/.github/workflows/on-push-test-actions.yaml)
 
 ## Formatting
 
@@ -76,43 +76,36 @@ For information about configuration keys, see: [Network specific configuration](
 
 NB. If you have not provided a thread for each social network configured, the posts that can be sent will be sent, but the step will report failure.
 
-There are several ways to provide configuration:
+There are 2 ways to provide configuration:
 
-1. Provide all secrets as JSON _(simplest option)_
-2. Craft the JSON configuration _(better control of your secrets)_
-3. As environment variables _(probably easiest to read)_
+1. As JSON
+2. As environment variables _(probably easiest to read)_
 
-#### 1. Provide all secrets as JSON _(simplest option)_
+NB. Name each secret you need, rather than passing them all with `toJson(secrets)`. That would give the action secrets it has no use for, and GitHub may hold the workflow for approval as potentially malicious.
 
-If you're confident you have no other important secrets in your repository, it's simplest to provide all your secrets as a JSON object.
+#### 1. Provide the configuration as JSON
 
-This is the approach shown in: [`on-push-test-actions.yml`](https://github.com/instantiator/presence/blob/main/.github/workflows/on-push-test-actions.yml)
+Provide a single `config` input containing a JSON dictionary of all configuration. `toJson` adds the quotes around each secret, and escapes any special characters in it.
 
-It's also the option that will require the least maintenance if you intend to add more credentials/secrets in future.
-
-```yaml
-with:
-    thread: ${{ steps.format-thread.outputs.format-response }}
-    config: ${{ toJson(secrets) }}
-```
-
-#### 2. Craft the JSON configuration _(better control of your secrets)_
-
-Provide a single `config` input containing a JSON dictionary of all configuration.
-
-This is a little more complex, but allows you much better control of which information is passed to the action.
+This is the approach shown in: [`on-push-test-actions.yaml`](https://github.com/instantiator/presence/blob/main/.github/workflows/on-push-test-actions.yaml)
 
 ```yaml
 with:
     thread: ${{ steps.format-thread.outputs.format-response }}
-    config: "{ \"PRESENCE_ACCOUNTS\": \"TEST0,TEST1\", \"TEST0_CONSOLE_PRINTPREFIX\": \"[TEST0-GHA]\", \"TEST1_AT_ACCOUNTNAME\": \"${{ secrets.TEST1_AT_ACCOUNTNAME }}\", \"TEST1_AT_APPPASSWORD\": \"${{ secrets.TEST1_AT_APPPASSWORD }}\" }"
+    config: |
+      {
+        "PRESENCE_ACCOUNTS": "TEST0,TEST1",
+        "TEST0_CONSOLE_PRINTPREFIX": "[TEST0-GHA]",
+        "TEST1_AT_ACCOUNTNAME": ${{ toJson(secrets.TEST1_AT_ACCOUNTNAME) }},
+        "TEST1_AT_APPPASSWORD": ${{ toJson(secrets.TEST1_AT_APPPASSWORD) }}
+      }
 ```
 
-#### 3. Provide environment variables _(probably easiest to read)_
+#### 2. Provide environment variables _(probably easiest to read)_
 
 Pass individual secrets as environment variables.
 
-Similarly, this grants you item-by-item control of which information is passed to the action.
+This also gives you item-by-item control of which information is passed to the action.
 
 ```yaml
 with:

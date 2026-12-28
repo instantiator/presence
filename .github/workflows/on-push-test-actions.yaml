@@ -41,7 +41,15 @@ jobs:
         uses: instantiator/presence/post-thread@main
         with:
           thread: ${{ steps.format-basic-thread.outputs.format-response }}
-          config: ${{ toJson(secrets) }}
+          # Only the test accounts: passing every secret would expose the NuGet key too
+          config: &test-accounts |
+            {
+              "PRESENCE_ACCOUNTS": ${{ toJson(secrets.PRESENCE_ACCOUNTS) }},
+              "TEST0_CONSOLE_PRINTPREFIX": ${{ toJson(secrets.TEST0_CONSOLE_PRINTPREFIX) }},
+              "TEST1_AT_ACCOUNTNAME": ${{ toJson(secrets.TEST1_AT_ACCOUNTNAME) }},
+              "TEST1_AT_APPPASSWORD": ${{ toJson(secrets.TEST1_AT_APPPASSWORD) }},
+              "TEST2_SLACKWEBHOOK_INCOMINGWEBHOOKURL": ${{ toJson(secrets.TEST2_SLACKWEBHOOK_INCOMINGWEBHOOKURL) }}
+            }
       - name: Summarise the basic thread posting activity
         run: echo "${{ steps.post-basic-thread.outputs.post-thread-summary }}"
 
@@ -61,6 +69,6 @@ jobs:
         uses: instantiator/presence/post-thread@main
         with:
           thread: ${{ steps.format-sample-thread.outputs.format-response }}
-          config: ${{ toJson(secrets) }}
+          config: *test-accounts
       - name: Summarise the sample thread posting activity
         run: echo "${{ steps.post-sample-thread.outputs.post-thread-summary }}"
