@@ -13,3 +13,6 @@ release/
 
 # Local working copies of plans; the record is a comment on the plan's GitHub issue
 .plans/
+
+# One worktree per piece of work, created by scripts/start-issue.sh
+.claude/worktrees/
