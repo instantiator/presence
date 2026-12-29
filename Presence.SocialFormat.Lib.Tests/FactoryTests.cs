@@ -1,4 +1,7 @@
 using Presence.SocialFormat.Lib.Networks;
+using Presence.SocialFormat.Lib.Networks.AT;
+using Presence.SocialFormat.Lib.Networks.Console;
+using Presence.SocialFormat.Lib.Networks.Slack;
 
 namespace Presence.SocialFormat.Lib.Tests;
 
@@ -7,13 +10,30 @@ namespace Presence.SocialFormat.Lib.Tests;
 public class FactoryTests
 {
     [TestMethod]
-    public void ComposerFactory_CanCreate_AllThreadComposers()
+    public void ComposerFactory_Enumerates_AllSupportedNetworks()
     {
-        foreach (var network in Enum.GetValues<SocialNetwork>())
-        {
-            var composer = ComposerFactory.ForNetwork(network);
-            Assert.IsNotNull(composer, $"ComposerFactory could not create an IThreadComposer for: {network}");
-            Assert.AreEqual(network, composer.Identity.Network);
-        }
+        var expected = Enum.GetValues<SocialNetwork>();
+        CollectionAssert.AreEquivalent(expected, ComposerFactory.SupportedNetworks.ToList());
+    }
+
+    [TestMethod]
+    [DataRow(SocialNetwork.Console, typeof(ConsoleThreadComposer))]
+    [DataRow(SocialNetwork.AT, typeof(ATThreadComposer))]
+    [DataRow(SocialNetwork.SlackWebhook, typeof(SlackThreadComposer))]
+    public void ComposerFactory_CanCreate_ThreadComposer(SocialNetwork network, Type expectedType)
+    {
+        var composer = ComposerFactory.ForNetwork(network);
+        Assert.IsInstanceOfType(composer, expectedType);
+        Assert.AreEqual(network, composer.Identity.Network);
+    }
+
+    [TestMethod]
+    public void ComposerFactory_CreatesNewComposer_EachTime()
+        => Assert.AreNotSame(ComposerFactory.ForNetwork(SocialNetwork.Console), ComposerFactory.ForNetwork(SocialNetwork.Console));
+
+    [TestMethod]
+    public void ComposerFactory_UnsupportedNetwork_ThrowsNotSupportedException()
+    {
+        Assert.ThrowsExactly<NotSupportedException>(() => ComposerFactory.ForNetwork((SocialNetwork)999));
     }
 }
