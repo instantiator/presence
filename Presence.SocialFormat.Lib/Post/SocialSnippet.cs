@@ -151,7 +151,7 @@ public class SocialSnippet
     private SocialSnippet? Remainder(string text) =>
         string.IsNullOrWhiteSpace(text) ? null : new SocialSnippet(text, SnippetType, Reference);
 
-    /// <summary>The length of the longest start of the text that fits the space and ends between visible characters.</summary>
+    /// <summary>Cuts only between visible characters, as anywhere else could break an emoji or accent in two.</summary>
     private static int LengthThatFits(string text, int space) =>
         StringInfo.ParseCombiningCharacters(text).Append(text.Length).LastOrDefault(end => end <= space);
 
