@@ -18,6 +18,8 @@ In `Presence.SocialFormat.Lib/Networks/<network>/`:
 
 If the network counts anything besides the characters a post shows, eg. the address of each link, set `CountLength` in the composer's `PostRenderRules`. For an example, see how Slack's uses [`SlackMrkdwn`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Networks/Slack/SlackMrkdwn.cs).
 
+If the network can't link text, set `ShowLinkUrls`, so that each link's address follows its text. For an example, see [`MastodonThreadComposer`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Networks/Mastodon/MastodonThreadComposer.cs).
+
 Give every parameter of its constructor a default value.
 
 ## 3. Post to it
@@ -36,6 +38,7 @@ For the connection:
 
 - Give it one public constructor, which takes only your account class.
 - If the network limits how often you can post, set `MinInterval`, and call `RateLimitAsync` before each request.
+- To upload images, read each with `ReadAsync`. If people give the address of their server, read it with `ToServerUri`. Both explain what's wrong if they fail. For an example, see [`MastodonConnection`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/Connections/Mastodon/MastodonConnection.cs).
 - Once a post is being sent, don't cancel it, as it would be unclear whether it had arrived. Pass `CancellationToken.None` to that request.
 - Never put credentials in an error message.
 - If part of a post can't be sent, but the rest can, add a warning to the reference's `Notifications`.
@@ -45,9 +48,9 @@ The base class does the rest, including sending threads, and checking that the a
 ## 4. Test it
 
 - Add the network to `FactoryTests` in both test projects.
-- Write unit tests that use a stand-in for the network, as `SlackWebhookConnectionTests` does.
+- Write unit tests that use a stand-in for the network, as `SlackWebhookConnectionTests` does. If you use your own `HttpClient`, `FakeServer` can answer it, as in `MastodonConnectionTests`.
 - Write integration tests that post to a test account, as `SlackConnectionTests` does. See [Testing](testing.md).
-- Add the test account's settings to [`on-push-integration-tests.yaml`](https://github.com/instantiator/presence/blob/main/.github/workflows/on-push-integration-tests.yaml), as secrets. A maintainer needs to add the secrets to the repository.
+- Add the test account's settings to [`on-push-integration-tests.yaml`](https://github.com/instantiator/presence/blob/main/.github/workflows/on-push-integration-tests.yaml), and its prefix to `PRESENCE_ACCOUNTS` there. Take anything private from a secret, which a maintainer needs to add to the repository.
 
 ## 5. Document it
 

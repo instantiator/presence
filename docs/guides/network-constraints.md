@@ -15,6 +15,7 @@ For more information on each network's default configuration, see each `IThreadC
 | `Console`       | `ConsoleThreadComposer` | `100`           | 4                 | 4                     | For testing |
 | `AT`            | `ATThreadComposer`      | `300`           | 4                 | 4                     | eg. BlueSky |
 | `SlackWebhook`  | `SlackThreadComposer`   | [`4000`](#how-slack-counts-characters) | 4                 | 4                     | [Local images aren't posted yet](https://github.com/instantiator/presence/issues/35) |
+| `Mastodon`      | `MastodonThreadComposer` | [`500`](#how-mastodon-counts-characters) | 4                 | 4                     | Any Mastodon server |
 
 ### How Slack counts characters
 
@@ -23,6 +24,14 @@ Slack recommends messages of up to 4,000 characters, so Presence starts a new po
 Presence counts everything it sends: a link's address as well as its text, and `&`, `<` and `>` as the 4 or 5 characters they're sent as. So a post can end a little before the 4,000 characters you see.
 
 A link's address can't be shortened. If it's too long for a post by itself (nearly 4,000 characters), composing the thread fails.
+
+### How Mastodon counts characters
+
+Mastodon counts every web address as 23 characters, however long it is. It counts an emoji as 1, but Presence counts most as 2 or more, so a post can end a little early.
+
+Some servers allow longer posts than 500 characters, but Presence doesn't use the extra room.
+
+Mastodon counts an animated GIF as a video, and refuses a post that has one along with any other image.
 
 ## Thread posting
 
@@ -33,3 +42,4 @@ Each network's rate-limiting mechanism works differently. The quick summaries in
 | `Console`       | `ConsoleThreadComposer` | ∞                                  | N/A                                                                                 |
 | `AT`            | `ATThreadComposer`      | 1666 creates/hr, 11666 creates/day | [Rate limits](https://docs.bsky.app/docs/advanced-guides/rate-limits) (BlueSky API) |
 | `SlackWebhook`  | `SlackThreadComposer`   | 1 post/sec (short busts < 1/sec)   | [Rate limits](https://api.slack.com/apis/rate-limits) (Slack API)                   |
+| `Mastodon`      | `MastodonThreadComposer` | 300 requests in 5 mins, 300 posts in 3 hrs, 30 images in 30 mins | [Rate limits](https://docs.joinmastodon.org/api/rate-limits/) (Mastodon API) |

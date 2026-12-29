@@ -29,6 +29,7 @@ Examples of supported networks are:
 
 - `Console` - the 'Console' network (prints to console, useful for testing)
 - `AT` - an AT-network (ie. BlueSky)
+- `Mastodon` - a Mastodon server
 
 ### Outputs
 
