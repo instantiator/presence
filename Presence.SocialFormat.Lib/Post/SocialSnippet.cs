@@ -51,33 +51,21 @@ public class SocialSnippet
             return (this, null);
         }
 
-        var remainingWords = Text.Split(rules.SplitSnippetTextOn).ToList();
-
-        if (remainingWords.First().Length >= space)
-        {
-            return (null, this);
-        }
-
-        var firstWords = new List<string>();
-        // while the next word will fit...
-        while (string.Join(rules.WordSpace, firstWords.Append(remainingWords.First())).Length < space)
-        {
-            // pop the next word, and append to first words
-            firstWords.Add(remainingWords.First());
-            remainingWords.RemoveAt(0);
-        }
+        var words = Text.Split(rules.SplitSnippetTextOn);
+        var count = CountThatFit(words, space - 1, rules);
+        if (count == 0) { return (null, this); }
 
         // images go on the first snippet
         var first = new SocialSnippet
         {
             SnippetType = SnippetType,
             Reference = Reference,
-            Text = string.Join(rules.WordSpace, firstWords),
+            Text = string.Join(rules.WordSpace, words[..count]),
             Images = Images,
             NoSpaceBefore = NoSpaceBefore
         };
 
-        return (first, Remainder(string.Join(rules.WordSpace, remainingWords)));
+        return (first, Remainder(string.Join(rules.WordSpace, words[count..])));
     }
 
     /// <summary>
@@ -121,17 +109,8 @@ public class SocialSnippet
         var textSpace = space - rules.TruncationMark.Length;
         if (textSpace < 0) { throw TooLarge(); }
 
-        var remainingWords = Text.Split(rules.SplitSnippetTextOn).ToList();
-        var fittedWords = new List<string>();
-
-        while (remainingWords.Count > 0 && string.Join(rules.WordSpace, fittedWords.Append(remainingWords.First())).Length <= textSpace)
-        {
-            // pop the next word, and append to first words
-            fittedWords.Add(remainingWords.First());
-            remainingWords.RemoveAt(0);
-        }
-
-        var kept = string.Join(rules.WordSpace, fittedWords);
+        var words = Text.Split(rules.SplitSnippetTextOn);
+        var kept = string.Join(rules.WordSpace, words[..CountThatFit(words, textSpace, rules)]);
         if (string.IsNullOrWhiteSpace(kept)) { kept = Text[..LengthThatFits(Text, textSpace)]; }
         // with no truncation mark, there may be nothing left to show
         if (string.IsNullOrWhiteSpace(kept + rules.TruncationMark)) { throw TooLarge(); }
@@ -159,6 +138,18 @@ public class SocialSnippet
     /// <summary>Null if only spaces are left, so that a split can never produce a blank post.</summary>
     private SocialSnippet? Remainder(string text) =>
         string.IsNullOrWhiteSpace(text) ? null : new SocialSnippet(text, SnippetType, Reference);
+
+    /// <summary>How many of the first words fit in the space, once joined together.</summary>
+    private static int CountThatFit(string[] words, int space, PostRenderRules rules)
+    {
+        var length = 0;
+        for (var count = 0; count < words.Length; count++)
+        {
+            length += (count > 0 ? rules.WordSpace.Length : 0) + words[count].Length;
+            if (length > space) { return count; }
+        }
+        return words.Length;
+    }
 
     /// <summary>Cuts only between visible characters, as anywhere else could break an emoji or accent in two.</summary>
     private static int LengthThatFits(string text, int space) =>

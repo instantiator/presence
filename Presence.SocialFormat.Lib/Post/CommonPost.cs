@@ -25,8 +25,27 @@ public class CommonPost
             (Prefix.Any() && !Message.Any() ? Rules.PrefixToMainJoin.Length : 0) -
             (Suffix.Any() && !Message.Any() ? Rules.MainToSuffixJoin.Length : 0);
 
-    public bool Fits(params IEnumerable<SocialSnippet> snippets) =>
-        !MarkedComplete && ComposeText(Rules, Prefix, Message.Concat(snippets), Suffix).Length <= Rules.MaxLength;
+    /// <summary>The length after the last <see cref="Add"/>, so that a long post isn't measured again for each snippet.</summary>
+    private int? lengthSoFar;
+
+    /// <summary>Whether snippets can be added to the end of the message, without making the post too long.</summary>
+    internal bool Fits(params IEnumerable<SocialSnippet> snippets) => !MarkedComplete && LengthWith(snippets) <= Rules.MaxLength;
+
+    /// <summary>
+    /// Adds a snippet to the end of the message.
+    ///
+    /// NB. Only for a post that is being composed: once this is used, change the post in no other way until it's finished.
+    /// </summary>
+    internal void Add(SocialSnippet snippet)
+    {
+        lengthSoFar = LengthWith([snippet]);
+        Message = Message.Append(snippet);
+    }
+
+    private int LengthWith(IEnumerable<SocialSnippet> snippets) =>
+        lengthSoFar is { } length
+            ? length + snippets.Sum(snippet => (snippet.NoSpaceBefore ? 0 : Rules.WordSpace.Length) + snippet.Compose(Rules).Length)
+            : ComposeText(Rules, Prefix, Message.Concat(snippets), Suffix).Length;
 
     public string ComposeText() => ComposeText(Rules, Prefix, Message, Suffix);
 

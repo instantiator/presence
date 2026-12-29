@@ -172,7 +172,7 @@ public abstract class AbstractThreadComposer : IThreadComposer
     {
         if (post.Fits(snippet))
         {
-            post.Message = post.Message.Append(snippet);
+            post.Add(snippet);
             return null;
         }
         if (!snippet.MayDivide) { return snippet; }
@@ -180,7 +180,7 @@ public abstract class AbstractThreadComposer : IThreadComposer
         var (first, rest) = snippet.Divide(post.MessageSpace, PostRules);
         if (first == null) { return snippet; }
 
-        post.Message = post.Message.Append(first);
+        post.Add(first);
         return rest;
     }
 
@@ -191,7 +191,7 @@ public abstract class AbstractThreadComposer : IThreadComposer
     private SocialSnippet? AddToEmptyPost(CommonPost post, SocialSnippet snippet)
     {
         var (first, rest) = post.Fits(snippet) ? (snippet, null) : CutForEmptyPost(snippet, post.MessageSpace);
-        post.Message = post.Message.Append(first);
+        post.Add(first);
         return rest;
     }
 
