@@ -62,15 +62,4 @@ public class CommonPost
 
         return all;
     }
-
-    public static CommonPost ImageOverflowPost(int index, PostRenderRules rules, IEnumerable<CommonPostImage> images, string text, IEnumerable<SocialSnippet> prefix, IEnumerable<SocialSnippet> suffix)
-    {
-        return new CommonPost(index, rules)
-        {
-            Prefix = prefix.ToList(),
-            Message = [new SocialSnippet(text)],
-            Suffix = suffix.ToList(),
-            Images = images.ToList()
-        };
-    }
 }

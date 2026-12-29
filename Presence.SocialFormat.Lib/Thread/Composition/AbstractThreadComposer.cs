@@ -51,7 +51,7 @@ public abstract class AbstractThreadComposer : IThreadComposer
                 }
             }
             UpliftPostImages(posts);
-            ArrangePostImages(posts);
+            ArrangePostImages(posts, tags);
 
             // if only 1 post, remove the counter from all posts
             if (posts.Count < 2 && ThreadRules.OnlyCountThreads)
@@ -75,7 +75,7 @@ public abstract class AbstractThreadComposer : IThreadComposer
 
     protected static void UpliftPostImages(IEnumerable<CommonPost> posts)
     {
-        foreach (var (post, index) in posts.Select((p, i) => (p, i)))
+        foreach (var post in posts)
         {
             var snippet_images = post.Message.Where(snippet => snippet.SnippetType == SnippetType.Image);
             var snippets_with_images = post.Message.Where(snippet => snippet.Images.Count > 0).ToList();
@@ -92,39 +92,47 @@ public abstract class AbstractThreadComposer : IThreadComposer
         }
     }
 
-    protected void ArrangePostImages(List<CommonPost> posts)
+    protected void ArrangePostImages(List<CommonPost> posts, IEnumerable<SocialSnippet> tags)
     {
-        int index = 0;
-        while (index < posts.Count)
+        // a post given surplus images is checked in its turn
+        for (var index = 0; index < posts.Count; index++)
         {
-            var post = posts[index];
-            if (post.Images.Count > ThreadRules.MaxImagesPerPost)
+            if (posts[index].Images.Count > ThreadRules.MaxImagesPerPost)
             {
-                switch (ThreadRules.ImageOverflowRule)
-                {
-                    case ImageOverflowRule.DropImages:
-                        post.Images = post.Images.Take(ThreadRules.MaxImagesPerPost).ToList();
-                        break;
-                    case ImageOverflowRule.OverflowIntoNextPost:
-                        var overflowIntoNext = post.Images.Skip(ThreadRules.MaxImagesPerPost).ToList();
-                        post.Images = post.Images.Take(ThreadRules.MaxImagesPerPost).ToList();
-                        if (index + 1 < posts.Count)
-                            posts[index + 1].Images.AddRange(overflowIntoNext);
-                        else
-                            posts.Insert(index + 1, CommonPost.ImageOverflowPost(index + 1, PostRules, overflowIntoNext, ThreadRules.ImageOverflowText, post.Prefix, post.Suffix));
-                        break;
-                    case ImageOverflowRule.OverflowInsertNewPost:
-                        var overflowInsert = post.Images.Skip(ThreadRules.MaxImagesPerPost).ToList();
-                        post.Images = post.Images.Take(ThreadRules.MaxImagesPerPost).ToList();
-                        posts.Insert(index + 1, CommonPost.ImageOverflowPost(index + 1, PostRules, overflowInsert, ThreadRules.ImageOverflowText, post.Prefix, post.Suffix));
-                        break;
-                }
+                MoveSurplusImages(posts, index, tags);
             }
-            index++;
         }
 
         // renumber
         posts.Select((p, i) => (p, i)).ToList().ForEach((pi) => pi.p.Index = pi.i);
+    }
+
+    /// <summary>
+    /// Takes the images a post can't hold, and drops them or moves them to the post after it.
+    /// </summary>
+    private void MoveSurplusImages(List<CommonPost> posts, int index, IEnumerable<SocialSnippet> tags)
+    {
+        var post = posts[index];
+        var surplus = post.Images.Skip(ThreadRules.MaxImagesPerPost).ToList();
+        post.Images = post.Images.Take(ThreadRules.MaxImagesPerPost).ToList();
+        if (ThreadRules.ImageOverflowRule == ImageOverflowRule.DropImages) { return; }
+
+        var next = index + 1;
+        if (ThreadRules.ImageOverflowRule == ImageOverflowRule.OverflowInsertNewPost || next == posts.Count)
+        {
+            posts.Insert(next, CreateImageOverflowPost(next, tags));
+        }
+        posts[next].Images.AddRange(surplus);
+    }
+
+    /// <summary>
+    /// A post to hold surplus images, numbered and tagged like any other.
+    /// </summary>
+    private CommonPost CreateImageOverflowPost(int index, IEnumerable<SocialSnippet> tags)
+    {
+        var post = CreateNewPost(index, tags);
+        post.Message = [new SocialSnippet(ThreadRules.ImageOverflowText)];
+        return post;
     }
 
     /// <summary>
@@ -234,9 +242,5 @@ public abstract class AbstractThreadComposer : IThreadComposer
         }
 
         return post;
-    }
-    protected bool Fits(CommonPost currentPost, SocialSnippet nextSnippet)
-    {
-        return currentPost.MessageSpace >= nextSnippet.Compose(PostRules).Length;
     }
 }
