@@ -22,6 +22,8 @@ Slack recommends messages of up to 4,000 characters, so Presence starts a new po
 
 Presence counts everything it sends: a link's address as well as its text, and `&`, `<` and `>` as the 4 or 5 characters they're sent as. So a post can end a little before the 4,000 characters you see.
 
+A link's address can't be shortened. If it's too long for a post by itself (nearly 4,000 characters), composing the thread fails.
+
 ## Thread posting
 
 Each network's rate-limiting mechanism works differently. The quick summaries in the table below lose a lot of detail. See each network's documentation for full details.

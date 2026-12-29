@@ -34,7 +34,7 @@ https://instantiator.dev/presence
 
 If a link's text is too long for a post, the text shown is shortened and ends with `…`. It still leads to the same address. The same happens to an address by itself.
 
-A network that shows the address in place of the text can't shorten it, so composing the thread fails.
+Some networks need the whole address to fit in the post: those that show it in place of the text, and those that count it towards the limit, [as Slack does](network-constraints.md#how-slack-counts-characters). If it doesn't fit, composing the thread fails.
 
 Punctuation next to a link stays next to it, and isn't part of the link:
 
