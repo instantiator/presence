@@ -70,7 +70,11 @@ jobs:
         with:
           name: binaries
       - name: Unzip the binaries
+        if: runner.os != 'Windows'
         run: unzip "Presence-${{ matrix.system }}.zip" -d bin
+      - name: Unzip the binaries (Windows runners don't have unzip)
+        if: runner.os == 'Windows'
+        run: 7z x "Presence-${{ matrix.system }}.zip" -obin
       - name: Check that the binaries are signed
         if: runner.os == 'macOS'
         run: codesign -v bin/*
