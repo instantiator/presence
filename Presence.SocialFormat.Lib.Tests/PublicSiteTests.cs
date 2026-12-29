@@ -7,30 +7,11 @@ namespace Presence.SocialFormat.Lib.Tests;
 /// </summary>
 [TestClass]
 [TestCategory("Integration")]
-public class PublicSiteTests(TestContext context)
+public class PublicSiteTests
 {
-    private const string Site = "https://instantiator.dev";
+    private const string Site = OnlineTestAttribute.Website;
 
-    /// <summary>
-    /// Gives a warning in place of a result if the site is unavailable, so that a failure is always a fault in our code.
-    /// </summary>
-    [TestInitialize]
-    public async Task RequireSite()
-    {
-        try
-        {
-            using var http = new HttpClient();
-            (await http.GetAsync(Site)).EnsureSuccessStatusCode();
-        }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
-        {
-            var warning = $"{Site} is unavailable, so this test was skipped: {e.Message}";
-            context.DisplayMessage(MessageLevel.Warning, warning);
-            Assert.Inconclusive(warning);
-        }
-    }
-
-    [TestMethod]
+    [OnlineTest(Site)]
     [DataRow("/", true, false)]
     [DataRow("/presence/images/icon.png", true, true)]
     [DataRow("/no-such-page", false, false)]
@@ -42,7 +23,7 @@ public class PublicSiteTests(TestContext context)
         Assert.AreEqual(expectImage, metadata.IsImage);
     }
 
-    [TestMethod]
+    [OnlineTest(Site)]
     public async Task Content_CanBeRead()
     {
         using var reader = new StreamReader(await new Uri(Site).GetStreamAsync());
