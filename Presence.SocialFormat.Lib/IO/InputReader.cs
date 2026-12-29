@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 
 namespace Presence.SocialFormat.Lib.IO;
 
@@ -24,25 +23,11 @@ public class InputReader
         if (string.IsNullOrWhiteSpace(input)) { throw new InvalidDataException($"{source} contains no data"); }
         try
         {
-            return JsonSerializer.Deserialize<T>(input, opts) ?? throw new InvalidDataException($"{source} contains no data");
+            return JsonSerializer.Deserialize<T>(input, JsonFormat.Options) ?? throw new InvalidDataException($"{source} contains no data");
         }
         catch (JsonException e)
         {
             throw new JsonException($"{source} isn't the JSON expected. {e.Message}", e);
         }
     }
-
-    // strict on unknown properties, relaxed on case sensitivity
-    private static readonly JsonSerializerOptions opts = new JsonSerializerOptions()
-    {
-        PropertyNameCaseInsensitive = true,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        Converters =
-        {
-            new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)
-        },
-        WriteIndented = true
-    };
-
 }
