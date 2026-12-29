@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Authentication;
 using System.Text;
 using System.Text.Json;
+using Presence.Posting.Lib.Connections;
 using Presence.Posting.Lib.Connections.Mastodon;
 using Presence.Posting.Lib.Connections.Slack;
 using Presence.Posting.Lib.Constants;
@@ -18,6 +19,7 @@ public class SlackAppConnectionTests
     private const string Secret = "not-a-real-token";
     private const string Token = $"xoxb-{Secret}";
     private const string UploadAddress = "https://files.example/upload/secret-address";
+    private const string Permalink = "https://example.slack.com/archives/C123/p10";
     private const string Icon = "file:///SampleData/icon.png";
 
     internal static SlackAccount CreateFakeAccount(string token = Token) => new("TEST2", new Dictionary<NetworkCredentialType, string?>
@@ -35,6 +37,7 @@ public class SlackAppConnectionTests
         {
             "chat.postMessage" => $$"""{"ok":true,"channel":"C123","ts":"{{++messages}}.0"}""",
             "files.getUploadURLExternal" => $$"""{"ok":true,"upload_url":"{{UploadAddress}}/{{++files}}","file_id":"F{{files}}"}""",
+            "chat.getPermalink" => $$"""{"ok":true,"channel":"C123","permalink":"{{Permalink}}"}""",
             _ => """{"ok":true}"""
         }));
     }
@@ -175,6 +178,181 @@ public class SlackAppConnectionTests
     }
 
     [TestMethod]
+    public async Task Post_GivesItsLink()
+    {
+        var server = CreateFakeServer();
+        await using var connection = await ConnectAsync(server);
+
+        var post = await connection.PostAsync(CreatePost());
+
+        Assert.AreEqual("channel=C123&message_ts=1.0", BodyOf(CallsTo(server, "chat.getPermalink").Single()));
+        Assert.AreEqual(Permalink, post.Link);
+        Assert.AreEqual(post.Link, post.NetworkReferences["link"]);
+    }
+
+    [TestMethod]
+    [DataRow(200, """{"ok":false,"error":"message_not_found"}""")]
+    [DataRow(200, """{"ok":true}""")]
+    [DataRow(200, "<html>")]
+    [DataRow(429, "")]
+    public async Task PostWithoutALink_IsStillSent_AndTheThreadCarriesOn(int status, string body)
+    {
+        await using var connection = await ConnectAsync(CreateServerThatAnswers("chat.getPermalink", (HttpStatusCode)status, body));
+
+        var posted = (await connection.PostAsync([CreatePost("one"), CreatePost("two")])).ToList();
+
+        Assert.AreSequenceEqual(["1.0", "2.0"], posted.Select(post => post.NetworkReferences["ts"]).ToList());
+        Assert.IsTrue(posted.All(post => post.Link == null));
+    }
+
+    [TestMethod]
+    public async Task CancellingWhileFindingALink_StillListsThePost()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var server = CreateFakeServer(request =>
+        {
+            if (MethodOf(request) == "chat.getPermalink") { cancellation.Cancel(); }
+            cancellation.Token.ThrowIfCancellationRequested();
+            return null;
+        });
+        await using var connection = await ConnectAsync(server);
+
+        var error = await Assert.ThrowsExactlyAsync<ThreadPostingException>(() => connection.PostAsync([CreatePost("one"), CreatePost("two")], cancellation.Token));
+
+        Assert.IsInstanceOfType<OperationCanceledException>(error.InnerException);
+        Assert.AreEqual("1.0", error.Posted.Single().NetworkReferences["ts"]);
+        Assert.IsNull(error.Posted.Single().Link);
+    }
+
+    /// <summary>Deletes with a reference made from the values that were kept, as a caller would later.</summary>
+    [TestMethod]
+    public async Task Delete_AlsoDeletesThePostsImages()
+    {
+        var server = CreateFakeServer();
+        await using var connection = await ConnectAsync(server);
+        var kept = (await connection.PostAsync(CreatePost("Hello", CreateImage(), CreateImage()))).NetworkReferences;
+
+        Assert.IsTrue(await connection.DeletePostAsync(new SlackPostReference(kept["channel"]!, kept["ts"]!, files: kept["files"])));
+
+        Assert.AreEqual("F1,F2", kept["files"]);
+        Assert.AreSequenceEqual(["chat.delete: channel=C123&ts=1.0", "files.delete: file=F1", "files.delete: file=F2"],
+            server.Requests.TakeLast(3).Select(r => $"{MethodOf(r)}: {BodyOf(r)}").ToList());
+    }
+
+    [TestMethod]
+    public async Task Delete_WithoutImages_DeletesNoFiles()
+    {
+        var server = CreateFakeServer();
+        await using var connection = await ConnectAsync(server);
+        var post = await connection.PostAsync(CreatePost());
+
+        await connection.DeletePostAsync(post);
+
+        Assert.IsNull(post.NetworkReferences["files"]);
+        Assert.IsEmpty(CallsTo(server, "files.delete"));
+    }
+
+    [TestMethod]
+    public async Task Delete_WhenTheMessageIsRefused_KeepsItsImages()
+    {
+        var server = CreateServerThatAnswers("chat.delete", HttpStatusCode.OK, Refusal("cant_delete_message"));
+        await using var connection = await ConnectAsync(server);
+
+        await Assert.ThrowsExactlyAsync<SlackException>(() => connection.DeletePostAsync(new SlackPostReference("C123", "1.0", files: "F1")));
+
+        Assert.IsEmpty(CallsTo(server, "files.delete"));
+    }
+
+    [TestMethod]
+    [DataRow(200, """{"ok":false,"error":"cant_delete_file"}""", "Slack refused: cant_delete_file")]
+    [DataRow(429, "", "Slack refused files.delete: 429 Too Many Requests")]
+    public async Task Delete_WhenAnImageIsLeft_SaysSo_AndStillTriesTheRest(int status, string body, string reason)
+    {
+        var server = CreateFakeServer(request => MethodOf(request) == "files.delete" && BodyOf(request) == "file=F1" ? ((HttpStatusCode)status, body) : null);
+        await using var connection = await ConnectAsync(server);
+
+        var error = await Assert.ThrowsExactlyAsync<HttpRequestException>(() => connection.DeletePostAsync(new SlackPostReference("C123", "1.0", files: "F1,F2")));
+
+        Assert.AreEqual($"The message was deleted, but some of its images may still be in Slack's storage. Delete the post again to try them again. {reason}", error.Message);
+        Assert.HasCount(2, CallsTo(server, "files.delete"));
+    }
+
+    /// <summary>As when an earlier try deleted the message, and one of its images.</summary>
+    [TestMethod]
+    [DataRow("file_deleted")]
+    [DataRow("file_not_found")]
+    public async Task DeleteAgain_DeletesWhatIsLeft(string code)
+    {
+        var server = CreateFakeServer(request => MethodOf(request) switch
+        {
+            "chat.delete" => (HttpStatusCode.OK, Refusal("message_not_found")),
+            "files.delete" when BodyOf(request) == "file=F1" => (HttpStatusCode.OK, Refusal(code)),
+            _ => null
+        });
+        await using var connection = await ConnectAsync(server);
+
+        Assert.IsTrue(await connection.DeletePostAsync(new SlackPostReference("C123", "1.0", files: "F1,F2")));
+
+        Assert.HasCount(2, CallsTo(server, "files.delete"));
+    }
+
+    [TestMethod]
+    public async Task Delete_OfAnUnknownMessageWithoutImages_IsRefused()
+    {
+        await using var connection = await ConnectAsync(CreateServerThatAnswers("chat.delete", HttpStatusCode.OK, Refusal("message_not_found")));
+
+        await Assert.ThrowsExactlyAsync<SlackException>(() => connection.DeletePostAsync(new SlackPostReference("C123", "1.0")));
+    }
+
+    [TestMethod]
+    public async Task CancellingADeletion_DoesNotLeaveImagesBehind()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var server = CreateFakeServer(request =>
+        {
+            if (MethodOf(request) == "files.delete") { cancellation.Cancel(); }
+            return null;
+        });
+        await using var connection = await ConnectAsync(server);
+
+        Assert.IsTrue(await connection.DeletePostAsync(new SlackPostReference("C123", "1.0", files: "F1,F2"), cancellation.Token));
+
+        Assert.HasCount(2, CallsTo(server, "files.delete"));
+    }
+
+    /// <summary>If the post may have been sent after all, deleting its images would spoil it.</summary>
+    [TestMethod]
+    [DataRow(200, """{"ok":false,"error":"not_in_channel"}""", true)]
+    [DataRow(200, """{"ok":false,"error":"internal_error"}""", false)]
+    [DataRow(200, """{"ok":false,"error":"fatal_error"}""", false)]
+    [DataRow(200, "{}", false)]
+    [DataRow(502, "", false)]
+    public async Task FailedPost_DeletesItsImages_OnlyIfItWasCertainlyNotSent(int status, string body, bool deleted)
+    {
+        var server = CreateServerThatAnswers("chat.postMessage", (HttpStatusCode)status, body);
+        await using var connection = await ConnectAsync(server);
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => connection.PostAsync(CreatePost("Hello", CreateImage())));
+
+        Assert.HasCount(deleted ? 1 : 0, CallsTo(server, "files.delete"));
+    }
+
+    [TestMethod]
+    public async Task FailedPost_IsExplained_EvenIfItsImagesCannotBeDeleted()
+    {
+        await using var connection = await ConnectAsync(CreateFakeServer(request => MethodOf(request) switch
+        {
+            "chat.postMessage" => (HttpStatusCode.OK, Refusal("not_in_channel")),
+            "files.delete" => (HttpStatusCode.OK, Refusal("cant_delete_file")),
+            _ => null
+        }));
+
+        var error = await Assert.ThrowsExactlyAsync<SlackException>(() => connection.PostAsync(CreatePost("Hello", CreateImage())));
+
+        Assert.AreEqual("not_in_channel", error.Code);
+    }
+
+    [TestMethod]
     public async Task Delete_OfAnotherNetworksPost_IsRefused()
     {
         var server = CreateFakeServer();
@@ -224,7 +402,7 @@ public class SlackAppConnectionTests
         await connection.PostAsync(CreatePost("Hello", images));
 
         Assert.AreSequenceEqual(
-            ["auth.test", "files.getUploadURLExternal", $"{UploadAddress}/1", "files.getUploadURLExternal", $"{UploadAddress}/2", "files.completeUploadExternal", "chat.postMessage"],
+            ["auth.test", "files.getUploadURLExternal", $"{UploadAddress}/1", "files.getUploadURLExternal", $"{UploadAddress}/2", "files.completeUploadExternal", "chat.postMessage", "chat.getPermalink"],
             server.Requests.Select(MethodOf).ToList());
         Assert.AreSequenceEqual(await File.ReadAllBytesAsync("SampleData/icon.png"), server.Requests[2].Body);
         Assert.AreEqual("""files=[{"id":"F1"},{"id":"F2"}]""", WebUtility.UrlDecode(BodyOf(server.Requests[5])));
@@ -255,7 +433,7 @@ public class SlackAppConnectionTests
 
         await connection.PostAsync(CreatePost());
 
-        Assert.AreSequenceEqual(["auth.test", "chat.postMessage"], server.Requests.Select(MethodOf).ToList());
+        Assert.AreSequenceEqual(["auth.test", "chat.postMessage", "chat.getPermalink"], server.Requests.Select(MethodOf).ToList());
         Assert.IsFalse(server.Requests[1].Json.TryGetProperty("blocks", out _));
     }
 
@@ -285,6 +463,7 @@ public class SlackAppConnectionTests
 
         Assert.AreEqual("Slack couldn't show this post's images (invalid_blocks).", error.Message);
         Assert.HasCount(expectedTries, CallsTo(server, "chat.postMessage"));
+        Assert.HasCount(images.Length, CallsTo(server, "files.delete"));
         Assert.IsFalse(images.Any(image => image.Uploaded));
     }
 

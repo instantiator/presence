@@ -81,6 +81,7 @@ public partial class SlackConnection : AbstractNetworkConnection
         var connected = RequireClient();
         var text = SlackMrkdwn.Compose(post);
         var parent = replyTo as SlackPostReference;
+        var files = post.Images.Count == 0 ? [] : await UploadImagesAsync(connected, post.Images, cancellationToken);
 
         var message = new SlackMessage
         {
@@ -88,18 +89,49 @@ public partial class SlackConnection : AbstractNetworkConnection
             // Slack only accepts the first message of a thread here, not another reply
             ThreadTs = parent?.ThreadTs ?? parent?.Ts,
             Text = text,
-            Blocks = post.Images.Count == 0 ? null : [
+            Blocks = files.Count == 0 ? null : [
                 .. SlackSectionBlock.Divide(text),
-                .. await UploadImagesAsync(connected, post.Images, cancellationToken)]
+                .. post.Images.Zip(files, (image, file) => new SlackImageBlock(image.AltText) { File = file })]
         };
 
-        var posted = await SendAsync(connected, message, cancellationToken);
+        var fileIds = files.Select(file => file.Id).ToList();
+        SlackPosted posted;
+        try
+        {
+            posted = await SendAsync(connected, message, cancellationToken);
+        }
+        catch (SlackException e) when (!e.MayHaveWorked)
+        {
+            // nothing shows the images now. If one can't be deleted, why the post failed still matters more
+            await DeleteImagesAsync(connected, fileIds);
+            throw;
+        }
         foreach (var image in post.Images) { image.Uploaded = true; }
-        return new SlackPostReference(posted.Channel, posted.Ts, message.ThreadTs, post);
+
+        var link = await FindLinkAsync(connected, posted, cancellationToken);
+        return new SlackPostReference(posted.Channel, posted.Ts, message.ThreadTs, post, link: link, files: fileIds.Count == 0 ? null : string.Join(',', fileIds));
+    }
+
+    /// <summary>
+    /// Finds the address of a message that was just sent.
+    ///
+    /// NB. This never fails, even if it's cancelled, as the message would then look as if it wasn't sent.
+    /// It doesn't wait its turn, as Slack allows hundreds of these a minute.
+    /// </summary>
+    private static async Task<string?> FindLinkAsync(SlackClient connected, SlackPosted posted, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await connected.GetPermalinkAsync(posted.Channel, posted.Ts, cancellationToken);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     /// <summary>Uploads a post's images, once it has checked that they can all be used.</summary>
-    private static async Task<IEnumerable<SlackImageBlock>> UploadImagesAsync(SlackClient connected, IList<CommonPostImage> images, CancellationToken cancellationToken)
+    private static async Task<IReadOnlyList<SlackFile>> UploadImagesAsync(SlackClient connected, IList<CommonPostImage> images, CancellationToken cancellationToken)
     {
         var contents = new List<(byte[] Data, string MimeType)>();
         foreach (var image in images)
@@ -116,8 +148,7 @@ public partial class SlackConnection : AbstractNetworkConnection
             contents.Add(content);
         }
 
-        var files = await connected.UploadImagesAsync(contents, cancellationToken);
-        return images.Zip(files, (image, file) => new SlackImageBlock(image.AltText) { File = file });
+        return await connected.UploadImagesAsync(contents, cancellationToken);
     }
 
     /// <summary>
@@ -142,11 +173,14 @@ public partial class SlackConnection : AbstractNetworkConnection
     }
 
     /// <summary>
-    /// Deletes a message.
+    /// Deletes a message, and then its images from Slack's storage.
     ///
-    /// NB. Its images stay in Slack's storage, and other people may still be able to see them.
+    /// NB. Cancelling has no effect once the message is deleted, so that its images aren't left behind.
     /// </summary>
-    /// <returns>Whether it was deleted.</returns>
+    /// <returns>Whether it was all deleted.</returns>
+    /// <exception cref="HttpRequestException">
+    /// Slack couldn't be reached, or refused. If only the images are left, the error says so. Call this again to try them again.
+    /// </exception>
     public override async Task<bool> DeletePostAsync(INetworkPostReference reference, CancellationToken cancellationToken = default)
     {
         var connected = RequireClient();
@@ -155,7 +189,42 @@ public partial class SlackConnection : AbstractNetworkConnection
             throw new ArgumentException($"Not a post from a Slack app: {reference.Network}", nameof(reference));
         }
         await RateLimitAsync(cancellationToken);
-        await connected.DeleteMessageAsync(post.Channel, post.Ts, cancellationToken);
-        return true;
+        try
+        {
+            await connected.DeleteMessageAsync(post.Channel, post.Ts, cancellationToken);
+        }
+        catch (SlackException e) when (e.Code == "message_not_found" && post.FileIds.Length > 0)
+        {
+            // an earlier try may have deleted the message, but not its images
+        }
+
+        var problem = await DeleteImagesAsync(connected, post.FileIds);
+        return problem == null
+            ? true
+            : throw new HttpRequestException($"The message was deleted, but some of its images may still be in Slack's storage. Delete the post again to try them again. {problem.Message}", problem);
+    }
+
+    /// <summary>Tries to delete every image, even if one can't be. An image that's already gone counts as deleted.</summary>
+    /// <returns>The first problem, or null if none are left.</returns>
+    private async Task<Exception?> DeleteImagesAsync(SlackClient connected, IEnumerable<string> fileIds)
+    {
+        Exception? problem = null;
+        foreach (var id in fileIds)
+        {
+            await RateLimitAsync(CancellationToken.None);
+            try
+            {
+                await connected.DeleteFileAsync(id);
+            }
+            catch (SlackException e) when (e.Code is "file_deleted" or "file_not_found")
+            {
+                // there's nothing left to delete
+            }
+            catch (Exception e) when (e is HttpRequestException or OperationCanceledException)
+            {
+                problem ??= e;
+            }
+        }
+        return problem;
     }
 }
