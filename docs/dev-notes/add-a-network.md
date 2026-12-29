@@ -38,6 +38,7 @@ For the connection:
 - If the network limits how often you can post, set `MinInterval`, and call `RateLimitAsync` before each request.
 - Once a post is being sent, don't cancel it, as it would be unclear whether it had arrived. Pass `CancellationToken.None` to that request.
 - Never put credentials in an error message.
+- If part of a post can't be sent, but the rest can, add a warning to the reference's `Notifications`.
 
 The base class does the rest, including sending threads, and checking that the account has its credentials.
 

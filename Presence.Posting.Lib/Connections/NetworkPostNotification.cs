@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Presence.Posting.Lib.Connections;
 
 /// <summary>What a notification is about.</summary>
@@ -24,15 +26,17 @@ public enum NetworkPostNotificationSeverity
     Error,
 }
 
-/// <summary>Something to know about how a post was sent. Nothing creates these yet.</summary>
+/// <summary>Something to know about how a post was sent, eg. that an image was left out.</summary>
 public class NetworkPostNotification
 {
     /// <summary>What happened.</summary>
     public string? Message { get; init; }
 
     /// <summary>What this is about.</summary>
+    [JsonConverter(typeof(JsonStringEnumConverter))]
     public NetworkPostNotificationType NotificationType { get; init; }
 
     /// <summary>How much this matters.</summary>
+    [JsonConverter(typeof(JsonStringEnumConverter))]
     public NetworkPostNotificationSeverity Severity { get; init; }
 }

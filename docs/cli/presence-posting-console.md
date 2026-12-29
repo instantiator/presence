@@ -65,6 +65,7 @@ This generates the following result:
         "Success": false,
         "PostReferences": null,
         "Posts": null,
+        "Notifications": null,
         "ExceptionType": "KeyNotFoundException",
         "ExceptionMessage": "No thread was formatted for Console. Add it to --networks when formatting, or remove this account."
       }
@@ -91,6 +92,7 @@ This generates the following result:
           }
         ],
         "Posts": 2,
+        "Notifications": [],
         "ExceptionType": null,
         "ExceptionMessage": null
       }
@@ -100,6 +102,22 @@ This generates the following result:
 ```
 
 In this example, the `TEST0` account could not post - because the formatter did not provide a thread formatted for the `Console` network. `TEST1` succeeded - and posted its thread to the `AT` network. Information about each post is included in the `PostReferences` field, and the `Posts` field indicate that the thread contains 2 posts.
+
+### Warnings
+
+If a post is sent, but not quite as you wrote it, there's a warning. For example, a Slack webhook can't upload an image from your computer. The warning is printed to `stderr`, and is in the summary's `Notifications`:
+
+```json
+"Notifications": [
+  {
+    "Message": "Image not posted: file:logo.png. Slack can only show images that are on the web (https://...).",
+    "NotificationType": "ImageUpload",
+    "Severity": "Warning"
+  }
+]
+```
+
+A warning doesn't change the exit code.
 
 ### If an account can't connect
 

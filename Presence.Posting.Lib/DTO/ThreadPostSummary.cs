@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Presence.Posting.Lib.Connections;
 using Presence.SocialFormat.Lib.Networks;
 
 namespace Presence.Posting.Lib.DTO;
@@ -21,6 +22,9 @@ public class ThreadPostSummary
 
     /// <summary>How many were sent, even if the thread then failed. Null if posting never began.</summary>
     public int? Posts { get; init; }
+
+    /// <summary>Anything to know about how the posts were sent, eg. that an image was left out. Null if posting never began.</summary>
+    public IEnumerable<NetworkPostNotification>? Notifications { get; init; }
 
     /// <summary>Why posting failed. Null if it succeeded.</summary>
     [JsonIgnore]

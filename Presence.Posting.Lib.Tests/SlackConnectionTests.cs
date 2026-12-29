@@ -82,4 +82,27 @@ public class SlackConnectionTests
         var result = await connection.PostAsync(post);
         Assert.AreEqual(SocialNetwork.SlackWebhook, result.Network);
     }
+
+    /// <summary>For a person to check in Slack: both posts should show the icon, and give its description as alt text.</summary>
+    [OnlineTest(OnlineTestAttribute.Slack)]
+    [TestCategory("Integration")]
+    public async Task SlackWebhookConnection_Posts_Image()
+    {
+        var env = Environment.GetEnvironmentVariables();
+        var environment = new EnvironmentConfigReader(env)["TEST2"][SocialNetwork.SlackWebhook];
+        var connection = ConnectionFactory.CreateConnection("TEST2", SocialNetwork.SlackWebhook, environment);
+        await connection.ConnectAsync();
+        SocialSnippet[][] messages = [[new($"SlackWebhookConnection_Posts_Image: {DateTime.Now:O}")], []];
+
+        foreach (var message in messages)
+        {
+            var result = await connection.PostAsync(new CommonPost(0, SlackThreadComposer.SlackPostRenderRules)
+            {
+                Message = message,
+                Images = [new CommonPostImage { SourceUrl = "https://instantiator.dev/presence/images/icon.png", AltText = "The Presence icon" }]
+            });
+
+            Assert.IsEmpty(result.Notifications);
+        }
+    }
 }
