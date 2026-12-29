@@ -54,8 +54,8 @@ Read the guide (https://instantiator.dev/presence).
 #Presence
 ```
 
-- **Who sees them** is your account's own choice. To change it, open your Mastodon **Preferences**, and find the default for new posts.
+- **Who sees them** is your account's own choice. To change it, open **Preferences > Posting defaults** on your server.
 - **Mentions are real.** If your text includes someone's account name, eg. `@someone@example.com`, Mastodon tells them.
-- **Hashtags** can hold letters, numbers and `_`. Mastodon ends a hashtag at anything else, so `#my-tag` links to `#my`.
+- **Hashtags** can hold letters, numbers and `_`, but not only numbers. Mastodon ends a hashtag at anything else, so `#my-tag` links to `#my`.
 
 For limits, see: [Network constraints](../network-constraints.md)
