@@ -7,6 +7,10 @@ inputs:
   config:
     description: 'A JSON dictionary object of configuration strings'
     required: false
+  allow-partial:
+    description: 'Set to true to post to the accounts that can connect, even if others fail (needs version 0.4.0 or later of the tools)'
+    required: false
+    default: 'false'
 runs:
   using: "composite"
   steps:
@@ -28,6 +32,7 @@ runs:
       env:
         THREAD: ${{ inputs.thread }}
         CONFIG: ${{ inputs.config }}
+        ALLOW_PARTIAL: ${{ inputs.allow-partial }}
       run: '"$GITHUB_ACTION_PATH/post-thread.sh"'
 outputs:
   post-thread-summary:

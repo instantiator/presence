@@ -28,7 +28,7 @@ run() {
   shift 3
   : > output
   STATUS=0
-  env NETWORKS=Console INPUT_FILE= INPUT_CONTENT= INPUT_FORMAT= OUTPUT_FORMAT= THREAD= CONFIG= \
+  env NETWORKS=Console INPUT_FILE= INPUT_CONTENT= INPUT_FORMAT= OUTPUT_FORMAT= THREAD= CONFIG= ALLOW_PARTIAL=false \
     GITHUB_OUTPUT=output FAKE_RESPONSE="$response" FAKE_EXIT="$code" "$@" \
     "$ROOT/$action/$action.sh" > log 2>&1 || STATUS=$?
 }
@@ -89,6 +89,9 @@ expect "post-thread outputs the summary unchanged, on one line" "post-thread-sum
 
 run post-thread "$SENT" 0 THREAD="$THREAD" PRESENCE_CONFIG_JSON="$CONFIG"
 expect "post-thread accepts config from the environment" "$CONFIG" "$(cat config)"
+
+run post-thread "$SENT" 0 THREAD="$THREAD" CONFIG="$CONFIG" ALLOW_PARTIAL=true
+expect "post-thread passes on allow-partial, and no other parameters" "--allow-partial" "$(cat parameters)"
 
 FAILED='{"FullSuccess":false}'
 for code in 0 1; do
