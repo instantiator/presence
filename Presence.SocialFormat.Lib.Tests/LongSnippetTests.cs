@@ -10,7 +10,7 @@ namespace Presence.SocialFormat.Lib.Tests;
 /// <summary>
 /// Words and links that are too long for a post.
 ///
-/// NB. The simple composer used here has 100 characters a post, of which 97 are left for the message of a numbered post.
+/// NB. The simple composer used here has 100 characters a post, of which 97 are left for the message if the post is numbered.
 /// </summary>
 [TestClass]
 [TestCategory("Unit")]
@@ -21,7 +21,8 @@ public class LongSnippetTests
     [TestMethod]
     [DataRow(96, new[] { 96 })]
     [DataRow(97, new[] { 97 })]
-    [DataRow(98, new[] { 97, 1 })]
+    [DataRow(100, new[] { 100 })]
+    [DataRow(101, new[] { 97, 4 })]
     [DataRow(350, new[] { 97, 97, 97, 59 })]
     [DataRow(1000, new[] { 97, 97, 97, 97, 97, 97, 97, 97, 97, 96, 31 })]
     public void Compose_GivenALongWord_SplitsItAcrossPosts(int length, int[] expectedPieces)
@@ -37,7 +38,8 @@ public class LongSnippetTests
     [TestMethod]
     [DataRow(96, 1)]
     [DataRow(97, 1)]
-    [DataRow(98, 2)]
+    [DataRow(100, 1)]
+    [DataRow(101, 2)]
     public void Compose_GivenTextAroundTheLimit_KeepsWordsWhole(int length, int expectedPosts)
     {
         var text = new string('a', length - 5) + " word";
@@ -212,8 +214,8 @@ public class LongSnippetTests
     }
 
     [TestMethod]
-    [DataRow(7, 1)]
-    [DataRow(8, 2)]
+    [DataRow(10, 1)]
+    [DataRow(11, 2)]
     public void Compose_GivenJoinedSnippets_FillsThePostExactly(int joined, int expectedPosts)
     {
         SocialSnippet[] message = [new(new string('a', 90)), .. Enumerable.Range(0, joined).Select(_ => new SocialSnippet("!") { NoSpaceBefore = true })];
@@ -224,7 +226,7 @@ public class LongSnippetTests
     [TestMethod]
     public void Compose_WithoutSpaces_FitsWordsThatWouldOtherwiseBeTooLong()
     {
-        var rules = SimpleThreadComposer.SimplePostRenderRules with { MaxLength = 20, WordSpace = string.Empty };
+        var rules = SimpleThreadComposer.SimplePostRenderRules with { MaxLength = 17, WordSpace = string.Empty };
         var message = new SocialSnippet("one two three four");
 
         var thread = new SimpleThreadComposer(postRules: rules).Compose(new ThreadCompositionRequest { Message = [message] });

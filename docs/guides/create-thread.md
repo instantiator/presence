@@ -88,4 +88,4 @@ By default, the `ATThreadComposer` will
 - limit text to `300` characters per post (including counters, hashtags)
 - render links as text rather than URLs (as AT/BlueSky can specify link regions in posts)
 - apply hashtags to the first post only
-- apply a counter to the beginning of each post, if there is more than 1 post in the thread
+- apply a counter to the beginning of each post, if there is more than 1 post in the thread (a single post has no counter, so its text can use the whole limit)
