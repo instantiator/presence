@@ -7,6 +7,10 @@ This process is split into two steps, each served by a different GitHub Action:
 
 Output from the first step is a fully formatted set of threads, one for each network type. This can then be passed into the second step as an input alongside social network credentials to send the posts.
 
+The actions run on Linux and macOS runners, x64 or ARM64. They download the tools they need, so there is nothing to install.
+
+ARM64 runners need version 0.4.0 or later of the tools.
+
 For a worked example, see the sample workflow found in:
 
 * [`on-push-test-actions.yaml`](https://github.com/instantiator/presence/blob/main/.github/workflows/on-push-test-actions.yaml)

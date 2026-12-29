@@ -1,64 +1,80 @@
 # Installing the Presence CLI tools
 
-The CLI tools are available as binaries attached to each release and available through Homebrew on Mac OS and Linux. Either:
+The two tools, `Presence.SocialFormat.Console` and `Presence.Posting.Console`, run on Linux, macOS and Windows. They don't need .NET to be installed.
 
-1. Tap and install `presence-cli` through Homebrew, or
-2. Download the binaries directly, and put them in your path
+On Linux, they need glibc and the ICU libraries (`libicu`). Most desktop and server systems have these, but containers often leave out ICU. The tools don't run on Alpine, which doesn't use glibc.
 
-## Option 1: Install with Homebrew
+Choose one way to install them:
 
-- If you haven't already, install [Homebrew](https://brew.sh/)
+1. [Homebrew](#option-1-homebrew), for macOS and Linux
+2. [The download script](#option-2-the-download-script), for any system with `bash`
+3. [By hand](#option-3-by-hand)
 
-- Tap `instantiator/presence`
+Then check that they work:
 
-  ```bash
-  brew tap instantiator/presence
-  ```
+```bash
+Presence.SocialFormat.Console --version
+Presence.Posting.Console --version
+```
 
-- Install the `presence-cli` formula
+## Option 1: Homebrew
 
-  ```bash
-  brew install instantiator/presence/presence-cli
-  ```
+If you haven't already, install [Homebrew](https://brew.sh/). Then:
 
-- Test each binary has installed successfully
+```bash
+brew install instantiator/presence/presence-cli
+```
 
-  ```bash
-  Presence.SocialFormat.Console --version
-  Presence.Posting.Console --version
-  ```
+Use the full name, as shown. Homebrew only installs from taps you trust, and this tells it to trust this formula.
 
-The homebrew formula will install standalone binaries that do not have a dependency on the .NET 10 runtime.
+## Option 2: The download script
 
-## Option 2: Download binaries directly
+[`download-latest-binaries.sh`](https://github.com/instantiator/presence/blob/main/download-latest-binaries.sh) finds the latest tools for your system. It needs `curl`, `jq` and `unzip`.
 
-Download and extract the appropriate binary for your system.
+```bash
+curl -fsSLO https://raw.githubusercontent.com/instantiator/presence/main/download-latest-binaries.sh
+bash download-latest-binaries.sh --target-directory ./bin
+```
 
-- Visit: [latest release](https://github.com/instantiator/presence/releases/latest)
-- Download the `Presence.zip` - containing all binaries
-- Unzip and locate your binaries
-- Place those binaries in your path, or in the directory you wish to use them from
+This puts the tools in `./bin`. To run them by name, add that directory to your path. For this terminal only:
 
-### Choosing a binary
+```bash
+export PATH="$PWD/bin:$PATH"
+```
 
-Pick a binary for your operating system.
+Without `--target-directory`, it puts them in `/usr/local/bin`, which is usually in your path already. If that gives you a "Permission denied" error, run the script with `sudo`.
 
-| System  | Directory   | Binary                              | Stand-alone binary                                 |
-| ------- | ----------- | ----------------------------------- | -------------------------------------------------- |
-| Linux   | `linux-x64` | `Presence.SocialFormat.Console`     | `self-contained/Presence.SocialFormat.Console`     |
-| Linux   | `linux-x64` | `Presence.Posting.Console`          | `self-contained/Presence.Posting.Console`          |
-| Mac OS  | `osx-x64`   | `Presence.SocialFormat.Console`     | `self-contained/Presence.SocialFormat.Console`     |
-| Mac OS  | `osx-x64`   | `Presence.Posting.Console`          | `self-contained/Presence.Posting.Console`          |
-| Windows | `win-x64`   | `Presence.SocialFormat.Console.exe` | `self-contained/Presence.SocialFormat.Console.exe` |
-| Windows | `win-x64`   | `Presence.Posting.Console.exe`      | `self-contained/Presence.Posting.Console.exe`      |
+For its other options, use `--help`.
 
-NB. Each binary comes in 2 versions:
+## Option 3: By hand
 
-- **Dependent:** Smaller binary, requires an installation of the .NET 10 runtime
-- **Self-contained:** Larger, has no dependency on .NET 10
+Find the newest version in the [list of releases](https://github.com/instantiator/presence/releases), and download the file for your computer:
 
-### Debugging information
+| Computer | File |
+| -------- | ---- |
+| Mac with Apple silicon | `Presence-osx-arm64.zip` |
+| Mac with an Intel processor | `Presence-osx-x64.zip` |
+| Linux on ARM64, eg. a Raspberry Pi with a 64-bit system | `Presence-linux-arm64.zip` |
+| Linux on x64 | `Presence-linux-x64.zip` |
+| Windows | `Presence-win-x64.zip` |
 
-If you encounter any unexpected behaviour while using the tools, please report this by [creating an issue](https://github.com/instantiator/presence/issues/new).
+Unzip it, and put the two tools in your path, or in the directory you wish to use them from.
 
-The `.pdb` and `.xml` files present contain debugging information which will generate helpful stack traces should the application fail when using it. Provided these are found in the same directory as the binary they're related to, you should be able to generate some additional, helpful information to add to your report.
+> [!NOTE]
+> Releases up to 0.3.4 have a single `Presence.zip`, with x64 tools only. Use those in the `self-contained` folder for your system.
+
+If you already have the .NET 10 runtime, `Presence.zip` has much smaller tools for every system, which use it.
+
+### If macOS blocks the tools
+
+macOS blocks tools downloaded with a browser if it doesn't know the developer. Homebrew and the download script avoid this. If you trust the tools, you can allow them:
+
+```bash
+xattr -d com.apple.quarantine Presence.SocialFormat.Console Presence.Posting.Console
+```
+
+Or try to run each one, then go to **System Settings > Privacy & Security**, and choose [**Open Anyway**](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
+
+## Problems
+
+If a tool does something you don't expect, please [create an issue](https://github.com/instantiator/presence/issues/new), with anything it printed.
