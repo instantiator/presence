@@ -92,6 +92,21 @@ public class ImageOverflowTests
         Assert.AreEqual("11. x", posts[10].ComposeText().Trim());
     }
 
+    [TestMethod]
+    [DataRow(ImageOverflowRule.OverflowIntoNextPost, new[] { 4, 4, 2 })]
+    [DataRow(ImageOverflowRule.OverflowInsertNewPost, new[] { 4, 1, 4, 1 })]
+    public void Compose_WhenImagesMove_KeepsImagesInOrder(ImageOverflowRule rule, int[] expectedImages)
+    {
+        SocialSnippet[] message = [.. Pictures(5, true), new("Next"), .. Images(6, 5)];
+
+        var posts = Compose(AtComposer(rule), message);
+
+        Assert.AreSequenceEqual(expectedImages, posts.Select(p => p.Images.Count).ToList());
+        Assert.AreSequenceEqual(
+            Enumerable.Range(1, 10).Select(i => $"Image {i}").ToList(),
+            posts.SelectMany(p => p.Images).Select(i => i.AltText).ToList());
+    }
+
     private static ATThreadComposer AtComposer(ImageOverflowRule rule) =>
         new(ATThreadComposer.AtThreadCompositionRules with { ImageOverflowRule = rule });
 
@@ -101,9 +116,12 @@ public class ImageOverflowTests
     private static SocialSnippet[] Pictures(int images, bool finalBreak) =>
     [
         new("Pictures"),
-        .. Enumerable.Range(1, images).Select(i => new SocialSnippet($"Image {i}", SnippetType.Image, $"https://example.com/{i}.png")),
+        .. Images(1, images),
         .. finalBreak ? [new SocialSnippet { SnippetType = SnippetType.Break }] : Array.Empty<SocialSnippet>(),
     ];
+
+    private static IEnumerable<SocialSnippet> Images(int first, int count) =>
+        Enumerable.Range(first, count).Select(i => new SocialSnippet($"Image {i}", SnippetType.Image, $"https://example.com/{i}.png"));
 
     private static List<CommonPost> Compose(IThreadComposer composer, SocialSnippet[] message)
     {

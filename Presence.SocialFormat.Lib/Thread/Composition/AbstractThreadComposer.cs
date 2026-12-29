@@ -154,7 +154,9 @@ public abstract class AbstractThreadComposer : IThreadComposer
         {
             posts.Add(CreateImageOverflowPost(next, tags, numbered));
         }
-        posts[next].Images.AddRange(surplus);
+
+        // these come before the next post's own images
+        posts[next].Images = [.. surplus, .. posts[next].Images];
     }
 
     /// <summary>
