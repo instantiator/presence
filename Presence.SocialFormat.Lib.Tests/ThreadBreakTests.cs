@@ -36,6 +36,14 @@ public class ThreadBreakTests
     }
 
     [TestMethod]
+    [DataRow("#one #two")]
+    [DataRow("\n#one #two\n\n")]
+    public void Compose_GivenOnlyTags_ComposesOnePost(string markdown)
+    {
+        Assert.AreSequenceEqual(["#one #two"], ComposeMarkdown(markdown).Select(p => p.Trim()).ToList());
+    }
+
+    [TestMethod]
     public void Compose_GivenABreakAfterAnImage_KeepsTheImageInItsOwnPost()
     {
         SocialSnippet[] message =

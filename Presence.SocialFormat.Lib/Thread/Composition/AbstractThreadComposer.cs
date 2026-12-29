@@ -50,6 +50,11 @@ public abstract class AbstractThreadComposer : IThreadComposer
                     finished.MarkedComplete = true;
                 }
             }
+            // tags are content too, even with no message to go with them
+            if (posts.Count == 0 && tags.Count > 0 && (ThreadRules.TagsOnFirstPost || ThreadRules.TagsOnAllPosts))
+            {
+                posts.Add(CreateNewPost(0, tags));
+            }
             UpliftPostImages(posts);
             ArrangePostImages(posts, tags);
 
