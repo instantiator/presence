@@ -28,7 +28,12 @@ internal static class ThreadPoster
         var summaries = new List<ThreadPostSummary>();
         foreach (var connection in connections)
         {
-            summaries.Add(failures.GetValueOrDefault(connection) ?? await PostAsync(connection, threads, cancellationToken));
+            var summary = failures.GetValueOrDefault(connection) ?? await PostAsync(connection, threads, cancellationToken);
+            foreach (var notification in summary.Notifications ?? [])
+            {
+                System.Console.Error.WriteLine($"{notification.Severity}: {summary.AccountPrefix} {summary.Network}: {notification.Message}");
+            }
+            summaries.Add(summary);
         }
         return summaries;
     }
@@ -66,6 +71,7 @@ internal static class ThreadPoster
                 Network = connection.Network,
                 PostReferences = references.Select(r => r.NetworkReferences),
                 Posts = references.Count(),
+                Notifications = references.SelectMany(r => r.Notifications),
                 Success = true
             };
         }
@@ -87,6 +93,7 @@ internal static class ThreadPoster
             Network = connection.Network,
             PostReferences = posted?.Select(r => r.NetworkReferences),
             Posts = posted?.Count,
+            Notifications = posted?.SelectMany(r => r.Notifications),
             Success = false,
             Exception = e
         };

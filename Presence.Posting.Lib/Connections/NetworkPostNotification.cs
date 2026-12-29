@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Presence.Posting.Lib.Connections;
 
 /// <summary>What a notification is about.</summary>
@@ -31,8 +33,10 @@ public class NetworkPostNotification
     public string? Message { get; init; }
 
     /// <summary>What this is about.</summary>
+    [JsonConverter(typeof(JsonStringEnumConverter))]
     public NetworkPostNotificationType NotificationType { get; init; }
 
     /// <summary>How much this matters.</summary>
+    [JsonConverter(typeof(JsonStringEnumConverter))]
     public NetworkPostNotificationSeverity Severity { get; init; }
 }

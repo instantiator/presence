@@ -48,6 +48,7 @@ public class PostToolTests
         Assert.AreEqual(0, result.ExitCode, result.Errors);
         Assert.IsTrue(Summary(result, "TEST0", "Console").GetProperty("Success").GetBoolean());
         Assert.IsTrue(Summary(result, "TEST1", "Console").GetProperty("Success").GetBoolean());
+        Assert.AreEqual(0, Summary(result, "TEST0", "Console").GetProperty("Notifications").GetArrayLength());
         Assert.Contains("zero> Disconnect", result.Errors);
         Assert.Contains("one> Disconnect", result.Errors);
     }
@@ -188,6 +189,54 @@ public class PostToolTests
         Assert.AreEqual(1, summary.GetProperty("Posts").GetInt32());
         Assert.AreEqual(1, summary.GetProperty("PostReferences").GetArrayLength());
         Assert.StartsWith("Posting stopped after 1 of 3 posts: ", summary.GetProperty("ExceptionMessage").GetString());
+    }
+
+    /// <summary>Posts to a stand-in for Slack, with an image that a webhook can't send in the first post.</summary>
+    private static async Task<(ToolResult Result, string Warning)> PostLocalImage(string webhookPath)
+    {
+        using var server = new LocalServer();
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.png");
+        var address = $"file://{path}";
+        await File.WriteAllBytesAsync(path, []);
+        try
+        {
+            var settings = new Dictionary<string, string>
+            {
+                ["PRESENCE_ACCOUNTS"] = "TEST0",
+                ["TEST0_SlackWebhook_IncomingWebhookUrl"] = $"{server.Url}/{webhookPath}"
+            };
+            var thread = await Tool.FormatAsync($"One\n![A picture]({address})\n\nTwo", "-i", "MD", "-n", "SlackWebhook");
+
+            var result = await Tool.PostAsync(thread.Output, settings);
+            return (result, $"Image not posted: {address}. Slack can only show images that are on the web (https://...).");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [TestMethod]
+    public async Task ImageThatCannotBePosted_IsAWarning_InTheSummaryAndErrors()
+    {
+        var (result, warning) = await PostLocalImage("webhook");
+
+        Assert.AreEqual(0, result.ExitCode, result.Errors);
+        Assert.Contains($"Warning: TEST0 SlackWebhook: {warning}", result.Errors);
+        var notification = Summary(result, "TEST0", "SlackWebhook").GetProperty("Notifications").EnumerateArray().Single();
+        Assert.AreEqual(warning, notification.GetProperty("Message").GetString());
+        Assert.AreEqual("Warning", notification.GetProperty("Severity").GetString());
+        Assert.AreEqual("ImageUpload", notification.GetProperty("NotificationType").GetString());
+    }
+
+    [TestMethod]
+    public async Task ThreadThatStopsPartWay_KeepsItsWarnings()
+    {
+        var (result, warning) = await PostLocalImage("webhook-that-breaks");
+
+        Assert.AreEqual(1, result.ExitCode);
+        Assert.Contains(warning, result.Errors);
+        Assert.AreEqual(1, Summary(result, "TEST0", "SlackWebhook").GetProperty("Notifications").GetArrayLength());
     }
 
     [TestMethod]
