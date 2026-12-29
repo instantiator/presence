@@ -80,10 +80,7 @@ public class ConnectionFactory
             var probeAccount = (INetworkAccount)accountCtor.Invoke([string.Empty, emptyCredentials]);
             var network = probeAccount.SocialNetwork;
 
-            var connectionCtor = connectionConstructors.FirstOrDefault(c => c.GetParameters()[0].ParameterType == accountType)
-                ?? connectionConstructors.FirstOrDefault(c =>
-                    c.GetParameters()[0].ParameterType.IsAssignableFrom(accountType)
-                    && c.DeclaringType!.Name.StartsWith(network.ToString(), StringComparison.OrdinalIgnoreCase));
+            var connectionCtor = connectionConstructors.FirstOrDefault(c => c.GetParameters()[0].ParameterType == accountType);
 
             if (connectionCtor is null)
             {

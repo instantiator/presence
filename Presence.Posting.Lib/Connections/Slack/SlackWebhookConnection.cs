@@ -13,7 +13,7 @@ public class SlackWebhookConnection : AbstractNetworkConnection
     private Uri? Webhook;
 
     [SetsRequiredMembers]
-    public SlackWebhookConnection(INetworkAccount account) : base(account)
+    public SlackWebhookConnection(SlackWebhookAccount account) : base(account)
     {
     }
 
