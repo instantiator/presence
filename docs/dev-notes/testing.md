@@ -11,13 +11,16 @@ Tests are categorised across all projects using the `TestCategory` attribute - w
 
 Use the test scripts to run tests locally.
 
-| Script                             | Purpose                                        |
-| ---------------------------------- | ---------------------------------------------- |
-| `scripts/run-unit-tests.sh`        | Run all unit tests across the solution.        |
-| `scripts/run-integration-tests.sh` | Run all integration tests across the solution. |
-| `scripts/test-watch-prs.sh`        | Test the script that watches pull requests.    |
+| Script                             | Purpose                                                        |
+| ---------------------------------- | -------------------------------------------------------------- |
+| `scripts/run-all-tests.sh`         | Run everything below, except the integration tests.            |
+| `scripts/run-unit-tests.sh`        | Run all unit tests across the solution.                        |
+| `scripts/run-integration-tests.sh` | Run all integration tests across the solution.                 |
+| `scripts/test-watch-prs.sh`        | Test the script that watches pull requests.                    |
 
-The first two scripts accept an `-f` / `--filter` parameter to allow you to filter the tests that will run by name.
+`dev-qual/scripts/check.sh --comprehensive` uses `scripts/run-all-tests.sh`, so it never posts to real accounts.
+
+The unit and integration test scripts accept an `-f` / `--filter` parameter to allow you to filter the tests that will run by name.
 
 A plain `dotnet test` runs the unit tests only. `test.runsettings` (wired in through `Directory.Build.props`) excludes `Integration` tests, because they post to real accounts. `scripts/run-integration-tests.sh` clears that setting to run them.
 
