@@ -1,6 +1,8 @@
 using Presence.Posting.Lib.Config;
 using Presence.Posting.Lib.Connections;
-using Presence.Posting.Lib.Constants;
+using Presence.Posting.Lib.Connections.AT;
+using Presence.Posting.Lib.Connections.Console;
+using Presence.Posting.Lib.Connections.Slack;
 using Presence.SocialFormat.Lib.Networks;
 
 namespace Presence.Posting.Lib.Tests;
@@ -19,15 +21,30 @@ public class FactoryTests
     };
 
     [TestMethod]
-    [DataRow("TEST0", SocialNetwork.Console)]
-    [DataRow("TEST1", SocialNetwork.AT)]
-    [DataRow("TEST2", SocialNetwork.SlackWebhook)]
-    public void ConnectionFactory_CanCreate_Connection(string prefix, SocialNetwork network)
+    public void ConnectionFactory_Enumerates_AllSupportedNetworks()
+    {
+        var expected = Enum.GetValues<SocialNetwork>();
+        CollectionAssert.AreEquivalent(expected, ConnectionFactory.SupportedNetworks.ToList());
+    }
+
+    [TestMethod]
+    [DataRow("TEST0", SocialNetwork.Console, typeof(ConsoleConnection))]
+    [DataRow("TEST1", SocialNetwork.AT, typeof(ATConnection))]
+    [DataRow("TEST2", SocialNetwork.SlackWebhook, typeof(SlackWebhookConnection))]
+    public void ConnectionFactory_CanCreate_Connection(string prefix, SocialNetwork network, Type expectedType)
     {
         var env = new EnvironmentConfigReader(config);
         var connection = ConnectionFactory.CreateConnection(prefix, network, env[prefix][network]);
         Assert.IsNotNull(connection, $"ConnectionFactory could not create an INetworkConnection for: {network}");
-        Assert.IsTrue(connection.Network == network);
+        Assert.IsInstanceOfType(connection, expectedType);
+        Assert.AreEqual(network, connection.Network);
         Assert.IsFalse(connection.Connected);
+    }
+
+    [TestMethod]
+    public void ConnectionFactory_UnsupportedNetwork_ThrowsNotSupportedException()
+    {
+        var credentials = new Dictionary<Presence.Posting.Lib.Constants.NetworkCredentialType, string?>();
+        Assert.ThrowsExactly<NotSupportedException>(() => ConnectionFactory.CreateConnection("TEST", (SocialNetwork)999, credentials));
     }
 }
