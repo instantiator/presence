@@ -55,13 +55,20 @@ public class SlackWebhookConnection : AbstractNetworkConnection
         // a webhook can't upload files (see #35)
         var images = post.Images.ToLookup(image => image.SourceUrl.ToUri()?.UriIsHttp() == true);
         var imagesToSend = images[true].ToList();
+        var warnings = images[false].Select(ImageNotOnTheWeb).ToList();
+
+        var text = SlackMrkdwn.Compose(post);
+        if (warnings.Count > 0 && imagesToSend.Count == 0 && string.IsNullOrWhiteSpace(text))
+        {
+            throw new InvalidOperationException($"There was nothing to post. {string.Join(" ", warnings.Select(warning => warning.Message))}");
+        }
 
         await RateLimitAsync(cancellationToken);
-        await SendAsync(client, webhook, SlackMrkdwn.Compose(post), imagesToSend);
+        await SendAsync(client, webhook, text, imagesToSend);
         imagesToSend.ForEach(image => image.Uploaded = true);
 
         // Incoming webhooks don't return the post's ts, so the reference can't identify it (see #37)
-        return new SlackWebhookPostReference(null, post, images[false].Select(ImageNotOnTheWeb).ToList());
+        return new SlackWebhookPostReference(null, post, warnings);
     }
 
     /// <summary>NB. Once this starts it can't be cancelled, as we wouldn't know whether the post was sent.</summary>

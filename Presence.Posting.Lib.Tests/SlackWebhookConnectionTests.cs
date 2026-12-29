@@ -247,6 +247,23 @@ public class SlackWebhookConnectionTests
     }
 
     [TestMethod]
+    public async Task PostWithNothingElseToSend_NamesTheImagesLeftOut()
+    {
+        var url = FreeLocalUrl();
+        using var webhook = StartWebhook(url);
+        var connection = await ConnectTo(url);
+        var post = CreatePost();
+        post.Images = [Image("file:1.png"), Image("file:2.png")];
+
+        var error = await Assert.ThrowsExactlyAsync<InvalidOperationException>(
+            () => connection.PostAsync(post).WaitAsync(TimeSpan.FromSeconds(10)));
+
+        Assert.AreEqual(
+            "There was nothing to post. Image not posted: file:1.png. Slack can only show images that are on the web (https://...). "
+            + "Image not posted: file:2.png. Slack can only show images that are on the web (https://...).", error.Message);
+    }
+
+    [TestMethod]
     public async Task WebImage_IsStillSent_WhenAnotherCannotBe()
     {
         var post = CreatePost(new SocialSnippet("Hello"));
