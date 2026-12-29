@@ -37,9 +37,18 @@ public abstract class AbstractThreadComposer : IThreadComposer
         Exception? exception = null;
         try
         {
-            foreach (var nextSnippet in request.Message)
+            // read once, as every post measures its tags repeatedly
+            var tags = request.Tags.ToList();
+            foreach (var snippet in request.Message)
             {
-                posts.AddRange(AddSnippet(posts.Count, posts.LastOrDefault(), nextSnippet, request.Tags));
+                if (snippet.SnippetType != SnippetType.Break)
+                {
+                    AddSnippet(posts, snippet, tags);
+                }
+                else if (posts.LastOrDefault() is { } finished)
+                {
+                    finished.MarkedComplete = true;
+                }
             }
             UpliftPostImages(posts);
             ArrangePostImages(posts);
@@ -60,12 +69,6 @@ public abstract class AbstractThreadComposer : IThreadComposer
         {
             exception = e;
             success = false;
-        }
-        // if the last post is empty - remove it
-        var lastPost = posts.LastOrDefault();
-        if (lastPost != null && !lastPost.Message.Any() && lastPost.Images.Count == 0)
-        {
-            posts.Remove(lastPost);
         }
         return new ComposedThread(Identity, posts, success, exception);
     }
@@ -122,91 +125,56 @@ public abstract class AbstractThreadComposer : IThreadComposer
         posts.Select((p, i) => (p, i)).ToList().ForEach((pi) => pi.p.Index = pi.i);
     }
 
-    protected IEnumerable<CommonPost> AddSnippet(int nextIndex, CommonPost? currentPost, SocialSnippet nextSnippet, IEnumerable<SocialSnippet> tags)
+    /// <summary>
+    /// Adds a snippet to the end of the thread, continuing into new posts as needed.
+    ///
+    /// NB. A new post joins <paramref name="posts"/> only once it has content, so the thread never holds a blank one.
+    /// </summary>
+    protected void AddSnippet(List<CommonPost> posts, SocialSnippet snippet, IEnumerable<SocialSnippet> tags)
     {
-        var newPosts = new List<CommonPost>();
-        if (currentPost == null)
+        var remaining = posts.LastOrDefault() is { MarkedComplete: false } current
+            ? AddToStartedPost(current, snippet)
+            : snippet;
+
+        // each pass takes some of the snippet into a new post, or raises an error
+        while (remaining != null)
         {
-            currentPost = CreateNewPost(newPosts.Count + nextIndex, tags);
-            newPosts.Add(currentPost);
+            var post = CreateNewPost(posts.Count, tags);
+            remaining = AddToEmptyPost(post, remaining);
+            posts.Add(post);
         }
+    }
 
-        if (nextSnippet.SnippetType == SnippetType.Break)
+    /// <summary>
+    /// Adds as much of a snippet as fits after the content of a post, without breaking up words.
+    /// </summary>
+    /// <returns>What's left for later posts, or null if nothing is.</returns>
+    private SocialSnippet? AddToStartedPost(CommonPost post, SocialSnippet snippet)
+    {
+        if (post.Fits(snippet))
         {
-            currentPost.MarkedComplete = true;
-            currentPost = CreateNewPost(newPosts.Count + nextIndex, tags);
-            newPosts.Add(currentPost);
-            return newPosts;
+            post.Message = post.Message.Append(snippet);
+            return null;
         }
+        if (!snippet.MayDivide) { return snippet; }
 
-        // easy case - if the snippet fits in the current post, add it
-        if (currentPost.Fits(nextSnippet))
-        {
-            currentPost.Message = currentPost.Message.Append(nextSnippet);
-        }
-        // the snippet didn't fit, so follow some strategies to snip it / add more posts
-        else
-        {
-            if (nextSnippet.MayDivide)
-            {
-                // cut the current snippet into 2 parts
-                var parts = nextSnippet.Divide(currentPost.MessageSpace, PostRules);
+        var (first, rest) = snippet.Divide(post.MessageSpace, PostRules);
+        if (first == null) { return snippet; }
 
-                // add part 1 to the current post
-                if (parts.Item1 != null)
-                {
-                    currentPost.Message = currentPost.Message.Append(parts.Item1);
-                }
-                else
-                {
-                    currentPost.MarkedComplete = true;
-                }
+        post.Message = post.Message.Append(first);
+        return rest;
+    }
 
-                // if there's a second piece, add that separately
-                if (parts.Item2 != null)
-                {
-                    // add a new post for part 2
-                    currentPost = CreateNewPost(newPosts.Count + nextIndex, tags);
-                    newPosts.Add(currentPost);
-
-                    var additionalPosts = AddSnippet(newPosts.Count + nextIndex, currentPost, parts.Item2, tags);
-                    newPosts.AddRange(additionalPosts);
-                }
-            }
-            else if (nextSnippet.MayTruncate)
-            {
-                // truncate the snippet and add to the current post
-                var truncated = nextSnippet.Truncate(currentPost.MessageSpace, PostRules);
-                if (truncated != null)
-                {
-                    var additionalPosts = AddSnippet(newPosts.Count + nextIndex, currentPost, truncated, tags);
-                    newPosts.AddRange(additionalPosts);
-                }
-                else
-                {
-                    // snippet truncation didn't work - push the current post and try with a fresh one
-                    currentPost = CreateNewPost(newPosts.Count + nextIndex, tags);
-                    newPosts.Add(currentPost);
-
-                    // if the new post can't fit the snippet, throw an exception - this is a fresh blank post and the snippet won't resize
-                    if (!currentPost.Fits(nextSnippet)) { throw new InvalidOperationException("Snippet too large for blank post, cannot resize"); }
-                    var additionalPosts = AddSnippet(newPosts.Count + nextIndex, currentPost, nextSnippet, tags);
-                    newPosts.AddRange(additionalPosts);
-                }
-            }
-            else
-            {
-                // snippet won't divide or truncate - push the current post and try with a fresh one
-                currentPost = CreateNewPost(newPosts.Count + nextIndex, tags);
-                newPosts.Add(currentPost);
-
-                // if the new post can't fit the snippet, throw an exception - this is a fresh blank post and the snippet won't resize
-                if (!currentPost.Fits(nextSnippet)) { throw new InvalidOperationException("Snippet too large for blank post, cannot resize"); }
-                var additionalPosts = AddSnippet(newPosts.Count + nextIndex, currentPost, nextSnippet, tags);
-                newPosts.AddRange(additionalPosts);
-            }
-        }
-        return newPosts;
+    /// <summary>
+    /// Adds as much of a snippet as fits into a post that has no content yet.
+    /// </summary>
+    /// <returns>What's left for later posts, or null if nothing is.</returns>
+    private SocialSnippet? AddToEmptyPost(CommonPost post, SocialSnippet snippet)
+    {
+        var remaining = AddToStartedPost(post, snippet);
+        return post.Message.Any()
+            ? remaining
+            : throw new InvalidOperationException("Snippet too large for blank post, cannot resize");
     }
 
     protected CommonPost CreateNewPost(int index, IEnumerable<SocialSnippet> tags)
