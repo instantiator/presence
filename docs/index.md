@@ -115,6 +115,7 @@ You can:
 - [Contributing guidelines](CONTRIBUTING.md)
 - [Package versioning](dev-notes/package-versioning.md)
 - [Testing](dev-notes/testing.md)
+- [Add a network](dev-notes/add-a-network.md)
 
 ## Source code
 

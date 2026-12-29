@@ -39,7 +39,25 @@ The integration tests need the internet, and accounts on the supported social ne
 
 The integration tests connect to third party social network services, and test the ability to connect and post.
 
+### Tests that need the internet
+
 If a site or network is unavailable, the tests that need it are skipped with a warning. So a failure means there's a fault in our code or configuration.
+
+Use `[OnlineTest(site)]` in place of `[TestMethod]` for this, and put the test in the `Integration` category:
+
+```csharp
+[OnlineTest(OnlineTestAttribute.Bluesky)]
+[TestCategory("Integration")]
+public async Task ConnectionFactory_Creates_ATConnection()
+```
+
+A failed test becomes a warning if:
+
+- the site answered our code with a server error (`500` or above), or
+- the request took too long, or
+- the site doesn't answer a separate check, made without using our code
+
+Anything else is still a failure, eg. a wrong result, a refused sign in, too many requests (`429`), or asking for the wrong address.
 
 ### Configuration
 
