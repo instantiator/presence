@@ -16,6 +16,7 @@ For more information on each network's default configuration, see each `IThreadC
 | `AT`            | `ATThreadComposer`      | `300`           | 4                 | 4                     | eg. BlueSky |
 | `SlackWebhook`  | `SlackThreadComposer`   | [`4000`](#how-slack-counts-characters) | 4                 | 4                     | [Local images aren't posted yet](https://github.com/instantiator/presence/issues/35) |
 | `Mastodon`      | `MastodonThreadComposer` | [`500`](#how-mastodon-counts-characters) | 4                 | 4                     | Any Mastodon server |
+| `DiscordWebhook` | `DiscordThreadComposer` | [`2000`](#how-discord-counts-characters) | 10                | 10                    | [Threads aren't replies yet](https://github.com/instantiator/presence/issues/73) |
 
 ### How Slack counts characters
 
@@ -33,6 +34,12 @@ Some servers allow longer posts than 500 characters, but Presence doesn't use th
 
 Mastodon counts an animated GIF as a video, and refuses a post that has one along with any other image.
 
+### How Discord counts characters
+
+Discord counts a link's address as well as its text. So a post with links can end a little before the 2,000 characters you see.
+
+A link's address can't be shortened. If it's too long for a post by itself (nearly 2,000 characters), composing the thread fails.
+
 ## Thread posting
 
 Each network's rate-limiting mechanism works differently. The quick summaries in the table below lose a lot of detail. See each network's documentation for full details.
@@ -43,3 +50,4 @@ Each network's rate-limiting mechanism works differently. The quick summaries in
 | `AT`            | `ATThreadComposer`      | 1666 creates/hr, 11666 creates/day | [Rate limits](https://docs.bsky.app/docs/advanced-guides/rate-limits) (BlueSky API) |
 | `SlackWebhook`  | `SlackThreadComposer`   | 1 post/sec (short busts < 1/sec)   | [Rate limits](https://api.slack.com/apis/rate-limits) (Slack API)                   |
 | `Mastodon`      | `MastodonThreadComposer` | 300 requests in 5 mins, 300 posts in 3 hrs, 30 images in 30 mins | [Rate limits](https://docs.joinmastodon.org/api/rate-limits/) (Mastodon API) |
+| `DiscordWebhook` | `DiscordThreadComposer` | Set by Discord as you go. Presence sends 1 post/sec at most, and waits if it's asked to. | [Rate limits](https://docs.discord.com/developers/topics/rate-limits) (Discord API) |

@@ -39,12 +39,13 @@ You can:
 
 ## Network support
 
-| Network        | Notes                    | Thread composition | Thread posting | Image posting |
-| -------------- | ------------------------ | ------------------ | -------------- | ------------- |
-| `Console`      | Used for testing         | ✅                 | ✅             | ✔️            |
-| `AT`           | AT networks, eg. BlueSky | ✅                 | ✅             | ✅            |
-| `SlackWebhook` | Simple Slack posting     | ✅                 | ⏳             | ⏳            |
-| `Mastodon`     | Any Mastodon server      | ✅                 | ✅             | ✅            |
+| Network          | Notes                    | Thread composition | Thread posting | Image posting |
+| ---------------- | ------------------------ | ------------------ | -------------- | ------------- |
+| `Console`        | Used for testing         | ✅                 | ✅             | ✔️            |
+| `AT`             | AT networks, eg. BlueSky | ✅                 | ✅             | ✅            |
+| `SlackWebhook`   | Simple Slack posting     | ✅                 | ⏳             | ⏳            |
+| `Mastodon`       | Any Mastodon server      | ✅                 | ✅             | ✅            |
+| `DiscordWebhook` | Simple Discord posting   | ✅                 | ⏳             | ✅            |
 
 <details>
   <summary><b>⏳ Clarifications...</b></summary>
@@ -59,6 +60,11 @@ You can:
       <ul>
         <li>Posts hold up to 4,000 characters, so most messages fit in one. A longer message continues in more posts, each a separate numbered message in the channel.</li>
         <li><i>The intended behavior, however, is to send subsequent posts as replies to the original message.</i></li>
+      </ul>
+    </li>
+    <li><b><code>DiscordWebhook</code> doesn't post threads as replies yet (<a href="https://github.com/instantiator/presence/issues/73">#73</a>).</b>
+      <ul>
+        <li>Posts hold up to 2,000 characters, so most messages fit in one. A longer message continues in more posts, each a separate numbered message in the channel.</li>
       </ul>
     </li>
     <li><b>Local images aren't posted to Slack yet (<a href="https://github.com/instantiator/presence/issues/35">#35</a>).</b>
@@ -109,6 +115,7 @@ You can:
   - [Set up an `AT` network](guides/networks/setup-at.md)
   - [Set up a `Slack` network](guides/networks/setup-slack.md)
   - [Set up a `Mastodon` network](guides/networks/setup-mastodon.md)
+  - [Set up a `Discord` network](guides/networks/setup-discord.md)
 
 ### Developer notes
 
