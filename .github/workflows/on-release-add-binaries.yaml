@@ -12,6 +12,12 @@ on:
       - prepare-cli-binaries.sh
       - scripts/test-binaries.sh
       - 'Presence.*.Console/**'
+      # Packages and build settings can break the tools on one system only. Other changes to the libraries aren't here,
+      # because on-push-build-and-test covers those.
+      - 'Presence.*.Lib/*.csproj'
+      - global.json
+      - Directory.Build.props
+      - Directory.Build.targets
   workflow_dispatch:
 env:
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
