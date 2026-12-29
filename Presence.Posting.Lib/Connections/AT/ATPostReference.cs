@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Presence.Posting.Lib.Connections.AT;
 using Presence.SocialFormat.Lib.Networks;
 using Presence.SocialFormat.Lib.Post;
 
@@ -36,6 +37,9 @@ public partial class ATPostReference : INetworkPostReference
     public string Did { get; }
     public string Cid { get; }
     public string RKey { get; }
+
+    /// <summary>The first post of the thread this post replies to, or null if this post isn't a reply.</summary>
+    internal AtRecordRef? Root { get; init; }
     public CommonPost? Origin { get; private set; }
     public IDictionary<string, string?> NetworkReferences => new Dictionary<string, string?>
     {

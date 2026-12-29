@@ -88,15 +88,17 @@ public class ATConnection : AbstractNetworkConnection
             Reply = CreateReply(replyTo as ATPostReference),
         };
         var created = await AtPostAsync(atPost);
-        return new ATPostReference(created.Uri, created.Cid, Server(Account).Host, author, post);
+        return new ATPostReference(created.Uri, created.Cid, Server(Account).Host, author, post) { Root = atPost.Reply?.Root };
     }
 
-    // Replies treat the previous post as the root of the thread, too (see #34)
+    /// <summary>
+    /// Places a reply in its parent's thread, which the parent started if it has no root of its own.
+    /// </summary>
     private static AtReply? CreateReply(ATPostReference? replyTo)
     {
         if (replyTo == null) { return null; }
-        var previous = new AtRecordRef(replyTo.Uri, replyTo.Cid);
-        return new AtReply(previous, previous);
+        var parent = new AtRecordRef(replyTo.Uri, replyTo.Cid);
+        return new AtReply(replyTo.Root ?? parent, parent);
     }
 
     internal async Task<AtImage> UploadImage(CommonPostImage cpi)
