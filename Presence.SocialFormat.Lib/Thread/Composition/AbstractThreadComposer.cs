@@ -259,10 +259,20 @@ public abstract class AbstractThreadComposer : IThreadComposer
     /// <summary>
     /// Shortens the text a link shows, keeping where it leads.
     ///
-    /// NB. Not possible if the network shows the address itself.
+    /// NB. If the network shows the address too, the whole address has to fit.
     /// </summary>
-    private SocialSnippet ShortenLink(SocialSnippet link, int space) =>
-        PostRules.ShowLinkUrls ? throw SocialSnippet.TooLarge() : link.Truncate(space, PostRules);
+    private SocialSnippet ShortenLink(SocialSnippet link, int space)
+    {
+        if (!PostRules.ShowLinkUrls) { return link.Truncate(space, PostRules); }
+
+        var shown = link.Compose(PostRules);
+        var length = PostRules.Count(link, shown);
+        if (length <= space) { return link; }
+        if (link.Text == null || shown == link.Reference) { throw SocialSnippet.TooLarge(); }
+
+        var addressLength = length - PostRules.Count(link, link.Text);
+        return link.Truncate(space - addressLength, PostRules);
+    }
 
     private CommonPost CreateNewPost(int index, IEnumerable<SocialSnippet> tags, bool numbered)
     {

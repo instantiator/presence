@@ -139,6 +139,23 @@ public class LongSnippetTests
     }
 
     [TestMethod]
+    public void Compose_GivenLongLinkText_ShortensItAndShowsTheWholeAddress()
+    {
+        const string address = "https://example.com/guide";
+        var rules = new SimpleThreadComposer().PostRules with { ShowLinkUrls = true };
+        var text = string.Join(' ', Enumerable.Repeat("word", 100));
+
+        var thread = new SimpleThreadComposer(postRules: rules)
+            .Compose(new ThreadCompositionRequest { Message = [new SocialSnippet(text, SnippetType.Link, address)] });
+
+        Assert.IsTrue(thread.Success, thread.ExceptionMessage);
+        var post = thread.Posts.Single().ComposeText();
+        Assert.StartsWith("word word", post);
+        Assert.EndsWith($"{rules.TruncationMark} ({address})", post);
+        Assert.IsLessThanOrEqualTo(rules.MaxLength, post.Length);
+    }
+
+    [TestMethod]
     [DataRow(SnippetType.Link)]
     [DataRow(SnippetType.Text)]
     public void Compose_GivenAnAddressTooLongToShow_ReportsAnError(SnippetType type)

@@ -29,7 +29,7 @@ public readonly struct PostRenderRules
     [JsonIgnore]
     public Func<SocialSnippet?, string, int>? CountLength { get; init; }
 
-    /// <summary>Whether to show a link's address in place of its text, for networks that can't link text.</summary>
+    /// <summary>Whether to show a link's address after its text, for networks that can't link text.</summary>
     public required bool ShowLinkUrls { get; init; }
 
     /// <summary>What to put between words, and between snippets. Usually a space, and never longer than one character.</summary>

@@ -228,7 +228,7 @@ public class SocialSnippet
         var output = SnippetType switch
         {
             SnippetType.Text => Text,
-            SnippetType.Link => rules.ShowLinkUrls ? Reference ?? Text : Text,
+            SnippetType.Link => rules.ShowLinkUrls ? ComposeLink() : Text,
             SnippetType.Tag => ComposeTag(Text),
             SnippetType.Image => null,
             SnippetType.Counter => Text,
@@ -237,6 +237,13 @@ public class SocialSnippet
         };
 
         return output ?? string.Empty;
+    }
+
+    /// <summary>The text and then the address, or only the address if the text says nothing more.</summary>
+    private string? ComposeLink()
+    {
+        if (string.IsNullOrWhiteSpace(Reference)) { return Text; }
+        return string.IsNullOrWhiteSpace(Text) || Text == Reference ? Reference : $"{Text} ({Reference})";
     }
 
     private static string? ComposeTag(string? tag)

@@ -103,8 +103,19 @@ public class CommonPostTests
         var post2 = new CommonPost(0, SimpleRulesShowLinks) { Message = message };
         var text2 = post2.ComposeText();
         Assert.IsNotNull(text2);
-        Assert.AreEqual("Text https://example.com", text2);
+        Assert.AreEqual("Text Link (https://example.com)", text2);
 
+    }
+
+    [TestMethod]
+    [DataRow("https://example.com", "https://example.com", "https://example.com")]
+    [DataRow(" ", "https://example.com", "https://example.com")]
+    [DataRow("guide", null, "guide")]
+    public void LinkWithItsAddress_ShowsTheAddressOnce_IfTheTextSaysNoMore(string text, string? address, string expected)
+    {
+        var post = new CommonPost(0, SimpleRulesShowLinks) { Message = [new SocialSnippet(text, SnippetType.Link, address)] };
+
+        Assert.AreEqual(expected, post.ComposeText());
     }
 
 }
