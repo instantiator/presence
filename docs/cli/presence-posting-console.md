@@ -34,9 +34,16 @@ See also:
 
 The tool will attempt to post each thread to its social network, as specified in the input.
 
-The output is a summary of all posting activity, as a JSON-formatted [`ThreadPostingResponse`](https://github.com/instantiator/presence/tree/main/Presence.Posting.Console/DTO/ThreadPostingResponse.cs)
+The output is a summary of all posting activity, as a JSON-formatted [`ThreadPostingResponse`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/DTO/ThreadPostingResponse.cs). Errors go to `stderr`.
 
-For example, this invocation uses `PresenceSocialFormat.Console` to generate a thread for the `AT` network, and pipes it to `Presence.Posting.Console` with configuration in `.env.accounts.integration` which specifies two accounts: `TEST0` for the `Console` network, and `TEST1` with credentials for an `AT` network
+The exit code is `0` if every account was posted to, otherwise `1`.
+
+Nothing is posted, and there is no summary, if:
+
+- the thread couldn't be formatted for one of its networks, or
+- an account isn't set up correctly, eg. it's listed in `PRESENCE_ACCOUNTS` but has no credentials
+
+For example, this invocation uses `Presence.SocialFormat.Console` to generate a thread for the `AT` network, and pipes it to `Presence.Posting.Console` with configuration in `.env.accounts.integration` which specifies two accounts: `TEST0` for the `Console` network, and `TEST1` with credentials for an `AT` network
 
 ```bash
 Presence.SocialFormat.Console -f SampleData/SimpleThread.md -n AT | Presence.Posting.Console -e .env.accounts.integration
@@ -58,7 +65,7 @@ This generates the following result:
         "PostReferences": null,
         "Posts": null,
         "ExceptionType": "KeyNotFoundException",
-        "ExceptionMessage": "0 threads found for network Console"
+        "ExceptionMessage": "No thread was formatted for Console. Add it to --networks when formatting, or remove this account."
       }
     },
     "TEST1": {
@@ -113,7 +120,7 @@ Presence.SocialFormat.Console -f SampleData/SimpleThread.md -n AT | Presence.Pos
 
 #### Notes for `Presence.Posting.Console`
 
-- the required input type input type is a JSON formatted `ThreadCompositionResponse` (as provided through the pipe)
+- the required input type is a JSON formatted `ThreadCompositionResponse` (as provided through the pipe)
 - the `-e .env.accounts` option sources [network configuration](../guides/network-specifics.md) (ie. account credentials) from `.env.accounts`
 
 ### Pipe a simple post into the chain

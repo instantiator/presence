@@ -14,10 +14,10 @@ git push --tags
 
 Test the binary build process with provided scripts:
 
-| Script                      | Purpose                                                                       | Output directory |
-| --------------------------- | ----------------------------------------------------------------------------- | ---------------- |
-| `prepare-cli-binaries.sh`   | Build binaries for the CLI tools. Currently: `Presence.SocialFormat.Console`  | `release`        |
-| `prepare-nuget-packages.sh` | Build binaries for the Nuget packages. Currently: `Presence.SocialFormat.Lib` | `nuget`          |
+| Script                      | Purpose                                                                                    | Output directory |
+| --------------------------- | ------------------------------------------------------------------------------------------ | ---------------- |
+| `prepare-cli-binaries.sh`   | Build the CLI tools: `Presence.SocialFormat.Console` and `Presence.Posting.Console`        | `release`        |
+| `prepare-nuget-packages.sh` | Build the Nuget packages: `Presence.SocialFormat.Lib` and `Presence.Posting.Lib`           | `nuget`          |
 
 ## Publication to Nuget
 

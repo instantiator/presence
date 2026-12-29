@@ -1,6 +1,6 @@
 # Post to a social network
 
-`Presence.SocialFormat.Posting` provides a `ConnectionFactory` class which can create and configure connections to each known social network.
+`Presence.Posting.Lib` provides a `ConnectionFactory` class which can create and configure connections to each known social network.
 
 Configuration for each network is required, and each will be different. For information about configuration for each network, see: [Network configuration specifics](./network-specifics.md)
 

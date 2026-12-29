@@ -51,7 +51,7 @@ You can:
   <ul>
     <li><b>The <code>Console</code> network does not really post images.</b>
       <ul>
-        <li>It indicates the source of the image that would have been posted. This is the intended behaviour.</li>
+        <li>It prints the text of each post, and leaves out any images.</li>
       </ul>
     </li>
     <li><b><code>SlackWebhook</code> does not yet support posting of threads.</b>
@@ -127,6 +127,7 @@ All code in this project is distributed under the [MIT](https://github.com/insta
 | `Presence.SocialFormat.Console` | A command line tool to reformat messages for social networks.                      | [README](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Console/README.md) |
 | `Presence.Posting.Lib`          | A library for posting to social networks.                                          | [README](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/README.md)          |
 | `Presence.Posting.Lib.Tests`        | Unit and integration tests for the posting library.                                | [README](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib.Tests/README.md)        |
+| `Presence.Console.Tests`        | Unit tests for both command line tools.                                            |                                                                                                      |
 | `Presence.Posting.Console`      | A command line tool to post formatted threads to social networks.                  | [README](https://github.com/instantiator/presence/blob/main/Presence.Posting.Console/README.md)      |
 
 _Dependencies for each project are listed in each project's `README`._

@@ -1,4 +1,4 @@
-# Presence.SocialFormat.Tests
+# Presence.SocialFormat.Lib.Tests
 
 > [!WARNING]
 > NB. This project is currently under development - libraries are not production ready yet.

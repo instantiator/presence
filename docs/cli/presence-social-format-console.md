@@ -40,6 +40,10 @@ Examples of supported networks are:
 
 NB. JSON is most useful if you intend to post using `Presence.Posting.Console`
 
+Only the formatted thread goes to `stdout`. Errors go to `stderr`.
+
+The exit code is `0` if a thread was formatted for every network, otherwise `1`.
+
 See also:
 
 - [Network specific constraints](../guides/network-constraints.md)
@@ -58,7 +62,7 @@ Presence.SocialFormat.Console -f SampleData/simple-snippets.json -n AT
 Or pipe it in through `stdin`:
 
 ```bash
-cat SampleData/simple-snippets.json | Presence.SocialFormat.Console -n AT
+cat SampleData/simple-snippets.json | Presence.SocialFormat.Console -i JSON -n AT
 ```
 
 ## Input formats
@@ -85,7 +89,7 @@ Presence.SocialFormat.Console -f SampleData/SimpleThread.md -n Console,AT -o HR
 Result:
 
 ```text
-Network: Console#0 ✅
+Network: Console ✅
 ---
  ⏩ 1. Hello from Presence! Presence is a social network
 #Presence #CSharp #SocialNetwork #Posting #Tool
@@ -102,7 +106,7 @@ Network: Console#0 ✅
  ⏩ 5. https://instantiator.dev/presence
 #Presence #CSharp #SocialNetwork #Posting #Tool
 
-Network: AT#0 ✅
+Network: AT ✅
 ---
  ⏩ 1. Hello from Presence! Presence is a social network thread formatting and posting tool. #Presence #CSharp #SocialNetwork #Posting #Tool
    ---

@@ -25,7 +25,7 @@ var snippet2 = new SocialSnippet("This is a link", SnippetType.Link, "https://in
 var snippet3 = new SocialSnippet()
 {
     Text = "#Tagging",
-    SnippetType = SocialSnippetType.Tag
+    SnippetType = SnippetType.Tag
 };
 ```
 
@@ -34,19 +34,26 @@ var snippet3 = new SocialSnippet()
 Here's a the simplest possible example - add a single Message snippet (of `SnippetType.Text` by default), and build the thread.
 
 ```csharp
-var posts = new ThreadBuilder(SocialNetwork.AT)
+var response = new ThreadBuilder(SocialNetwork.AT)
     .WithMessage(new SocialSnippet("Hello, world!"))
     .Build();
 ```
 
-The `ThreadBuilder.Build()` method returns an `IDictionary<IThreadComposer, IEnumerable<CommonPost>>` - a dictionary keyed by composers, with values of the thread that each composer created.
+The `ThreadBuilder.Build()` method returns a `ThreadCompositionResponse`. Its `Threads` dictionary has a `ComposedThread` for each network. Check `FullSuccess` before using them, as it's `false` if any thread couldn't be composed:
+
+```csharp
+if (response.FullSuccess)
+{
+    var posts = response.Threads[SocialNetwork.AT].Posts;
+}
+```
 
 You could add any number of additional snippets, together as an `IEnumerable<SocialSnippet>` or individually.
 
 Set tags for the thread, too - similarly, individually or together as an `IEnumerable<SocialSnippet>`:
 
 ```csharp
-var posts = new ThreadBuilder(SocialNetwork.AT)
+var response = new ThreadBuilder(SocialNetwork.AT)
     .WithMessages(messageSnippets)
     .WithTag(new SocialSnippet("#Example1", SnippetType.Tag))
     .WithTag(new SocialSnippet("#Example2", SnippetType.Tag))

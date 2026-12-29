@@ -16,7 +16,7 @@ For a worked example, see the sample workflow found in:
 Use the `instantiator/presence/format-thread` action:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
 - name: Format sample thread
   id: format-thread
   uses: instantiator/presence/format-thread@main
@@ -74,7 +74,7 @@ It is recommended to store your social network credentials in GitHub Actions Sec
 
 For information about configuration keys, see: [Network specific configuration](../guides/network-specifics.md)
 
-NB. If you have not provided a thread for each social network configured, the posts that can be sent will be sent, but the step will report failure.
+NB. If you have not provided a thread for each social network configured, the posts that can be sent will be sent, but the step will report failure. To use `post-thread-summary` in a later step even then, give that step `if: always()`.
 
 There are 2 ways to provide configuration:
 

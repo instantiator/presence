@@ -1,6 +1,10 @@
 # Testing
 
-A number of unit tests and integration tests are provided in the `Presence.SocialFormat.Lib.Tests` and `Presence.Posting.Lib.Tests` projects.
+The tests are in these projects:
+
+- `Presence.SocialFormat.Lib.Tests` - unit tests for the formatting library
+- `Presence.Posting.Lib.Tests` - unit and integration tests for the posting library
+- `Presence.Console.Tests` - unit tests that run both command line tools, posting only to the `Console` network
 
 Tests are categorised across all projects using the `TestCategory` attribute - with these values:
 
