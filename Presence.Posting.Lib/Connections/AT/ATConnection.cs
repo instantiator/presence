@@ -1,5 +1,6 @@
 using System.Text;
 using Presence.Posting.Lib.Constants;
+using Presence.Posting.Lib.Helpers;
 using Presence.SocialFormat.Lib.Helpers;
 using Presence.SocialFormat.Lib.Post;
 
@@ -20,9 +21,7 @@ public class ATConnection : AbstractNetworkConnection
         account?.TryGetValue(NetworkCredentialType.Server, out server);
         if (string.IsNullOrWhiteSpace(server)) { server = DefaultServer; }
 
-        return Uri.TryCreate(server.Contains("://") ? server : $"https://{server}", UriKind.Absolute, out var address) && address.Scheme == Uri.UriSchemeHttps
-            ? address
-            : throw new ArgumentException($"Invalid credential: {NetworkCredentialType.Server}. It should be the name of a server, eg. {DefaultServer}");
+        return server.ToServerUri(example: DefaultServer);
     }
 
     private readonly HttpMessageHandler? handler;
@@ -103,30 +102,14 @@ public class ATConnection : AbstractNetworkConnection
         return new AtReply(replyTo.Root ?? parent, parent);
     }
 
-    internal async Task<AtImage> UploadImage(CommonPostImage cpi, CancellationToken cancellationToken = default)
-    {
-        var uri = cpi.SourceUrl.ToUri();
-        if (uri == null) { throw new ArgumentException($"Could not parse image uri: {cpi.SourceUrl}", nameof(cpi)); }
-        var image = await UploadImage(uri, cpi.AltText, cancellationToken);
-        cpi.Uploaded = true;
-        return image;
-    }
-
-    private async Task<AtImage> UploadImage(Uri src, string alt, CancellationToken cancellationToken)
+    internal async Task<AtImage> UploadImage(CommonPostImage image, CancellationToken cancellationToken = default)
     {
         var connected = RequireClient();
-        var metadata = await src.GetMetadataAsync(cancellationToken);
-        if (!metadata.IsImage) { throw new ArgumentException($"Uri target is not an image: {src}", nameof(src)); }
-        if (!metadata.IsFile && !metadata.IsHttp) { throw new ArgumentException($"Uri is neither file or link {src}", nameof(src)); }
-        if (!metadata.Exists) { throw new ArgumentException($"Image not found: {src}", nameof(src)); }
-        var mimeType = metadata.MimeType ?? throw new ArgumentException($"Could not determine the image type: {src}", nameof(src));
-
-        using var stream = await src.GetStreamAsync(cancellationToken);
-        using var data = new MemoryStream();
-        await stream.CopyToAsync(data, cancellationToken);
-
+        var (data, mimeType) = await image.ReadAsync(cancellationToken);
         await RateLimitAsync(cancellationToken);
-        return new AtImage(await connected.UploadBlobAsync(data.ToArray(), mimeType, cancellationToken), alt);
+        var blob = await connected.UploadBlobAsync(data, mimeType, cancellationToken);
+        image.Uploaded = true;
+        return new AtImage(blob, image.AltText);
     }
 
     /// <summary>

@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace Presence.Posting.Lib.Tests;
 
 /// <summary>A request that a <see cref="FakeServer"/> received.</summary>
-internal sealed record SentRequest(string Url, string? Authorization, string? ContentType, byte[] Body)
+internal sealed record SentRequest(string Method, string Url, string? Authorization, string? ContentType, byte[] Body)
 {
     public JsonElement Json => JsonSerializer.Deserialize<JsonElement>(Body);
 }
@@ -20,6 +20,7 @@ internal sealed class FakeServer(Func<SentRequest, (HttpStatusCode, string)> res
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var sent = new SentRequest(
+            request.Method.Method,
             request.RequestUri?.ToString() ?? string.Empty,
             request.Headers.Authorization?.ToString(),
             request.Content?.Headers.ContentType?.MediaType,
