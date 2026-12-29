@@ -91,6 +91,15 @@ jobs:
         run: codesign -v bin/*
       - name: Format and post a thread
         run: ./scripts/test-binaries.sh bin
+      # Older copies of the actions use the compact tools on linux-x64. They need .NET.
+      - name: Setup .NET for the compact tools
+        if: matrix.system == 'linux-x64'
+        uses: actions/setup-dotnet@v6
+      - name: Format and post a thread with the compact tools
+        if: matrix.system == 'linux-x64'
+        run: |
+          unzip Presence.zip
+          ./scripts/test-binaries.sh release/linux-x64
 
   add-to-release:
     name: Add binaries to release
