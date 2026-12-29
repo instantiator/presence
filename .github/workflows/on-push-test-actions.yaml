@@ -3,6 +3,7 @@
 # For more information on using and configuring these actions, see:
 # https://instantiator.dev/presence/gha/format-and-post-with-gha.html
 
+# The actions use the latest release of the tools, so this only runs for changes to the actions themselves.
 name: on-push-test-actions
 on:
   workflow_dispatch:
@@ -12,12 +13,12 @@ on:
     paths:
       - format-thread/**
       - post-thread/**
-      - Presence.SocialFormat.Lib/**
-      - Presence.SocialFormat.Console/**
-      - Presence.Posting.Lib/**
-      - Presence.Posting.Console/**
+      - download-latest-binaries.sh
       - .github/workflows/on-push-test-actions.yaml
-    
+
+permissions:
+  contents: read
+
 jobs:
   format-simple-thread:
     runs-on: ubuntu-latest
@@ -35,7 +36,9 @@ jobs:
 
             It contains a minimum of two posts. #Test #GHA #Posting #SocialNetworks #Presence
       - name: Summarise basic thread formatting activity
-        run: echo "${{ steps.format-basic-thread.outputs.format-response }}"
+        run: echo "$RESPONSE"
+        env:
+          RESPONSE: ${{ steps.format-basic-thread.outputs.format-response }}
       - name: Post the basic thread to console
         id: post-basic-thread
         uses: instantiator/presence/post-thread@main
@@ -51,7 +54,9 @@ jobs:
               "TEST2_SLACKWEBHOOK_INCOMINGWEBHOOKURL": ${{ toJson(secrets.TEST2_SLACKWEBHOOK_INCOMINGWEBHOOKURL) }}
             }
       - name: Summarise the basic thread posting activity
-        run: echo "${{ steps.post-basic-thread.outputs.post-thread-summary }}"
+        run: echo "$SUMMARY"
+        env:
+          SUMMARY: ${{ steps.post-basic-thread.outputs.post-thread-summary }}
 
       # 2. create and post a thread from input provided from a file in the repository
 
@@ -63,7 +68,9 @@ jobs:
           networks: 'Console,AT,SlackWebhook'
           input-file: 'SampleData/SimpleThread.md'
       - name: Summarise sample thread formatting activity
-        run: echo "${{ steps.format-sample-thread.outputs.format-response }}"
+        run: echo "$RESPONSE"
+        env:
+          RESPONSE: ${{ steps.format-sample-thread.outputs.format-response }}
       - name: Post the sample thread to console
         id: post-sample-thread
         uses: instantiator/presence/post-thread@main
@@ -71,4 +78,6 @@ jobs:
           thread: ${{ steps.format-sample-thread.outputs.format-response }}
           config: *test-accounts
       - name: Summarise the sample thread posting activity
-        run: echo "${{ steps.post-sample-thread.outputs.post-thread-summary }}"
+        run: echo "$SUMMARY"
+        env:
+          SUMMARY: ${{ steps.post-sample-thread.outputs.post-thread-summary }}

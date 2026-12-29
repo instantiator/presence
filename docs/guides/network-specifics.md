@@ -18,6 +18,10 @@ PRESENCE_ACCOUNTS="TEST0,TEST1"
 
 You will likely assign much more meaningful names to your accounts.
 
+- Spaces around the commas are fine.
+- Each prefix must be different. Capital letters don't make a difference.
+- Every account you list needs credentials for at least one network. If one has none, the tool shows an error and posts nothing.
+
 ## Configuration keys
 
 Each configuration key is constructed as follows:
@@ -100,7 +104,7 @@ Presence.SocialFormat.Console -f SampleData/SimpleThread.md -n Console | Presenc
 Filename: `.env.example`
 
 ```env
-PRESENCE_JSON_CONFIG="{ \"PRESENCE_ACCOUNTS\": \"TEST0\", \"TEST0_Console_PrintPrefix\": \"JsonConfiguredConsole\" }"
+PRESENCE_CONFIG_JSON='{ "PRESENCE_ACCOUNTS": "TEST0", "TEST0_Console_PrintPrefix": "JsonConfiguredConsole" }'
 ```
 
 Invoke with:

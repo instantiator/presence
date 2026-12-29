@@ -22,7 +22,7 @@ The prebuilt binary is either `Presence.SocialFormat.Console` (Mac OS or Linux),
   - `-i JSON` - a JSON-formatted [`ThreadCompositionRequest`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/DTO/ThreadCompositionRequest.cs) describing the content
   - `-i MD` - a [pseudo-markdown](https://instantiator.dev/presence/guides/create-with-markdown.html) formatted file describing the content
 - Networks may be specified with the `-n` / `--networks` parameter
-- Provide networks as a comma-separated list of network codes
+- Provide networks as a comma-separated list of network codes, each listed only once
 - Supported networks are listed in the `--help` text, or see: [Network specific configuration](../guides/network-specifics.md)
 
 Examples of supported networks are:
@@ -38,7 +38,11 @@ Examples of supported networks are:
   - `-o MD` - pseudo-markdown format
   - `-o HR` - a friendlier human-readable format (useful for inspecting output)
 
-NB. JSON is most useful if you intend to post using `Presence.Posting.Console`
+NB. JSON is most useful if you intend to post using `Presence.Posting.Console`. Use the same version of both tools, as the posting tool may refuse a thread from another version of the formatter.
+
+Only the formatted thread goes to `stdout`. Errors go to `stderr`.
+
+The exit code is `0` if a thread was formatted for every network, otherwise `1`.
 
 See also:
 
@@ -58,7 +62,7 @@ Presence.SocialFormat.Console -f SampleData/simple-snippets.json -n AT
 Or pipe it in through `stdin`:
 
 ```bash
-cat SampleData/simple-snippets.json | Presence.SocialFormat.Console -n AT
+cat SampleData/simple-snippets.json | Presence.SocialFormat.Console -i JSON -n AT
 ```
 
 ## Input formats
@@ -85,7 +89,7 @@ Presence.SocialFormat.Console -f SampleData/SimpleThread.md -n Console,AT -o HR
 Result:
 
 ```text
-Network: Console#0 ✅
+Network: Console ✅
 ---
  ⏩ 1. Hello from Presence! Presence is a social network
 #Presence #CSharp #SocialNetwork #Posting #Tool
@@ -102,7 +106,7 @@ Network: Console#0 ✅
  ⏩ 5. https://instantiator.dev/presence
 #Presence #CSharp #SocialNetwork #Posting #Tool
 
-Network: AT#0 ✅
+Network: AT ✅
 ---
  ⏩ 1. Hello from Presence! Presence is a social network thread formatting and posting tool. #Presence #CSharp #SocialNetwork #Posting #Tool
    ---

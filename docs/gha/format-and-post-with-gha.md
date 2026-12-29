@@ -16,7 +16,7 @@ For a worked example, see the sample workflow found in:
 Use the `instantiator/presence/format-thread` action:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
 - name: Format sample thread
   id: format-thread
   uses: instantiator/presence/format-thread@main
@@ -74,7 +74,19 @@ It is recommended to store your social network credentials in GitHub Actions Sec
 
 For information about configuration keys, see: [Network specific configuration](../guides/network-specifics.md)
 
-NB. If you have not provided a thread for each social network configured, the posts that can be sent will be sent, but the step will report failure.
+NB. If you have not provided a thread for each social network configured, the posts that can be sent will be sent, but the step will report failure. To use `post-thread-summary` in a later step even then, give that step `if: always()`.
+
+By default, nothing is posted unless every account can connect, so it's safe to run the workflow again. To post to the accounts that can connect, even if others can't, set `allow-partial`:
+
+```yaml
+with:
+    thread: ${{ steps.format-thread.outputs.format-response }}
+    allow-partial: true
+```
+
+The step still fails if any account does. Running it again would post a second time to the accounts that worked.
+
+This needs version 0.4.0 or later of the tools. Earlier versions always post to the accounts that can connect, and refuse this option.
 
 There are 2 ways to provide configuration:
 

@@ -31,33 +31,37 @@ internal sealed class AtProtoClient : IDisposable
     public AtSession? Session { get; private set; }
 
     /// <exception cref="AuthenticationException">The server refused to sign in.</exception>
-    public async Task<AtSession> SignInAsync(string identifier, string password)
+    /// <exception cref="HttpRequestException">The server couldn't be reached, or wasn't working.</exception>
+    public async Task<AtSession> SignInAsync(string identifier, string password, CancellationToken cancellationToken = default)
     {
         using var request = CreateRequest("com.atproto.server.createSession", JsonContent.Create(new { identifier, password }));
-        return await StartSessionAsync(request);
+        return await StartSessionAsync(request, cancellationToken);
     }
 
     /// <summary>Uploads an image, and returns the server's description of it.</summary>
-    public async Task<JsonElement> UploadBlobAsync(byte[] data, string mimeType)
+    public async Task<JsonElement> UploadBlobAsync(byte[] data, string mimeType, CancellationToken cancellationToken = default)
     {
         var result = await CallAsync<BlobResult>("com.atproto.repo.uploadBlob", () =>
         {
             var content = new ByteArrayContent(data);
             content.Headers.ContentType = new MediaTypeHeaderValue(mimeType);
             return content;
-        });
+        }, cancellationToken);
         return result.Blob;
     }
 
+    /// <summary>
+    /// Creates a post. This can't be cancelled, as it would be unclear whether the post had been created.
+    /// </summary>
     public Task<AtRecordRef> CreatePostAsync(AtPost post)
         => CallAsync<AtRecordRef>("com.atproto.repo.createRecord", () => JsonContent.Create(
             new { repo = RequireSession().Did, collection = AtPost.Collection, validate = true, record = post },
-            options: JsonOptions));
+            options: JsonOptions), CancellationToken.None);
 
-    public Task DeletePostAsync(string recordKey)
+    public Task DeletePostAsync(string recordKey, CancellationToken cancellationToken = default)
         => CallAsync<JsonElement>("com.atproto.repo.deleteRecord", () => JsonContent.Create(
             new { repo = RequireSession().Did, collection = AtPost.Collection, rkey = recordKey },
-            options: JsonOptions));
+            options: JsonOptions), cancellationToken);
 
     public void Dispose()
     {
@@ -73,38 +77,39 @@ internal sealed class AtProtoClient : IDisposable
     /// </summary>
     /// <param name="method">The method's NSID.</param>
     /// <param name="createContent">Creates the body. Content can only be sent once, so a retry needs a new one.</param>
-    private async Task<T> CallAsync<T>(string method, Func<HttpContent> createContent)
+    /// <param name="cancellationToken">Stops waiting for the server.</param>
+    private async Task<T> CallAsync<T>(string method, Func<HttpContent> createContent, CancellationToken cancellationToken)
     {
         var token = RequireSession().AccessJwt;
-        var (result, error) = await SendAuthenticatedAsync<T>(method, createContent, token);
+        var (result, error) = await SendAuthenticatedAsync<T>(method, createContent, token, cancellationToken);
         if (error?.Name == "ExpiredToken")
         {
-            token = await RefreshAsync(token);
-            (result, error) = await SendAuthenticatedAsync<T>(method, createContent, token);
+            token = await RefreshAsync(token, cancellationToken);
+            (result, error) = await SendAuthenticatedAsync<T>(method, createContent, token, cancellationToken);
         }
         return error == null
             ? result ?? throw new HttpRequestException($"{method}: empty response")
             : throw new HttpRequestException($"{method}: {error}", null, error.Status);
     }
 
-    private async Task<(T?, ApiError?)> SendAuthenticatedAsync<T>(string method, Func<HttpContent> createContent, string token)
+    private async Task<(T?, ApiError?)> SendAuthenticatedAsync<T>(string method, Func<HttpContent> createContent, string token, CancellationToken cancellationToken)
     {
         using var request = CreateRequest(method, createContent(), token);
-        return await SendAsync<T>(request);
+        return await SendAsync<T>(request, cancellationToken);
     }
 
     /// <summary>
     /// Renews the session, unless a concurrent call has already replaced the expired token.
     /// </summary>
-    private async Task<string> RefreshAsync(string expiredToken)
+    private async Task<string> RefreshAsync(string expiredToken, CancellationToken cancellationToken)
     {
-        await refreshLock.WaitAsync();
+        await refreshLock.WaitAsync(cancellationToken);
         try
         {
             var session = RequireSession();
             if (session.AccessJwt != expiredToken) { return session.AccessJwt; }
             using var request = CreateRequest("com.atproto.server.refreshSession", null, session.RefreshJwt);
-            return (await StartSessionAsync(request)).AccessJwt;
+            return (await StartSessionAsync(request, cancellationToken)).AccessJwt;
         }
         finally
         {
@@ -112,9 +117,10 @@ internal sealed class AtProtoClient : IDisposable
         }
     }
 
-    private async Task<AtSession> StartSessionAsync(HttpRequestMessage request)
+    private async Task<AtSession> StartSessionAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        var (session, error) = await SendAsync<AtSession>(request);
+        var (session, error) = await SendAsync<AtSession>(request, cancellationToken);
+        if (error?.Status >= HttpStatusCode.InternalServerError) { throw new HttpRequestException($"Signing in failed: {error}", null, error.Status); }
         if (error != null) { throw new AuthenticationException(error.ToString()); }
         Session = session ?? throw new AuthenticationException("Authentication returned no session");
         return Session;
@@ -127,17 +133,17 @@ internal sealed class AtProtoClient : IDisposable
         return request;
     }
 
-    private async Task<(T?, ApiError?)> SendAsync<T>(HttpRequestMessage request)
+    private async Task<(T?, ApiError?)> SendAsync<T>(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        using var response = await http.SendAsync(request);
+        using var response = await http.SendAsync(request, cancellationToken);
         return response.IsSuccessStatusCode
-            ? (await response.Content.ReadFromJsonAsync<T>(JsonOptions), null)
-            : (default, await ReadErrorAsync(response));
+            ? (await response.Content.ReadFromJsonAsync<T>(JsonOptions, cancellationToken), null)
+            : (default, await ReadErrorAsync(response, cancellationToken));
     }
 
-    private static async Task<ApiError> ReadErrorAsync(HttpResponseMessage response)
+    private static async Task<ApiError> ReadErrorAsync(HttpResponseMessage response, CancellationToken cancellationToken)
     {
-        var body = await response.Content.ReadAsStringAsync();
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
         try
         {
             var error = JsonSerializer.Deserialize<ErrorResult>(body, JsonOptions);

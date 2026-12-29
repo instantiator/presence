@@ -5,6 +5,7 @@ using Presence.Posting.Lib.Connections.Slack;
 using Presence.SocialFormat.Lib.Networks;
 using Presence.SocialFormat.Lib.Networks.Slack;
 using Presence.SocialFormat.Lib.Post;
+using Presence.SocialFormat.Lib.Tests;
 
 namespace Presence.Posting.Lib.Tests;
 
@@ -41,7 +42,7 @@ public class SlackConnectionTests
         Assert.IsTrue(connection.Connected);
     }
 
-    [TestMethod]
+    [OnlineTest(OnlineTestAttribute.Slack)]
     [TestCategory("Integration")]
     public async Task SlackWebhookConnection_Posts_Post()
     {
@@ -60,7 +61,7 @@ public class SlackConnectionTests
     }
 
     /// <summary>For a person to check in Slack: both links should be clickable, "bold" bold, and <c>a &lt; b &amp; c</c> literal.</summary>
-    [TestMethod]
+    [OnlineTest(OnlineTestAttribute.Slack)]
     [TestCategory("Integration")]
     public async Task SlackWebhookConnection_Posts_LinksAndFormatting()
     {

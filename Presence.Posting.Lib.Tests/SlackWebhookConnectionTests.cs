@@ -76,4 +76,40 @@ public class SlackWebhookConnectionTests
         Assert.AreEqual(HttpStatusCode.NotFound, error.StatusCode);
         Assert.DoesNotContain("SECRET", error.ToString());
     }
+
+    [TestMethod]
+    public async Task FailedPost_HidesTheWebhookAddress_IfThePageQuotesIt()
+    {
+        var url = FreeLocalUrl();
+        using var webhook = StartWebhook(url);
+        var connection = await ConnectTo($"{url}services/SECRET");
+
+        var posting = connection.PostAsync(CreatePost(new SocialSnippet("Hello")));
+        var request = await webhook.GetContextAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        request.Response.StatusCode = (int)HttpStatusCode.BadGateway;
+        request.Response.Close("No answer from /services/SECRET"u8.ToArray(), willBlock: true);
+
+        var error = await Assert.ThrowsExactlyAsync<HttpRequestException>(() => posting);
+        Assert.AreEqual("Posting to Slack failed: BadGateway No answer from (webhook)", error.Message);
+    }
+
+    [TestMethod]
+    public async Task UnreachableWebhook_HidesItsAddress()
+    {
+        var connection = await ConnectTo($"{FreeLocalUrl()}services/SECRET");
+
+        var error = await Assert.ThrowsExactlyAsync<HttpRequestException>(() => connection.PostAsync(CreatePost(new SocialSnippet("Hello"))));
+
+        Assert.DoesNotContain("SECRET", error.ToString());
+    }
+
+    [TestMethod]
+    public async Task PostBeforeConnecting_IsExplained()
+    {
+        var connection = await ConnectTo(FreeLocalUrl());
+        await connection.DisconnectAsync();
+
+        Assert.IsFalse(connection.Connected);
+        await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => connection.PostAsync(CreatePost(new SocialSnippet("Hello"))));
+    }
 }

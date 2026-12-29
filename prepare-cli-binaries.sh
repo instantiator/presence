@@ -1,31 +1,25 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Builds the command line tools for each operating system into ./release
+set -euo pipefail
 
-mkdir -p release
-rm -r release/*
+# Publishes one tool: publish <app-name> <os> <self-contained> <output-directory>
+publish() {
+  mkdir -p "$4"
+  dotnet publish "$1/$1.csproj" \
+    -c Release \
+    --os "$2" \
+    --arch x64 \
+    /p:PublishSingleFile=true \
+    /p:CopyOutputSymbolsToPublishDirectory=true \
+    --self-contained "$3" \
+    --output "$4"
+  chmod +x "$4/$1"*
+}
+
+rm -rf release
 for APP_NAME in Presence.SocialFormat.Console Presence.Posting.Console; do
-    for OS in win linux osx; do
-        # not self contained
-        mkdir -p "release/${OS}-x64"
-        dotnet publish ${APP_NAME}/${APP_NAME}.csproj \
-            -c Release \
-            --os $OS \
-            --arch x64 \
-            /p:PublishSingleFile=true \
-            /p:CopyOutputSymbolsToPublishDirectory=true \
-            --self-contained false \
-            --output "release/${OS}-x64"
-        chmod +x release/${OS}-x64/${APP_NAME}*
-
-        # self contained
-        mkdir -p "release/${OS}-x64/self-contained"
-        dotnet publish ${APP_NAME}/${APP_NAME}.csproj \
-            -c Release \
-            --os $OS \
-            --arch x64 \
-            /p:PublishSingleFile=true \
-            /p:CopyOutputSymbolsToPublishDirectory=true \
-            --self-contained true \
-            --output "release/${OS}-x64/self-contained"
-        chmod +x release/${OS}-x64/self-contained/${APP_NAME}*
-    done
+  for OS in win linux osx; do
+    publish "$APP_NAME" "$OS" false "release/$OS-x64"
+    publish "$APP_NAME" "$OS" true "release/$OS-x64/self-contained"
+  done
 done

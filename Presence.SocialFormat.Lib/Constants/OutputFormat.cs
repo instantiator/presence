@@ -1,8 +1,14 @@
 namespace Presence.SocialFormat.Lib.Constants;
 
+/// <summary>Ways to write composed threads.</summary>
 public enum OutputFormat
 {
-    JSON, // ThreadCompositionResponse as Json
-    MD, // ThreadCompositionResponse as Markdown
-    HR // human readable summary
+    /// <summary>JSON that can be read back, as Presence's posting tool does.</summary>
+    JSON,
+
+    /// <summary>Markdown, with a heading for each network.</summary>
+    MD,
+
+    /// <summary>A plain text summary, for a person to check.</summary>
+    HR
 }

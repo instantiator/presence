@@ -181,6 +181,27 @@ public class LongSnippetTests
     }
 
     [TestMethod]
+    public void Compose_GivenALinkWithNoRoomForItsFullStop_MovesBothToTheNextPost()
+    {
+        var posts = Compose(
+            new SocialSnippet(new string('a', 91)),
+            new SocialSnippet("title", SnippetType.Link, Address),
+            new SocialSnippet(".") { NoSpaceBefore = true },
+            new SocialSnippet("Next"));
+
+        Assert.HasCount(2, posts);
+        Assert.StartsWith("title. Next", posts[1].ComposeText());
+    }
+
+    [TestMethod]
+    public void Truncate_KeepsTheSnippetJoinedToTheOneBefore()
+    {
+        var link = new SocialSnippet("a long title", SnippetType.Link, Address) { NoSpaceBefore = true };
+
+        Assert.IsTrue(link.Truncate(8, new SimpleThreadComposer().PostRules).NoSpaceBefore);
+    }
+
+    [TestMethod]
     public void Truncate_GivenAFirstWordThatIsTooLong_ShortensIt()
     {
         var snippet = new SocialSnippet(new string('a', 50) + " more");
@@ -188,6 +209,44 @@ public class LongSnippetTests
         var truncated = snippet.Truncate(10, new SimpleThreadComposer().PostRules);
 
         Assert.AreEqual(new string('a', 9) + "…", truncated.Text);
+    }
+
+    [TestMethod]
+    [DataRow(7, 1)]
+    [DataRow(8, 2)]
+    public void Compose_GivenJoinedSnippets_FillsThePostExactly(int joined, int expectedPosts)
+    {
+        SocialSnippet[] message = [new(new string('a', 90)), .. Enumerable.Range(0, joined).Select(_ => new SocialSnippet("!") { NoSpaceBefore = true })];
+
+        Assert.HasCount(expectedPosts, Compose(message));
+    }
+
+    [TestMethod]
+    public void Compose_WithoutSpaces_FitsWordsThatWouldOtherwiseBeTooLong()
+    {
+        var rules = SimpleThreadComposer.SimplePostRenderRules with { MaxLength = 20, WordSpace = string.Empty };
+        var message = new SocialSnippet("one two three four");
+
+        var thread = new SimpleThreadComposer(postRules: rules).Compose(new ThreadCompositionRequest { Message = [message] });
+
+        Assert.AreSequenceEqual(["onetwothreefour"], thread.Posts.Select(p => p.ComposeText()));
+    }
+
+    /// <summary>
+    /// Each takes well under a second, unless the time grows with the square of the number of words. It would then take from 7 seconds to a minute.
+    /// </summary>
+    [TestMethod]
+    [DataRow(100_000, 1, DisplayName = "A snippet for each word")]
+    [DataRow(1, 100_000, DisplayName = "One long snippet")]
+    [Timeout(3_000, CooperativeCancellation = false)]
+    public void Compose_GivenManyWords_IsQuick(int snippets, int wordsInEach)
+    {
+        var text = string.Join(' ', Enumerable.Repeat("word", wordsInEach));
+
+        var thread = new SlackThreadComposer().Compose(new ThreadCompositionRequest { Message = Enumerable.Repeat(new SocialSnippet(text), snippets) });
+
+        Assert.IsTrue(thread.Success, thread.ExceptionMessage);
+        Assert.AreEqual(100_000, thread.Posts.Sum(p => Words(p).Split(' ').Length));
     }
 
     private static List<CommonPost> Compose(params SocialSnippet[] message)

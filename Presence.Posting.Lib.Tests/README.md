@@ -1,4 +1,4 @@
-# Presence.Posting.Tests
+# Presence.Posting.Lib.Tests
 
 > [!WARNING]
 > NB. This project is currently under development - libraries are not production ready yet.

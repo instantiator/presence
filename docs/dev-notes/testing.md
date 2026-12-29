@@ -1,6 +1,10 @@
 # Testing
 
-A number of unit tests and integration tests are provided in the `Presence.SocialFormat.Lib.Tests` and `Presence.Posting.Lib.Tests` projects.
+The tests are in these projects:
+
+- `Presence.SocialFormat.Lib.Tests` - unit tests for the formatting library
+- `Presence.Posting.Lib.Tests` - unit and integration tests for the posting library
+- `Presence.Console.Tests` - unit tests that run both command line tools, posting only to the `Console` network
 
 Tests are categorised across all projects using the `TestCategory` attribute - with these values:
 
@@ -11,27 +15,49 @@ Tests are categorised across all projects using the `TestCategory` attribute - w
 
 Use the test scripts to run tests locally.
 
-| Script                             | Purpose                                        |
-| ---------------------------------- | ---------------------------------------------- |
-| `scripts/run-unit-tests.sh`        | Run all unit tests across the solution.        |
-| `scripts/run-integration-tests.sh` | Run all integration tests across the solution. |
-| `scripts/test-watch-prs.sh`        | Test the script that watches pull requests.    |
+| Script                             | Purpose                                                        |
+| ---------------------------------- | -------------------------------------------------------------- |
+| `scripts/run-all-tests.sh`         | Run everything below, except the integration tests.            |
+| `scripts/run-unit-tests.sh`        | Run all unit tests across the solution.                        |
+| `scripts/run-integration-tests.sh` | Run all integration tests across the solution.                 |
+| `scripts/test-actions.sh`          | Test the shell code of the two GitHub Actions.                 |
+| `scripts/test-watch-prs.sh`        | Test the script that watches pull requests.                    |
 
-The first two scripts accept an `-f` / `--filter` parameter to allow you to filter the tests that will run by name.
+`dev-qual/scripts/check.sh --comprehensive` uses `scripts/run-all-tests.sh`, so it never posts to real accounts.
+
+The unit and integration test scripts accept an `-f` / `--filter` parameter to allow you to filter the tests that will run by name.
 
 A plain `dotnet test` runs the unit tests only. `test.runsettings` (wired in through `Directory.Build.props`) excludes `Integration` tests, because they post to real accounts. `scripts/run-integration-tests.sh` clears that setting to run them.
 
 ## Dependencies
 
-Please note that both the unit tests and integration tests assume internet access.
+The unit tests need no accounts, and don't use the internet. Where they need a website or a social network, they run a stand-in on your own machine.
 
-This is, perhaps, unusual. Unit tests are often assumed to be able to run independently and in full isolation. However, some of the unit tests establish that code to access internet services works and this is considered more 'primitive' than integrations with third party services, such as social networks. You may disagree.
-
-The integration tests also assume access to the supported social networks (and sufficient configuration to run against a test account). See [Network specifics](../guides/network-specifics.md) for more information about configuration per network.
+The integration tests need the internet, and accounts on the supported social networks. See [Network specifics](../guides/network-specifics.md) for how to configure each network.
 
 ## Integration testing
 
 The integration tests connect to third party social network services, and test the ability to connect and post.
+
+### Tests that need the internet
+
+If a site or network is unavailable, the tests that need it are skipped with a warning. So a failure means there's a fault in our code or configuration.
+
+Use `[OnlineTest(site)]` in place of `[TestMethod]` for this, and put the test in the `Integration` category:
+
+```csharp
+[OnlineTest(OnlineTestAttribute.Bluesky)]
+[TestCategory("Integration")]
+public async Task ConnectionFactory_Creates_ATConnection()
+```
+
+A failed test becomes a warning if:
+
+- the site answered our code with a server error (`500` or above), or
+- the request took too long, or
+- the site doesn't answer a separate check, made without using our code
+
+Anything else is still a failure, eg. a wrong result, a refused sign in, too many requests (`429`), or asking for the wrong address.
 
 ### Configuration
 
@@ -56,3 +82,9 @@ A number of accounts exist for integration testing across social networks.
 | Social network | Account                                                                                 |
 | -------------- | --------------------------------------------------------------------------------------- |
 | BlueSky        | [presence-lib-test.bsky.social](https://bsky.app/profile/presence-lib-test.bsky.social) |
+
+## Continuous integration
+
+- `on-push-build-and-test` runs `dev-qual/scripts/check.sh --comprehensive`, as you would locally. It runs for every pull request, and every push to `main`.
+- `on-push-integration-tests` runs the integration tests, if the code, tests or sample data changed. It doesn't run for pull requests from forks, as GitHub doesn't give them the secrets.
+- `on-push-test-actions` uses both GitHub Actions to post to the test accounts, if the actions changed on `main`. The actions use the latest release of the tools, not the latest code.

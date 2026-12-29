@@ -5,31 +5,35 @@ using Presence.SocialFormat.Lib.Post;
 
 namespace Presence.SocialFormat.Lib.Thread.Composition;
 
+/// <summary>
+/// Divides a message into posts, and adds the numbers, tags and images.
+///
+/// To support a network, extend <see cref="SimpleThreadComposer"/> instead, which adds numbers in the usual style.
+/// </summary>
 public abstract class AbstractThreadComposer : IThreadComposer
 {
-    private static Dictionary<SocialNetwork, int> _counters = new Dictionary<SocialNetwork, int>();
+    /// <inheritdoc/>
+    public ThreadComposerIdentity Identity { get; }
 
-    public ThreadComposerIdentity Identity { get; protected set; }
-    public PostRenderRules PostRules { get; protected set; }
-    public ThreadCompositionRules ThreadRules { get; protected set; }
+    /// <inheritdoc/>
+    public PostRenderRules PostRules { get; }
 
+    /// <inheritdoc/>
+    public ThreadCompositionRules ThreadRules { get; }
+
+    /// <summary>Creates a composer for a network, with the rules it keeps to.</summary>
     protected AbstractThreadComposer(SocialNetwork network, ThreadCompositionRules threadRules, PostRenderRules postRules)
     {
         ThreadRules = threadRules;
         PostRules = postRules;
-        Identity = new ThreadComposerIdentity() { Network = network, Index = GetCounter(network) };
+        Identity = new ThreadComposerIdentity() { Network = network };
     }
 
-    public static int GetCounter(SocialNetwork network)
-    {
-        if (!_counters.ContainsKey(network))
-        {
-            _counters[network] = 0;
-        }
-        return _counters[network]++;
-    }
+    /// <summary>Creates the snippet that numbers a post.</summary>
+    /// <param name="index">The post's position in the thread, from 0.</param>
+    protected abstract SocialSnippet CreatePostCounter(int index);
 
-    public abstract SocialSnippet CreatePostCounter(int index);
+    /// <inheritdoc/>
     public ComposedThread Compose(ThreadCompositionRequest request)
     {
         var success = false;
@@ -39,11 +43,13 @@ public abstract class AbstractThreadComposer : IThreadComposer
         {
             // read once, as every post measures its tags repeatedly
             var tags = request.Tags.ToList();
-            foreach (var snippet in request.Message)
+            var message = request.Message.ToList();
+            for (var index = 0; index < message.Count; index++)
             {
-                if (snippet.SnippetType != SnippetType.Break)
+                if (message[index].SnippetType != SnippetType.Break)
                 {
-                    AddSnippet(posts, snippet, tags);
+                    KeepTogether(posts, message, index);
+                    AddSnippet(posts, message[index], tags);
                 }
                 else if (posts.LastOrDefault() is { } finished)
                 {
@@ -78,7 +84,20 @@ public abstract class AbstractThreadComposer : IThreadComposer
         return new ComposedThread(Identity, posts, success, exception);
     }
 
-    protected static void UpliftPostImages(IEnumerable<CommonPost> posts)
+    /// <summary>
+    /// Finishes the last post if it has no room for both a snippet and those joined to it, eg. a link and its full stop.
+    /// </summary>
+    private static void KeepTogether(List<CommonPost> posts, List<SocialSnippet> message, int index)
+    {
+        if (message[index].NoSpaceBefore) { return; }
+        var joined = message.Skip(index + 1).TakeWhile(snippet => snippet.NoSpaceBefore).ToList();
+        if (joined.Count > 0 && posts.LastOrDefault() is { } current && !current.Fits([message[index], .. joined]))
+        {
+            current.MarkedComplete = true;
+        }
+    }
+
+    private static void UpliftPostImages(IEnumerable<CommonPost> posts)
     {
         foreach (var post in posts)
         {
@@ -97,7 +116,7 @@ public abstract class AbstractThreadComposer : IThreadComposer
         }
     }
 
-    protected void ArrangePostImages(List<CommonPost> posts, IEnumerable<SocialSnippet> tags)
+    private void ArrangePostImages(List<CommonPost> posts, IEnumerable<SocialSnippet> tags)
     {
         // a post given surplus images is checked in its turn
         for (var index = 0; index < posts.Count; index++)
@@ -145,7 +164,7 @@ public abstract class AbstractThreadComposer : IThreadComposer
     ///
     /// NB. A new post joins <paramref name="posts"/> only once it has content, so the thread never holds a blank one.
     /// </summary>
-    protected void AddSnippet(List<CommonPost> posts, SocialSnippet snippet, IEnumerable<SocialSnippet> tags)
+    private void AddSnippet(List<CommonPost> posts, SocialSnippet snippet, IEnumerable<SocialSnippet> tags)
     {
         var remaining = posts.LastOrDefault() is { MarkedComplete: false } current
             ? AddToStartedPost(current, snippet)
@@ -168,7 +187,7 @@ public abstract class AbstractThreadComposer : IThreadComposer
     {
         if (post.Fits(snippet))
         {
-            post.Message = post.Message.Append(snippet);
+            post.Add(snippet);
             return null;
         }
         if (!snippet.MayDivide) { return snippet; }
@@ -176,7 +195,7 @@ public abstract class AbstractThreadComposer : IThreadComposer
         var (first, rest) = snippet.Divide(post.MessageSpace, PostRules);
         if (first == null) { return snippet; }
 
-        post.Message = post.Message.Append(first);
+        post.Add(first);
         return rest;
     }
 
@@ -187,7 +206,7 @@ public abstract class AbstractThreadComposer : IThreadComposer
     private SocialSnippet? AddToEmptyPost(CommonPost post, SocialSnippet snippet)
     {
         var (first, rest) = post.Fits(snippet) ? (snippet, null) : CutForEmptyPost(snippet, post.MessageSpace);
-        post.Message = post.Message.Append(first);
+        post.Add(first);
         return rest;
     }
 
@@ -227,7 +246,7 @@ public abstract class AbstractThreadComposer : IThreadComposer
     private SocialSnippet ShortenLink(SocialSnippet link, int space) =>
         PostRules.ShowLinkUrls ? throw SocialSnippet.TooLarge() : link.Truncate(space, PostRules);
 
-    protected CommonPost CreateNewPost(int index, IEnumerable<SocialSnippet> tags)
+    private CommonPost CreateNewPost(int index, IEnumerable<SocialSnippet> tags)
     {
         var prefixSnippets = new IEnumerable<SocialSnippet>[] {
             ThreadRules.PostCounterPrefix ? new[] { CreatePostCounter(index) } : []

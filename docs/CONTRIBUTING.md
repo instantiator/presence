@@ -20,6 +20,10 @@ git clone --recurse-submodules https://github.com/instantiator/presence.git
 
 In an existing clone, run `git submodule update --init` instead. Then build with `./build-sln.sh`, and see [Testing](dev-notes/testing.md) to run the tests.
 
+## Adding a social network
+
+See [Add a network](dev-notes/add-a-network.md).
+
 ## Bugs
 
 If you'd like to report a bug, [create a new issue](https://github.com/instantiator/presence/issues/new), and share what you've found. It's really helpful to add code or steps that will help to reproduce the issue.

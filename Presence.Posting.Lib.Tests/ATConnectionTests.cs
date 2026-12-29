@@ -4,9 +4,11 @@ using Presence.Posting.Lib.Config;
 using Presence.Posting.Lib.Connections;
 using Presence.Posting.Lib.Connections.AT;
 using Presence.Posting.Lib.Constants;
+using Presence.SocialFormat.Lib.IO.Text;
 using Presence.SocialFormat.Lib.Networks;
 using Presence.SocialFormat.Lib.Networks.AT;
 using Presence.SocialFormat.Lib.Post;
+using Presence.SocialFormat.Lib.Tests;
 
 namespace Presence.Posting.Lib.Tests;
 
@@ -23,7 +25,7 @@ public class ATConnectionTests
         Assert.IsTrue(ok, string.Join(", ", errors));
     }
 
-    [TestMethod]
+    [OnlineTest(OnlineTestAttribute.Bluesky)]
     [TestCategory("Integration")]
     public async Task ConnectionFactory_Creates_ATConnection()
     {
@@ -35,7 +37,7 @@ public class ATConnectionTests
         Assert.IsTrue(connection.Connected);
     }
 
-    [TestMethod]
+    [OnlineTest(OnlineTestAttribute.Bluesky)]
     [TestCategory("Integration")]
     public async Task ATConnection_Posts_Post()
     {
@@ -57,7 +59,7 @@ public class ATConnectionTests
         Assert.IsFalse(string.IsNullOrWhiteSpace(resultAsAT.Did));
     }
 
-    [TestMethod]
+    [OnlineTest(OnlineTestAttribute.Bluesky)]
     [TestCategory("Integration")]
     public async Task ATConnection_Posts_Replies()
     {
@@ -77,7 +79,7 @@ public class ATConnectionTests
         Assert.IsFalse(string.IsNullOrWhiteSpace(ref1.NetworkReferences["rkey"]));
     }
 
-    [TestMethod]
+    [OnlineTest(OnlineTestAttribute.Bluesky)]
     [TestCategory("Integration")]
     public async Task ATConnection_Posts_Thread()
     {
@@ -90,7 +92,7 @@ public class ATConnectionTests
             new CommonPost(0, ATThreadComposer.AtPostRenderRules) { Message = [new SocialSnippet($"ATConnection_Posts_Thread (part 1): {DateTime.Now:O}")] },
             new CommonPost(0, ATThreadComposer.AtPostRenderRules) { Message = [new SocialSnippet($"ATConnection_Posts_Thread (part 2): {DateTime.Now:O}")] },
         };
-        var result = await connection.PostAsync(thread);
+        var result = await PostOrCleanUp(connection, thread);
         Assert.AreEqual(thread.Length, result.Count());
         Assert.IsTrue(result.All(r => r.Network == SocialNetwork.AT));
         Assert.IsTrue(result.All(r => r.Origin != null));
@@ -100,7 +102,7 @@ public class ATConnectionTests
         Assert.IsTrue(result.All(r => ((ATPostReference)r).Uri != null));
     }
 
-    [TestMethod]
+    [OnlineTest(OnlineTestAttribute.Bluesky)]
     [TestCategory("Integration")]
     public async Task ATConnection_Posts_WithLinkAndTagFacets()
     {
@@ -121,12 +123,26 @@ public class ATConnectionTests
         Assert.IsFalse(string.IsNullOrWhiteSpace(result.NetworkReferences["rkey"]));
     }
 
+    /// <summary>Deletes whatever was sent, if a thread is only partly posted.</summary>
+    private static async Task<IEnumerable<INetworkPostReference>> PostOrCleanUp(INetworkConnection connection, IEnumerable<CommonPost> thread)
+    {
+        try
+        {
+            return await connection.PostAsync(thread);
+        }
+        catch (ThreadPostingException e)
+        {
+            foreach (var post in e.Posted) { await connection.DeletePostAsync(post); }
+            throw;
+        }
+    }
+
     [TestMethod]
     [TestCategory("Unit")]
     public async Task ATConnection_PostsReplyWithImage_AndDeletes()
     {
         var server = CreateFakeATServer();
-        await using var connection = new ATConnection(CreateFakeATAccount(), server);
+        await using var connection = new ATConnection(CreateFakeATAccount(), server) { Time = new InstantTime() };
         await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => connection.PostAsync(new CommonPost(0, ATThreadComposer.AtPostRenderRules)));
         Assert.IsTrue(await connection.ConnectAsync());
         Assert.AreEqual("test.example", connection.Author);
@@ -156,7 +172,7 @@ public class ATConnectionTests
     public async Task ATConnection_PostsThread_WithTheFirstPostAsEveryReplysRoot()
     {
         var server = CreateFakeATServer();
-        await using var connection = new ATConnection(CreateFakeATAccount(), server);
+        await using var connection = new ATConnection(CreateFakeATAccount(), server) { Time = new InstantTime() };
         Assert.IsTrue(await connection.ConnectAsync());
 
         var thread = Enumerable.Range(0, 4)
@@ -173,7 +189,7 @@ public class ATConnectionTests
     }
 
     /// <summary>A server that signs anyone in, and numbers the posts it creates from 1.</summary>
-    private static FakeServer CreateFakeATServer()
+    internal static FakeServer CreateFakeATServer()
     {
         var posted = 0;
         return new FakeServer(request => (HttpStatusCode.OK, request.Url.Split('.').Last() switch
@@ -185,7 +201,7 @@ public class ATConnectionTests
         }));
     }
 
-    private static ATAccount CreateFakeATAccount() => new("TEST1", new Dictionary<NetworkCredentialType, string?>
+    internal static ATAccount CreateFakeATAccount() => new("TEST1", new Dictionary<NetworkCredentialType, string?>
     {
         { NetworkCredentialType.AccountName, "test.example" },
         { NetworkCredentialType.AppPassword, "secret-password" },
@@ -229,6 +245,74 @@ public class ATConnectionTests
     }
 
     [TestMethod]
+    [TestCategory("Unit")]
+    [DataRow("Example")]
+    [DataRow("#Example")]
+    public void TagFacet_CoversTheHash_ButNamesTheTagWithoutIt(string tag)
+    {
+        var post = new CommonPost(0, ATThreadComposer.AtPostRenderRules) { Message = [new SocialSnippet("é"), new SocialSnippet(tag, SnippetType.Tag)] };
+
+        var facet = ATConnection.GetFacets(post).Single();
+
+        Assert.AreEqual("Example", facet.Features.Single().Tag);
+        Assert.AreEqual("#Example", Encoding.UTF8.GetString(Encoding.UTF8.GetBytes(post.ComposeText())[facet.Index.ByteStart..facet.Index.ByteEnd]));
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    [DataRow("pds.example", "https://pds.example/")]
+    [DataRow("https://pds.example", "https://pds.example/")]
+    [DataRow("HTTPS://pds.example/", "https://pds.example/")]
+    [DataRow("localhost:2583", "https://localhost:2583/")]
+    [DataRow(" ", "https://bsky.social/")]
+    [DataRow(null, "https://bsky.social/")]
+    public void Server_MayBeANameOrAnAddress(string? server, string expected)
+        => Assert.AreEqual(expected, ATConnection.Server(AccountOn(server)).ToString());
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    [DataRow("http://pds.example")]
+    [DataRow("my server")]
+    [DataRow("https://")]
+    public void Server_ThatIsInvalid_IsExplained(string server)
+    {
+        var error = Assert.ThrowsExactly<ArgumentException>(() => ATConnection.Server(AccountOn(server)));
+
+        Assert.AreEqual("Invalid credential: Server. It should be the name of a server, eg. bsky.social", error.Message);
+    }
+
+    private static ATAccount AccountOn(string? server) => new("TEST1", new Dictionary<NetworkCredentialType, string?> { [NetworkCredentialType.Server] = server });
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void LinkFacet_LeavesOutThePunctuationAroundIt()
+    {
+        var post = new CommonPost(0, ATThreadComposer.AtPostRenderRules)
+        {
+            Message = new MarkdownFormatParser().ToRequest("😀 é ([docs](https://example.com)).").Message
+        };
+
+        var index = ATConnection.GetFacets(post).Single().Index;
+
+        Assert.AreEqual("😀 é (docs).", post.ComposeText());
+        Assert.AreEqual("docs", Encoding.UTF8.GetString(Encoding.UTF8.GetBytes(post.ComposeText())[index.ByteStart..index.ByteEnd]));
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public async Task UploadImage_FromAWebAddressWithoutAnExtension_UsesTheSitesType()
+    {
+        using var site = new LocalServer();
+        var server = CreateFakeATServer();
+        await using var connection = new ATConnection(CreateFakeATAccount(), server) { Time = new InstantTime() };
+        await connection.ConnectAsync();
+
+        await connection.UploadImage(new CommonPostImage { SourceUrl = $"{site.Url}/picture", AltText = "alt text" });
+
+        Assert.AreEqual("image/png", server.Requests.Last().ContentType);
+    }
+
+    [OnlineTest(OnlineTestAttribute.Bluesky, OnlineTestAttribute.Website)]
     [TestCategory("Integration")]
     [DataRow("https://instantiator.dev/presence/images/icon.png", "Presence icon (url)")]
     [DataRow("file:///SampleData/icon.png", "Presence icon (file)")]

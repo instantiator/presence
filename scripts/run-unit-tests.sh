@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+set -euo pipefail
 
 usage() {
   cat << EOF
@@ -12,9 +13,7 @@ Options:
 EOF
 }
 
-# defaults
-
-# parameters
+FILTER=""
 while [ $# -gt 0 ]; do
   case $1 in
   -h | --help)
@@ -23,7 +22,7 @@ while [ $# -gt 0 ]; do
     ;;
   -f | --filter)
     shift
-    FILTER=$1
+    FILTER=${1:?--filter needs a value}
     ;;
   *)
     echo "Unknown option $1..."
@@ -34,7 +33,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 
-if [ -n "${FILTER:-}" ]; then
+if [ -n "$FILTER" ]; then
   echo "Running unit tests with filter: $FILTER"
   echo
   dotnet test --verbosity normal --filter "TestCategory=Unit&FullyQualifiedName~$FILTER"

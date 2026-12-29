@@ -35,4 +35,4 @@ var snippet = new SocialSnippet()
 };
 ```
 
-NB. Images may be rearranged during Thread Composition to meet the maximum number of images per thread requirement of each network.
+NB. Images may be rearranged during Thread Composition to meet the maximum number of images per post for each network.

@@ -1,12 +1,17 @@
 namespace Presence.SocialFormat.Lib.Constants;
 
 /// <summary>Regular expression patterns for the markdown and tag syntax Presence understands.</summary>
-public static class RegexConstants
+internal static class RegexConstants
 {
-    /// <summary>A markdown link: <c>[text](uri)</c>.</summary>
-    public const string MdLinkRegex = @"\[(?<text>.+?)\]\((?<uri>[\S]+)\)";
-    /// <summary>A markdown image: <c>![alt](uri)</c>.</summary>
-    public const string MdImageRegex = @"\!\[(?<text>.+?)\]\((?<uri>[\S]+)\)";
+    /// <summary>An address up to the first space or unmatched closing bracket, as in <c>(see https://example.com/a_(b))</c>.</summary>
+    private const string Address = @"(?:[^\s()]|\([^\s()]*\)?)+";
+
+    /// <summary>A markdown link: <c>[text](uri)</c>. The text may contain a pair of square brackets.</summary>
+    public const string MdLinkRegex = @"\[(?<text>(?:[^\[\]]|\[[^\[\]]*\])+)\]\((?<uri>" + Address + @")\)";
+
+    /// <summary>A web address by itself, without any punctuation that follows it.</summary>
+    public const string WebAddressRegex = "(?<address>(?i:https?)://" + Address + @"(?<![.,;:!?…'""’”\]>*]))";
+
     /// <summary>A hashtag: <c>#tag</c>.</summary>
-    public const string TagRegex = @"#(?<tag>[a-zA-Z0-9_-]+)";
+    public const string TagRegex = @"#(?<tag>[\w-]+)";
 }

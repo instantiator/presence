@@ -20,9 +20,10 @@ This tool is commonly used with `Presence.SocialFormat.Console` which can provid
 
 - Provide input to `Presence.Posting.Console` as a JSON-formatted [`ThreadCompositionResponse`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/DTO/ThreadCompositionResponse.cs)
   - Provide a path to a file with the `-f` / `--input-file` parameter, or through `stdin`
+  - Use the same version of both tools: this one may refuse a thread from another version of `Presence.SocialFormat.Console`
 - Provide configuration with credentials for social networks as:
   - environment variables, or
-  - a path to a `.env` file, with the `-e` / `--env-file` parameter, or
+  - a path to a `.env` file (from the current folder, if it's a relative path), with the `-e` / `--env-file` parameter, or
   - a JSON dictionary object, with the `-j` / `--json-config` parameter
 
 See also:
@@ -34,9 +35,16 @@ See also:
 
 The tool will attempt to post each thread to its social network, as specified in the input.
 
-The output is a summary of all posting activity, as a JSON-formatted [`ThreadPostingResponse`](https://github.com/instantiator/presence/tree/main/Presence.Posting.Console/DTO/ThreadPostingResponse.cs)
+The output is a summary of all posting activity, as a JSON-formatted [`ThreadPostingResponse`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/DTO/ThreadPostingResponse.cs). Errors go to `stderr`.
 
-For example, this invocation uses `PresenceSocialFormat.Console` to generate a thread for the `AT` network, and pipes it to `Presence.Posting.Console` with configuration in `.env.accounts.integration` which specifies two accounts: `TEST0` for the `Console` network, and `TEST1` with credentials for an `AT` network
+The exit code is `0` if every account was posted to, otherwise `1`.
+
+Nothing is posted, and there is no summary, if:
+
+- the thread couldn't be formatted for one of its networks, or
+- an account isn't set up correctly, eg. it's listed in `PRESENCE_ACCOUNTS` but has no credentials
+
+For example, this invocation uses `Presence.SocialFormat.Console` to generate a thread for the `AT` network, and pipes it to `Presence.Posting.Console` with configuration in `.env.accounts.integration` which specifies two accounts: `TEST0` for the `Console` network, and `TEST1` with credentials for an `AT` network
 
 ```bash
 Presence.SocialFormat.Console -f SampleData/SimpleThread.md -n AT | Presence.Posting.Console -e .env.accounts.integration
@@ -58,7 +66,7 @@ This generates the following result:
         "PostReferences": null,
         "Posts": null,
         "ExceptionType": "KeyNotFoundException",
-        "ExceptionMessage": "0 threads found for network Console"
+        "ExceptionMessage": "No thread was formatted for Console. Add it to --networks when formatting, or remove this account."
       }
     },
     "TEST1": {
@@ -93,6 +101,31 @@ This generates the following result:
 
 In this example, the `TEST0` account could not post - because the formatter did not provide a thread formatted for the `Console` network. `TEST1` succeeded - and posted its thread to the `AT` network. Information about each post is included in the `PostReferences` field, and the `Posts` field indicate that the thread contains 2 posts.
 
+### If an account can't connect
+
+By default, nothing is posted unless every account can connect. The summary lists only the accounts that couldn't. Fix the problem, and it's safe to run the same command again.
+
+Use `-p` / `--allow-partial` to post to the accounts that can connect, even if others can't:
+
+```bash
+Presence.SocialFormat.Console -f SampleData/SimpleThread.md -n Console,AT | Presence.Posting.Console -e .env.accounts --allow-partial
+```
+
+The exit code is still `1` if any account failed.
+
+> [!WARNING]
+> Once anything has been posted, running the command again posts it a second time. Check the summary, and remove the accounts that worked from `PRESENCE_ACCOUNTS` first.
+
+### If a thread stops part way
+
+If something goes wrong after some of a thread's posts were sent, the summary lists those in `PostReferences`, and `Posts` says how many there are. `ExceptionMessage` gives the reason, eg. `Posting stopped after 2 of 4 posts: ...`
+
+Running the command again would repeat the posts that were sent, so delete those first.
+
+### Stopping it yourself
+
+Press Ctrl+C to stop posting. The tool finishes sending the current post, then prints the summary, so you can see what was sent. Press it a second time to end the program straight away, without a summary.
+
 ## Examples
 
 As mentioned above, these examples use the pre-built binaries.
@@ -113,7 +146,7 @@ Presence.SocialFormat.Console -f SampleData/SimpleThread.md -n AT | Presence.Pos
 
 #### Notes for `Presence.Posting.Console`
 
-- the required input type input type is a JSON formatted `ThreadCompositionResponse` (as provided through the pipe)
+- the required input type is a JSON formatted `ThreadCompositionResponse` (as provided through the pipe)
 - the `-e .env.accounts` option sources [network configuration](../guides/network-specifics.md) (ie. account credentials) from `.env.accounts`
 
 ### Pipe a simple post into the chain

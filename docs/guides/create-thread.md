@@ -25,8 +25,14 @@ var snippet2 = new SocialSnippet("This is a link", SnippetType.Link, "https://in
 var snippet3 = new SocialSnippet()
 {
     Text = "#Tagging",
-    SnippetType = SocialSnippetType.Tag
+    SnippetType = SnippetType.Tag
 };
+```
+
+Snippets are joined with a space. Set `NoSpaceBefore` on a snippet that should directly follow the one before it, such as the full stop after a link:
+
+```csharp
+var fullStop = new SocialSnippet(".") { NoSpaceBefore = true };
 ```
 
 ## Building a thread
@@ -34,24 +40,48 @@ var snippet3 = new SocialSnippet()
 Here's a the simplest possible example - add a single Message snippet (of `SnippetType.Text` by default), and build the thread.
 
 ```csharp
-var posts = new ThreadBuilder(SocialNetwork.AT)
+var response = new ThreadBuilder(SocialNetwork.AT)
     .WithMessage(new SocialSnippet("Hello, world!"))
     .Build();
 ```
 
-The `ThreadBuilder.Build()` method returns an `IDictionary<IThreadComposer, IEnumerable<CommonPost>>` - a dictionary keyed by composers, with values of the thread that each composer created.
+The `ThreadBuilder.Build()` method returns a `ThreadCompositionResponse`. Its `Threads` dictionary has a `ComposedThread` for each network. Check `FullSuccess` before using them, as it's `false` if any thread couldn't be composed:
+
+```csharp
+if (response.FullSuccess)
+{
+    var posts = response.Threads[SocialNetwork.AT].Posts;
+}
+```
 
 You could add any number of additional snippets, together as an `IEnumerable<SocialSnippet>` or individually.
 
 Set tags for the thread, too - similarly, individually or together as an `IEnumerable<SocialSnippet>`:
 
 ```csharp
-var posts = new ThreadBuilder(SocialNetwork.AT)
+var response = new ThreadBuilder(SocialNetwork.AT)
     .WithMessages(messageSnippets)
     .WithTag(new SocialSnippet("#Example1", SnippetType.Tag))
     .WithTag(new SocialSnippet("#Example2", SnippetType.Tag))
     .Build();
 ```
+
+## Starting from markdown
+
+`MarkdownFormatParser` reads [simplified markdown](create-with-markdown.md) into a request that you can give to the `ThreadBuilder`:
+
+```csharp
+var request = new MarkdownFormatParser().ToRequest("Read the [guide](https://instantiator.dev/presence). #Presence");
+await request.CheckLinksAsync();
+
+var response = new ThreadBuilder(SocialNetwork.AT)
+    .WithRequest(request)
+    .Build();
+```
+
+`ToRequest` doesn't use the network. `CheckLinksAsync` does, and it's optional. It throws an `InvalidDataException` if a page doesn't exist, or an `HttpRequestException` if a site can't be reached.
+
+## Default rules
 
 By default, the `ATThreadComposer` will
 

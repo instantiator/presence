@@ -1,0 +1,52 @@
+# Add a network
+
+To support another social network, add a few small classes. Presence finds them by itself, so there's nothing to register.
+
+`SlackWebhook` is a good example to copy. Its files are listed below.
+
+## 1. Name the network
+
+Add it to the [`SocialNetwork`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Networks/SocialNetwork.cs) enum. This is the name people use for `--networks`, and in their account settings.
+
+## 2. Format threads for it
+
+In `Presence.SocialFormat.Lib/Networks/<network>/`:
+
+| Add a class for | Example | What it does |
+| --------------- | ------- | ------------ |
+| The composer | [`SlackThreadComposer`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Networks/Slack/SlackThreadComposer.cs) | Extends `SimpleThreadComposer` with the network's rules, eg. the longest post, and where tags go. |
+
+Give every parameter of its constructor a default value.
+
+## 3. Post to it
+
+In `Presence.Posting.Lib/Connections/<network>/`:
+
+| Add a class for | Example | What it does |
+| --------------- | ------- | ------------ |
+| The account | [`SlackWebhookAccount`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/Connections/Slack/SlackWebhookAccount.cs) | Extends `AbstractNetworkAccount`, to say which credentials it accepts, and which it needs. |
+| The connection | [`SlackWebhookConnection`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/Connections/Slack/SlackWebhookConnection.cs) | Extends `AbstractNetworkConnection`, to connect, post and delete. |
+| A reference to a post | [`SlackWebhookPostReference`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/Connections/Slack/SlackWebhookPostReference.cs) | Implements `INetworkPostReference`, to identify a post, so that it can be replied to or deleted. |
+
+If the network needs a new kind of credential, add it to [`NetworkCredentialType`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/Constants/NetworkCredentialType.cs).
+
+For the connection:
+
+- Give it one public constructor, which takes only your account class.
+- If the network limits how often you can post, set `MinInterval`, and call `RateLimitAsync` before each request.
+- Once a post is being sent, don't cancel it, as it would be unclear whether it had arrived. Pass `CancellationToken.None` to that request.
+- Never put credentials in an error message.
+
+The base class does the rest, including sending threads, and checking that the account has its credentials.
+
+## 4. Test it
+
+- Add the network to `FactoryTests` in both test projects.
+- Write unit tests that use a stand-in for the network, as `SlackWebhookConnectionTests` does.
+- Write integration tests that post to a test account, as `SlackConnectionTests` does. See [Testing](testing.md).
+- Add the test account's settings to [`on-push-integration-tests.yaml`](https://github.com/instantiator/presence/blob/main/.github/workflows/on-push-integration-tests.yaml), as secrets. A maintainer needs to add the secrets to the repository.
+
+## 5. Document it
+
+- Add a page to `docs/guides/networks/` about setting up an account, and link to it from [Network specific configuration](../guides/network-specifics.md) and [the index](../index.md).
+- Add the network to the tables in [Network constraints](../guides/network-constraints.md) and [the index](../index.md).

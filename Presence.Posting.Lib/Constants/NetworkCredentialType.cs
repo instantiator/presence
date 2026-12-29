@@ -1,10 +1,24 @@
 namespace Presence.Posting.Lib.Constants;
 
+/// <summary>
+/// What an account may need in order to connect. Each network uses only some of these.
+///
+/// These names are also the end of the name of each setting, eg. <c>TEST1_AT_AccountName</c>.
+/// </summary>
 public enum NetworkCredentialType
 {
+    /// <summary>The name of the account, eg. <c>someone.bsky.social</c>. For AT networks.</summary>
     AccountName,
+
+    /// <summary>A password made for an app, not the one you sign in with. For AT networks.</summary>
     AppPassword,
+
+    /// <summary>The server that hosts the account, eg. <c>pds.example.com</c>. Optional, for AT networks. The default is <c>bsky.social</c>.</summary>
     Server,
+
+    /// <summary>What to print before each post. For the console.</summary>
     PrintPrefix,
+
+    /// <summary>The address to post to. Keep it secret, as anyone who has it can post. For Slack.</summary>
     IncomingWebhookUrl
 }

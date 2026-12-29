@@ -60,4 +60,46 @@ Another break, and now another link [ICGames](https://icgames.net/)";
         Assert.AreEqual(1, request.Message.Count(s => s.SnippetType == SnippetType.Image));
         Assert.AreEqual(5, request.Tags.Count(s => s.SnippetType == SnippetType.Tag));
     }
+
+    [TestMethod]
+    public void Result_IsReadOnce()
+    {
+        var request = new MarkdownFormatParser().ToRequest("word #tag");
+
+        Assert.AreSame(request.Message.Single(), request.Message.Single());
+        Assert.AreSame(request.Tags.Single(), request.Tags.Single());
+    }
+
+    /// <summary>Each link is shown as <c>&lt;text|address&gt;</c>.</summary>
+    [TestMethod]
+    [DataRow("[a](http://x.test/1).", "<a|http://x.test/1>.")]
+    [DataRow("[a](http://x.test/1),[b](http://x.test/2)", "<a|http://x.test/1>,<b|http://x.test/2>")]
+    [DataRow("See ([a](http://x.test/1)) now", "See (<a|http://x.test/1>) now")]
+    [DataRow("\"[two words](http://x.test/1)\"", "\"<two words|http://x.test/1>\"")]
+    [DataRow("See http://x.test/1.", "See <http://x.test/1|http://x.test/1>.")]
+    [DataRow("(http://x.test/a_(b)),", "(<http://x.test/a_(b)|http://x.test/a_(b)>),")]
+    [DataRow("HTTPS://x.test/what?q=1 ok", "<HTTPS://x.test/what?q=1|HTTPS://x.test/what?q=1> ok")]
+    [DataRow("[a](nothing) ![b c](nothing).", "[a](nothing) ![b c](nothing).")]
+    [DataRow("/etc/hosts ftp://x.test http:// a, b (c).", "/etc/hosts ftp://x.test http:// a, b (c).")]
+    public void LinksAndPunctuation_AreKeptAsWritten(string markdown, string expected)
+    {
+        var post = new CommonPost(0, CommonPostTests.SimpleRules) { Message = new MarkdownFormatParser().ToRequest(markdown).Message };
+
+        var shown = post.Compose().Select(part => part.Snippet?.SnippetType == SnippetType.Link ? $"<{part.Text}|{part.Snippet.Reference}>" : part.Text);
+
+        Assert.AreEqual(expected, string.Concat(shown));
+    }
+
+    [TestMethod]
+    [DataRow("![picture](https://example.com/picture)", SnippetType.Image, "picture")]
+    [DataRow("#café", SnippetType.Tag, "café")]
+    [DataRow("#日本語", SnippetType.Tag, "日本語")]
+    public void SingleSnippet_IsRecognised(string markdown, SnippetType expectedType, string expectedText)
+    {
+        var request = new MarkdownFormatParser().ToRequest(markdown);
+
+        var snippet = request.Message.Concat(request.Tags).Single();
+        Assert.AreEqual(expectedType, snippet.SnippetType);
+        Assert.AreEqual(expectedText, snippet.Text);
+    }
 }

@@ -1,12 +1,18 @@
 namespace Presence.SocialFormat.Lib.Post;
 
+/// <summary>A picture to upload with a post, and its description.</summary>
 public class CommonPostImage
 {
+    /// <summary>The address of the image: <c>https://</c> for the web, or <c>file:</c> for a file on this computer.</summary>
     public string? SourceUrl { get; set; }
+
+    /// <summary>Whether the image has been sent to the social network.</summary>
     public bool Uploaded { get; set; }
+
+    /// <summary>Describes the image, for people who can't see it.</summary>
     public required string AltText { get; set; }
 
-    public static CommonPostImage From(SocialSnippet snippet)
+    internal static CommonPostImage From(SocialSnippet snippet)
     {
         if (snippet.SnippetType != SnippetType.Image)
         {
@@ -25,7 +31,7 @@ public class CommonPostImage
         };
     }
 
-    public static CommonPostImage From(SocialSnippetImage snippetImage)
+    internal static CommonPostImage From(SocialSnippetImage snippetImage)
     {
         if (string.IsNullOrWhiteSpace(snippetImage.Alt))
         {

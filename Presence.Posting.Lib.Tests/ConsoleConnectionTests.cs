@@ -1,6 +1,8 @@
 using Presence.Posting.Lib.Connections;
 using Presence.Posting.Lib.Connections.Console;
 using Presence.Posting.Lib.Constants;
+using Presence.SocialFormat.Lib.Post;
+using Presence.SocialFormat.Lib.Thread.Composition;
 
 namespace Presence.Posting.Lib.Tests;
 
@@ -17,12 +19,14 @@ public class ConsoleConnectionTests
     }
 
     [TestMethod]
-    public async Task ConnectionFactory_Creates_ConsoleConnection()
+    public async Task CancelledThread_SendsNothing()
     {
-        var connection = ConnectionFactory.CreateConsole("TEST", new Dictionary<NetworkCredentialType, string?>() { { NetworkCredentialType.PrintPrefix, "TEST> " } });
-        Assert.IsNotNull(connection);
+        var connection = new ConsoleConnection(new ConsoleAccount("TEST", new Dictionary<NetworkCredentialType, string?>() { { NetworkCredentialType.PrintPrefix, "TEST> " } }));
         await connection.ConnectAsync();
-        Assert.IsTrue(connection.Connected);
-    }
+        CommonPost[] thread = [new(0, SimpleThreadComposer.SimplePostRenderRules) { Message = [new SocialSnippet("Hello")] }];
 
+        var error = await Assert.ThrowsExactlyAsync<ThreadPostingException>(() => connection.PostAsync(thread, new CancellationToken(canceled: true)));
+
+        Assert.IsEmpty(error.Posted);
+    }
 }

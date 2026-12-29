@@ -17,6 +17,16 @@ public class ThreadBuilderTests
     }
 
     [TestMethod]
+    public void ThreadBuilder_GivenANetworkTwice_NamesIt()
+    {
+        var builder = new ThreadBuilder(SocialNetwork.AT).WithComposer(SocialNetwork.Console).WithComposer(SocialNetwork.AT);
+
+        var error = Assert.ThrowsExactly<ArgumentException>(() => builder.Build());
+
+        Assert.AreEqual("Each network can be given only once, but these are repeated: AT", error.Message);
+    }
+
+    [TestMethod]
     public void ThreadBuilder_CanBuildSimpleThread()
     {
         var response = new ThreadBuilder()
