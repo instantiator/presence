@@ -304,13 +304,16 @@ public class SlackAppConnectionTests
         await Assert.ThrowsExactlyAsync<SlackException>(() => connection.DeletePostAsync(new SlackPostReference("C123", "1.0")));
     }
 
+    /// <summary>Cancels while Slack is deleting the message, and while it's deleting an image.</summary>
     [TestMethod]
-    public async Task CancellingADeletion_DoesNotLeaveImagesBehind()
+    [DataRow("chat.delete")]
+    [DataRow("files.delete")]
+    public async Task CancellingADeletion_DoesNotLeaveImagesBehind(string during)
     {
         using var cancellation = new CancellationTokenSource();
         var server = CreateFakeServer(request =>
         {
-            if (MethodOf(request) == "files.delete") { cancellation.Cancel(); }
+            if (MethodOf(request) == during) { cancellation.Cancel(); }
             return null;
         });
         await using var connection = await ConnectAsync(server);
@@ -326,6 +329,7 @@ public class SlackAppConnectionTests
     [DataRow(200, """{"ok":false,"error":"internal_error"}""", false)]
     [DataRow(200, """{"ok":false,"error":"fatal_error"}""", false)]
     [DataRow(200, "{}", false)]
+    [DataRow(429, "", true)]
     [DataRow(502, "", false)]
     public async Task FailedPost_DeletesItsImages_OnlyIfItWasCertainlyNotSent(int status, string body, bool deleted)
     {

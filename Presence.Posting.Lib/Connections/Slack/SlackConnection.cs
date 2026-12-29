@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Authentication;
 using System.Text.RegularExpressions;
 using Presence.Posting.Lib.Constants;
@@ -100,7 +101,7 @@ public partial class SlackConnection : AbstractNetworkConnection
         {
             posted = await SendAsync(connected, message, cancellationToken);
         }
-        catch (SlackException e) when (!e.MayHaveWorked)
+        catch (HttpRequestException e) when (e is SlackException { MayHaveWorked: false } || e.StatusCode == HttpStatusCode.TooManyRequests)
         {
             // nothing shows the images now. If one can't be deleted, why the post failed still matters more
             await DeleteImagesAsync(connected, fileIds);
@@ -175,7 +176,10 @@ public partial class SlackConnection : AbstractNetworkConnection
     /// <summary>
     /// Deletes a message, and then its images from Slack's storage.
     ///
-    /// NB. Cancelling has no effect once the message is deleted, so that its images aren't left behind.
+    /// NB. Cancelling has no effect once the message is being deleted, so that its images aren't left behind.
+    ///
+    /// NB. If Slack can't find the message, its images are still deleted, as an earlier try may have left them.
+    /// So if you made the reference yourself, check that its values belong together.
     /// </summary>
     /// <returns>Whether it was all deleted.</returns>
     /// <exception cref="HttpRequestException">
@@ -191,7 +195,7 @@ public partial class SlackConnection : AbstractNetworkConnection
         await RateLimitAsync(cancellationToken);
         try
         {
-            await connected.DeleteMessageAsync(post.Channel, post.Ts, cancellationToken);
+            await connected.DeleteMessageAsync(post.Channel, post.Ts);
         }
         catch (SlackException e) when (e.Code == "message_not_found" && post.FileIds.Length > 0)
         {

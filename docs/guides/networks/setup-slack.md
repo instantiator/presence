@@ -67,6 +67,8 @@ await connection.DeletePostAsync(new SlackPostReference(channel, ts, files: file
 
 Without `files`, only the message is deleted, and its images stay in Slack's storage.
 
+Keep each post's values together. If Slack can't find the message, Presence still deletes the images in `files`, as an earlier try may have left them.
+
 ## Set up `SlackWebhook`
 
 ### Create the webhook
