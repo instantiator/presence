@@ -125,6 +125,8 @@ public class SocialSnippet
 
         var kept = string.Join(rules.WordSpace, fittedWords);
         if (string.IsNullOrWhiteSpace(kept)) { kept = Text[..LengthThatFits(Text, textSpace)]; }
+        // with no truncation mark, there may be nothing left to show
+        if (string.IsNullOrWhiteSpace(kept + rules.TruncationMark)) { throw TooLarge(); }
 
         return new SocialSnippet
         {

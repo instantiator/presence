@@ -1,5 +1,6 @@
 using Presence.Posting.Lib.Connections.Slack;
 using Presence.SocialFormat.Lib.Networks.Slack;
+using Presence.SocialFormat.Lib.DTO;
 using Presence.SocialFormat.Lib.Post;
 
 namespace Presence.Posting.Lib.Tests;
@@ -69,4 +70,19 @@ public class SlackMrkdwnTests
     [DataRow("", "https://example.com")]
     public void Link_WithoutUrlOrText_IsRejected(string text, string? url)
         => Assert.Throws<Exception>(() => SlackMrkdwn.Compose(CreatePost(Link(text, url))));
+
+    [TestMethod]
+    [DataRow(SnippetType.Link)]
+    [DataRow(SnippetType.Text)]
+    public void ComposedThread_WithATooLongLinkOrAddress_SendsAShortenedLink(SnippetType type)
+    {
+        var address = "https://example.com/" + new string('a', 100);
+        var composer = new SlackThreadComposer(postRules: SlackThreadComposer.SlackPostRenderRules with { MaxLength = 50 });
+
+        var thread = composer.Compose(new ThreadCompositionRequest { Message = [new SocialSnippet(address, type, address)] });
+
+        var sent = SlackMrkdwn.Compose(thread.Posts.Single());
+        Assert.StartsWith($"<{address}|https://example.com/", sent);
+        Assert.EndsWith("…>", sent);
+    }
 }
