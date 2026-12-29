@@ -38,6 +38,8 @@ public class MastodonThreadComposerTests
     [DataRow("https://my-site.example.co.uk:8443/a/much/longer/address")]
     [DataRow("https://münchen.de/a/much/longer/address")]
     [DataRow("https://example.com?much=longer&with=parameters")]
+    [DataRow("https://printer.local.example.com/a/much/longer/address")]
+    [DataRow("https://example.homes/a/much/longer/address")]
     public void Address_CountsAs23(string address)
     {
         // a space, and "link ()" around the address
@@ -52,6 +54,9 @@ public class MastodonThreadComposerTests
     [DataRow("http://localhost:5000/swagger/index.html")]
     [DataRow("http://192.168.1.10:8080/admin/settings")]
     [DataRow("https://my_site.example.com/a/much/longer/address")]
+    [DataRow("https://printer.local/a/much/longer/address")]
+    [DataRow("https://WIKI.Corp:8443/a/much/longer/address")]
+    [DataRow("https://nas.home.arpa?a=much&longer=address")]
     public void Address_ThatMastodonDoesNotLink_CountsInFull(string address)
     {
         // a space, and "link ()" around the address

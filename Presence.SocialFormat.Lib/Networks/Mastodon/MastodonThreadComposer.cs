@@ -59,11 +59,17 @@ public partial class MastodonThreadComposer : SimpleThreadComposer
 
     /// <summary>
     /// A web address that Mastodon links, as it leads to a domain name: 2 to 5 parts, the last of which isn't a number.
-    ///
-    /// NB. Mastodon also checks that the last part is a public one, so it doesn't link eg. <c>https://printer.local</c>.
     /// </summary>
     [GeneratedRegex(@"^\w+://([\p{L}\p{N}\p{M}-]+\.){1,4}(?!\d+\b)[\p{L}\p{N}\p{M}-]+(?=[:/?#]|$)")]
     private static partial Regex LinkedAddress();
+
+    /// <summary>
+    /// A web address with one of the usual endings for private networks, eg. <c>https://printer.local</c>, which Mastodon doesn't link.
+    ///
+    /// NB. Mastodon links only the endings on a public list, which is too long to copy here. So this can miss an unusual one.
+    /// </summary>
+    [GeneratedRegex(@"^\w+://[^:/?#]+\.(local|localhost|internal|lan|home|corp|test|example|invalid|home\.arpa)(?=[:/?#]|$)", RegexOptions.IgnoreCase)]
+    private static partial Regex PrivateAddress();
 
     /// <summary>
     /// The length of the text as Mastodon counts it, or a little more.
@@ -75,5 +81,5 @@ public partial class MastodonThreadComposer : SimpleThreadComposer
 
     /// <summary>Mastodon counts the whole of an address that it doesn't link, such as <c>http://localhost:5000</c>.</summary>
     private static int CountAddress(string address)
-        => LinkedAddress().IsMatch(address) ? AddressLength : Math.Max(AddressLength, address.Length);
+        => LinkedAddress().IsMatch(address) && !PrivateAddress().IsMatch(address) ? AddressLength : Math.Max(AddressLength, address.Length);
 }

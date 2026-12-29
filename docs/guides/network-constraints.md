@@ -27,7 +27,7 @@ A link's address can't be shortened. If it's too long for a post by itself (near
 
 ### How Mastodon counts characters
 
-Mastodon counts a web address as 23 characters, however long it is. The exception is an address that it doesn't make a link of, eg. `http://localhost:5000`, which counts in full. It counts an emoji as 1, but Presence counts most as 2 or more, so a post can end a little early.
+Mastodon counts a web address as 23 characters, however long it is. The exception is an address that it doesn't make a link of, eg. `http://localhost:5000` or `https://printer.local`, which counts in full. It counts an emoji as 1, but Presence counts most as 2 or more, so a post can end a little early.
 
 Some servers allow longer posts than 500 characters, but Presence doesn't use the extra room.
 
