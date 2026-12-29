@@ -24,6 +24,6 @@ TEST1_AT_AccountName="presence-lib-test.bsky.social"
 
 You must provide both `AccountName` and `AppPassword` to be able to connect to an AT network.
 
-The `Server` value is optional, and can be used to indicate the AT service the account is with, if it is not `bsky.social`.
+The `Server` value is optional, and can be used to indicate the AT service the account is with, if it is not `bsky.social`. Give its name, eg. `pds.example.com`, or its address, eg. `https://pds.example.com`. It must support `https`.
 
 For examples, see: [Network specific configuration](../network-specifics.md)

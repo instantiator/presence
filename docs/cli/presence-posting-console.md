@@ -43,21 +43,6 @@ Nothing is posted, and there is no summary, if:
 - the thread couldn't be formatted for one of its networks, or
 - an account isn't set up correctly, eg. it's listed in `PRESENCE_ACCOUNTS` but has no credentials
 
-### If an account can't connect
-
-By default, nothing is posted unless every account can connect. The summary lists only the accounts that couldn't. Fix the problem, and it's safe to run the same command again.
-
-Use `-p` / `--allow-partial` to post to the accounts that can connect, even if others can't:
-
-```bash
-Presence.SocialFormat.Console -f SampleData/SimpleThread.md -n Console,AT | Presence.Posting.Console -e .env.accounts --allow-partial
-```
-
-The exit code is still `1` if any account failed.
-
-> [!WARNING]
-> Once anything has been posted, running the command again posts it a second time. Check the summary, and remove the accounts that worked from `PRESENCE_ACCOUNTS` first.
-
 For example, this invocation uses `Presence.SocialFormat.Console` to generate a thread for the `AT` network, and pipes it to `Presence.Posting.Console` with configuration in `.env.accounts.integration` which specifies two accounts: `TEST0` for the `Console` network, and `TEST1` with credentials for an `AT` network
 
 ```bash
@@ -114,6 +99,31 @@ This generates the following result:
 ```
 
 In this example, the `TEST0` account could not post - because the formatter did not provide a thread formatted for the `Console` network. `TEST1` succeeded - and posted its thread to the `AT` network. Information about each post is included in the `PostReferences` field, and the `Posts` field indicate that the thread contains 2 posts.
+
+### If an account can't connect
+
+By default, nothing is posted unless every account can connect. The summary lists only the accounts that couldn't. Fix the problem, and it's safe to run the same command again.
+
+Use `-p` / `--allow-partial` to post to the accounts that can connect, even if others can't:
+
+```bash
+Presence.SocialFormat.Console -f SampleData/SimpleThread.md -n Console,AT | Presence.Posting.Console -e .env.accounts --allow-partial
+```
+
+The exit code is still `1` if any account failed.
+
+> [!WARNING]
+> Once anything has been posted, running the command again posts it a second time. Check the summary, and remove the accounts that worked from `PRESENCE_ACCOUNTS` first.
+
+### If a thread stops part way
+
+If something goes wrong after some of a thread's posts were sent, the summary lists those in `PostReferences`, and `Posts` says how many there are. `ExceptionMessage` gives the reason, eg. `Posting stopped after 2 of 4 posts: ...`
+
+Running the command again would repeat the posts that were sent, so delete those first.
+
+### Stopping it yourself
+
+Press Ctrl+C to stop posting. The tool finishes sending the current post, then prints the summary, so you can see what was sent. Press it a second time to end the program straight away, without a summary.
 
 ## Examples
 

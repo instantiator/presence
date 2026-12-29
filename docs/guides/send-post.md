@@ -32,3 +32,58 @@ Each object will need to be connected before it can be used:
 ```csharp
 await connections.ElementAt(0).ConnectAsync();
 ```
+
+## Post a thread
+
+Give `PostAsync` a list of posts to send them as a thread, each as a reply to the one before. See [Create a thread](create-thread.md) for how to make one.
+
+```csharp
+var thread = new ThreadBuilder(connection.Network)
+    .WithRequest(new MarkdownFormatParser().ToRequest("First post\n\nSecond post\n\nThird post"))
+    .Build()
+    .Threads[connection.Network].Posts;
+
+var results = await connection.PostAsync(thread);
+```
+
+### If a thread stops part way
+
+If a post can't be sent, `PostAsync` throws a `ThreadPostingException`. Its `Posted` property lists the posts that were sent before that. Sending the whole thread again would repeat them, so you could delete them:
+
+```csharp
+try
+{
+    await connection.PostAsync(thread);
+}
+catch (ThreadPostingException e)
+{
+    Console.WriteLine(e.Message);
+    foreach (var sent in e.Posted)
+    {
+        await connection.DeletePostAsync(sent);
+    }
+}
+```
+
+Or, inside the `catch`, send only the rest:
+
+```csharp
+var last = e.Posted.LastOrDefault();
+foreach (var post in thread.Skip(e.Posted.Count))
+{
+    last = await connection.PostAsync(post, last);
+}
+```
+
+NB. `SlackWebhook` can't delete posts. If the connection failed while a post was being sent, that post may have arrived without being listed.
+
+### Stop posting
+
+The async methods accept a `CancellationToken`. This example stops if the thread takes more than a minute:
+
+```csharp
+using var cancellation = new CancellationTokenSource(TimeSpan.FromMinutes(1));
+var results = await connection.PostAsync(thread, cancellation.Token);
+```
+
+A post that's already being sent is finished first. `PostAsync` then throws a `ThreadPostingException`, as above.
