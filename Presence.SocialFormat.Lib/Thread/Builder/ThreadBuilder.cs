@@ -53,12 +53,6 @@ public class ThreadBuilder
         return this;
     }
 
-    public ThreadBuilder WithComposers(IEnumerable<IThreadComposer> composers)
-    {
-        Composers.AddRange(composers);
-        return this;
-    }
-
     public ThreadBuilder WithMessage(SocialSnippet snippet)
     {
         Message.Add(snippet);
@@ -98,31 +92,6 @@ public class ThreadBuilder
             Threads = Composers.ToDictionary(
                 composer => composer.Identity.Network,
                 composer => composer.Compose(new ThreadCompositionRequest() { Message = Message, Tags = Tags }))
-        };
-    }
-
-    public ThreadCompositionResponse Build(IEnumerable<IThreadComposer> composers)
-    {
-        if (!composers.Any()) { throw new ArgumentException("No composers specified.", nameof(composers)); }
-        return new ThreadCompositionResponse
-        {
-            Threads = composers.ToDictionary(
-                composer => composer.Identity.Network,
-                composer => composer.Compose(new ThreadCompositionRequest() { Message = Message, Tags = Tags }))
-        };
-    }
-
-    public ThreadCompositionResponse Build(IThreadComposer composer)
-    {
-        return new ThreadCompositionResponse
-        {
-            Threads = new Dictionary<SocialNetwork, ComposedThread>()
-            {
-                {
-                    composer.Identity.Network,
-                    composer.Compose(new ThreadCompositionRequest() { Message = Message, Tags = Tags })
-                }
-            }
         };
     }
 }

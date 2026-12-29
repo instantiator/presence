@@ -2,9 +2,6 @@ using System.Collections;
 using System.Collections.Frozen;
 using System.Reflection;
 using Presence.Posting.Lib.Config;
-using Presence.Posting.Lib.Connections.AT;
-using Presence.Posting.Lib.Connections.Console;
-using Presence.Posting.Lib.Connections.Slack;
 using Presence.Posting.Lib.Constants;
 using Presence.SocialFormat.Lib.Networks;
 
@@ -57,15 +54,6 @@ public class ConnectionFactory
 
         return Create<INetworkConnection>(types.Connection, account);
     }
-
-    public static ConsoleConnection CreateConsole(string prefix, IDictionary<NetworkCredentialType, string?> credentials)
-        => new ConsoleConnection(new ConsoleAccount(prefix, credentials));
-
-    public static ATConnection CreateAT(string prefix, IDictionary<NetworkCredentialType, string?> credentials)
-        => new ATConnection(new ATAccount(prefix, credentials));
-
-    public static SlackWebhookConnection CreateSlackWebhook(string prefix, IDictionary<NetworkCredentialType, string?> credentials)
-        => new SlackWebhookConnection(new SlackWebhookAccount(prefix, credentials));
 
     /// <summary>
     /// The type of account that a connection's constructor accepts.

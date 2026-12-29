@@ -19,18 +19,9 @@ public class ConsoleConnectionTests
     }
 
     [TestMethod]
-    public async Task ConnectionFactory_Creates_ConsoleConnection()
-    {
-        var connection = ConnectionFactory.CreateConsole("TEST", new Dictionary<NetworkCredentialType, string?>() { { NetworkCredentialType.PrintPrefix, "TEST> " } });
-        Assert.IsNotNull(connection);
-        await connection.ConnectAsync();
-        Assert.IsTrue(connection.Connected);
-    }
-
-    [TestMethod]
     public async Task CancelledThread_SendsNothing()
     {
-        var connection = ConnectionFactory.CreateConsole("TEST", new Dictionary<NetworkCredentialType, string?>() { { NetworkCredentialType.PrintPrefix, "TEST> " } });
+        var connection = new ConsoleConnection(new ConsoleAccount("TEST", new Dictionary<NetworkCredentialType, string?>() { { NetworkCredentialType.PrintPrefix, "TEST> " } }));
         await connection.ConnectAsync();
         CommonPost[] thread = [new(0, SimpleThreadComposer.SimplePostRenderRules) { Message = [new SocialSnippet("Hello")] }];
 
