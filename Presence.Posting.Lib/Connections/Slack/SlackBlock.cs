@@ -20,6 +20,12 @@ internal sealed record SlackText([property: JsonPropertyName("text")] string Tex
     /// <summary>Tells Slack how to read the text.</summary>
     [JsonPropertyName("type")]
     public string Type { get; } = "mrkdwn";
+
+    /// <summary>
+    /// Stops Slack turning plain text such as <c>@here</c> or <c>#general</c> into mentions and links, as it doesn't in a post without blocks.
+    /// </summary>
+    [JsonPropertyName("verbatim")]
+    public bool Verbatim { get; } = true;
 }
 
 /// <summary>Some of the message's text.</summary>

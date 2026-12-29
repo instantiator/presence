@@ -164,7 +164,7 @@ public class SlackWebhookConnectionTests
         const string text = "a &lt; b <https://example.com|here>";
         var expected = JsonSerializer.Deserialize<JsonElement>($$$"""
             {"text":"{{{text}}}","blocks":[
-            {"type":"section","text":{"type":"mrkdwn","text":"{{{text}}}"}},
+            {"type":"section","text":{"type":"mrkdwn","verbatim":true,"text":"{{{text}}}"}},
             {"type":"image","image_url":"https://example.com/1.png","alt_text":"First"},
             {"type":"image","image_url":"https://example.com/2.png","alt_text":"Second"}]}
             """);
