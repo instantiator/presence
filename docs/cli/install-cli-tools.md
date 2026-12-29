@@ -2,6 +2,8 @@
 
 The two tools, `Presence.SocialFormat.Console` and `Presence.Posting.Console`, run on Linux, macOS and Windows. They don't need .NET to be installed.
 
+On Linux, they need glibc and the ICU libraries (`libicu`). Most desktop and server systems have these, but containers often leave out ICU. The tools don't run on Alpine, which doesn't use glibc.
+
 Choose one way to install them:
 
 1. [Homebrew](#option-1-homebrew), for macOS and Linux
