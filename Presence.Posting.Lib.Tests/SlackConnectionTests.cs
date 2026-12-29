@@ -58,4 +58,27 @@ public class SlackConnectionTests
         var resultAsSlack = (SlackWebhookPostReference)result;
         Assert.AreEqual(post, resultAsSlack.Origin);
     }
+
+    /// <summary>For a person to check in Slack: both links should be clickable, "bold" bold, and <c>a &lt; b &amp; c</c> literal.</summary>
+    [TestMethod]
+    [TestCategory("Integration")]
+    public async Task SlackWebhookConnection_Posts_LinksAndFormatting()
+    {
+        var env = Environment.GetEnvironmentVariables();
+        var environment = new EnvironmentConfigReader(env)["TEST2"][SocialNetwork.SlackWebhook];
+        var connection = ConnectionFactory.CreateConnection("TEST2", SocialNetwork.SlackWebhook, environment);
+        await connection.ConnectAsync();
+        var post = new CommonPost(0, SlackThreadComposer.SlackPostRenderRules)
+        {
+            Message =
+            [
+                new SocialSnippet($"SlackWebhookConnection_Posts_LinksAndFormatting: {DateTime.Now:O}\n"),
+                new SocialSnippet("an ordinary link", SnippetType.Link, "https://github.com/instantiator/presence"),
+                new SocialSnippet("and a link with a query string", SnippetType.Link, "https://github.com/instantiator/presence/issues?q=is%3Aissue&sort=updated"),
+                new SocialSnippet("with *bold* text, and a < b & c"),
+            ]
+        };
+        var result = await connection.PostAsync(post);
+        Assert.AreEqual(SocialNetwork.SlackWebhook, result.Network);
+    }
 }
