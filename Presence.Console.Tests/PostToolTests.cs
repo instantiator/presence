@@ -112,8 +112,35 @@ public class PostToolTests
 
         var result = await Tool.PostAsync(await Format("Console,SlackWebhook"), settings);
 
-        AssertNothingPosted(result, "Nothing was posted, because not every account could connect");
+        AssertNothingPosted(result, "Nothing was posted, because not every account could connect. Use --allow-partial");
         Assert.Contains("invalid credential: IncomingWebhookUrl", Summary(result, "TEST1", "SlackWebhook").GetProperty("ExceptionMessage").GetString()!);
+    }
+
+    [TestMethod]
+    [DataRow("-p")]
+    [DataRow("--allow-partial")]
+    public async Task AccountThatCannotConnect_WithAllowPartial_StopsOnlyItself(string option)
+    {
+        var settings = new Dictionary<string, string>(OneAccount)
+        {
+            ["PRESENCE_ACCOUNTS"] = "TEST1,TEST0",
+            ["TEST1_SlackWebhook_IncomingWebhookUrl"] = Secret
+        };
+
+        var result = await Tool.PostAsync(await Format("Console,SlackWebhook"), settings, option);
+
+        Assert.AreEqual(1, result.ExitCode);
+        Assert.Contains(Posted, result.Errors);
+        Assert.IsTrue(Summary(result, "TEST0", "Console").GetProperty("Success").GetBoolean());
+        Assert.Contains("invalid credential: IncomingWebhookUrl", Summary(result, "TEST1", "SlackWebhook").GetProperty("ExceptionMessage").GetString()!);
+    }
+
+    [TestMethod]
+    public async Task AllowPartial_DoesNotCoverAnAccountSetUpWrongly()
+    {
+        var settings = new Dictionary<string, string>(OneAccount) { ["PRESENCE_ACCOUNTS"] = "TEST0,TEST1" };
+
+        AssertNothingPosted(await Tool.PostAsync(await Format("Console"), settings, "-p"), "No credentials found for account: TEST1");
     }
 
     [TestMethod]

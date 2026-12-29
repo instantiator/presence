@@ -25,6 +25,9 @@ internal sealed class Program
 
         [Option('j', "json-config", Required = false, HelpText = "JSON configuration string, defining accounts and account credentials.", SetName = "config")]
         public string? JsonConfig { get; set; }
+
+        [Option('p', "allow-partial", Required = false, HelpText = "Post to the accounts that can connect, even if others can't. (By default, nothing is posted unless every account can connect.)")]
+        public bool AllowPartial { get; set; }
     }
 
     /// <returns>0 if every account was posted to, or 1 if anything failed.</returns>
@@ -49,7 +52,7 @@ internal sealed class Program
         {
             LoadConfig(options);
             var threads = ReadThreads(options.InputPath);
-            var response = await PostThreads(threads);
+            var response = await PostThreads(threads, options.AllowPartial);
             return response.FullSuccess ? 0 : 1;
         }
         catch (Exception e)
@@ -110,14 +113,14 @@ internal sealed class Program
     }
 
     /// <summary>
-    /// Posts to every account, and prints a summary.
+    /// Posts to the accounts, and prints a summary.
     /// </summary>
-    private static async Task<ThreadPostingResponse> PostThreads(Dictionary<SocialNetwork, ComposedThread> threads)
+    private static async Task<ThreadPostingResponse> PostThreads(Dictionary<SocialNetwork, ComposedThread> threads, bool allowPartial)
     {
         var connections = ConnectionFactory.CreateConnections(Environment.GetEnvironmentVariables());
         try
         {
-            var response = Summarise(await ThreadPoster.PostToAllAsync(connections, threads));
+            var response = Summarise(await ThreadPoster.PostToAllAsync(connections, threads, allowPartial));
             System.Console.WriteLine(JsonSerializer.Serialize(response, Indented));
             return response;
         }

@@ -11,30 +11,32 @@ namespace Presence.Posting.Console;
 internal static class ThreadPoster
 {
     /// <summary>
-    /// Posts to every account, or to none of them if any can't connect. It's then safe to fix the problem and try again.
+    /// Posts to every account that can connect.
+    ///
+    /// Unless <paramref name="allowPartial"/> is set, nothing is posted if any can't. It's then safe to fix the problem and try again.
     /// </summary>
-    /// <returns>The result for each account, or only for those that couldn't connect.</returns>
-    public static async Task<List<ThreadPostSummary>> PostToAllAsync(IReadOnlyList<INetworkConnection> connections, Dictionary<SocialNetwork, ComposedThread> threads)
+    /// <returns>The result for each account, or only for those that couldn't connect if nothing was posted.</returns>
+    public static async Task<List<ThreadPostSummary>> PostToAllAsync(IReadOnlyList<INetworkConnection> connections, Dictionary<SocialNetwork, ComposedThread> threads, bool allowPartial)
     {
         var failures = await ConnectAsync(connections.Where(connection => threads.ContainsKey(connection.Network)));
-        if (failures.Count > 0)
+        if (failures.Count > 0 && !allowPartial)
         {
-            System.Console.Error.WriteLine("Error: Nothing was posted, because not every account could connect.");
-            return failures;
+            System.Console.Error.WriteLine("Error: Nothing was posted, because not every account could connect. Use --allow-partial to post to those that can.");
+            return failures.Values.ToList();
         }
 
         var summaries = new List<ThreadPostSummary>();
         foreach (var connection in connections)
         {
-            summaries.Add(await PostAsync(connection, threads));
+            summaries.Add(failures.GetValueOrDefault(connection) ?? await PostAsync(connection, threads));
         }
         return summaries;
     }
 
     /// <returns>A summary for each account that couldn't connect.</returns>
-    private static async Task<List<ThreadPostSummary>> ConnectAsync(IEnumerable<INetworkConnection> connections)
+    private static async Task<Dictionary<INetworkConnection, ThreadPostSummary>> ConnectAsync(IEnumerable<INetworkConnection> connections)
     {
-        var failures = new List<ThreadPostSummary>();
+        var failures = new Dictionary<INetworkConnection, ThreadPostSummary>();
         foreach (var connection in connections)
         {
             try
@@ -43,7 +45,7 @@ internal static class ThreadPoster
             }
             catch (Exception e)
             {
-                failures.Add(Failure(connection, e));
+                failures[connection] = Failure(connection, e);
             }
         }
         return failures;
