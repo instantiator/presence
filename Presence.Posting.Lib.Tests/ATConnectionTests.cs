@@ -125,21 +125,8 @@ public class ATConnectionTests
     [TestCategory("Unit")]
     public async Task ATConnection_PostsReplyWithImage_AndDeletes()
     {
-        var posted = 0;
-        var server = new FakeServer(request => (HttpStatusCode.OK, request.Url.Split('.').Last() switch
-        {
-            "createSession" => """{"accessJwt":"access","refreshJwt":"refresh","handle":"test.example","did":"did:plc:test"}""",
-            "uploadBlob" => """{"blob":{"$type":"blob","mimeType":"image/png"}}""",
-            "createRecord" => $$"""{"uri":"at://did:plc:test/app.bsky.feed.post/key{{++posted}}","cid":"cid{{posted}}"}""",
-            _ => "{}",
-        }));
-        var account = new ATAccount("TEST1", new Dictionary<NetworkCredentialType, string?>
-        {
-            { NetworkCredentialType.AccountName, "test.example" },
-            { NetworkCredentialType.AppPassword, "secret-password" },
-            { NetworkCredentialType.Server, "pds.example" },
-        });
-        await using var connection = new ATConnection(account, server);
+        var server = CreateFakeATServer();
+        await using var connection = new ATConnection(CreateFakeATAccount(), server);
         await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => connection.PostAsync(new CommonPost(0, ATThreadComposer.AtPostRenderRules)));
         Assert.IsTrue(await connection.ConnectAsync());
         Assert.AreEqual("test.example", connection.Author);
@@ -163,6 +150,47 @@ public class ATConnectionTests
         await connection.DisconnectAsync();
         Assert.IsFalse(connection.Connected);
     }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public async Task ATConnection_PostsThread_WithTheFirstPostAsEveryReplysRoot()
+    {
+        var server = CreateFakeATServer();
+        await using var connection = new ATConnection(CreateFakeATAccount(), server);
+        Assert.IsTrue(await connection.ConnectAsync());
+
+        var thread = Enumerable.Range(0, 4)
+            .Select(i => new CommonPost(i, ATThreadComposer.AtPostRenderRules) { Message = [new SocialSnippet($"part {i + 1}")] });
+        await connection.PostAsync(thread);
+
+        var replies = server.Requests
+            .Where(r => r.Url.EndsWith("createRecord", StringComparison.Ordinal))
+            .Skip(1)
+            .Select(r => r.Json.GetProperty("record").GetProperty("reply"))
+            .ToList();
+        Assert.AreSequenceEqual(["cid1", "cid2", "cid3"], replies.Select(r => r.GetProperty("parent").GetProperty("cid").GetString()).ToList());
+        Assert.AreSequenceEqual(["cid1", "cid1", "cid1"], replies.Select(r => r.GetProperty("root").GetProperty("cid").GetString()).ToList());
+    }
+
+    /// <summary>A server that signs anyone in, and numbers the posts it creates from 1.</summary>
+    private static FakeServer CreateFakeATServer()
+    {
+        var posted = 0;
+        return new FakeServer(request => (HttpStatusCode.OK, request.Url.Split('.').Last() switch
+        {
+            "createSession" => """{"accessJwt":"access","refreshJwt":"refresh","handle":"test.example","did":"did:plc:test"}""",
+            "uploadBlob" => """{"blob":{"$type":"blob","mimeType":"image/png"}}""",
+            "createRecord" => $$"""{"uri":"at://did:plc:test/app.bsky.feed.post/key{{++posted}}","cid":"cid{{posted}}"}""",
+            _ => "{}",
+        }));
+    }
+
+    private static ATAccount CreateFakeATAccount() => new("TEST1", new Dictionary<NetworkCredentialType, string?>
+    {
+        { NetworkCredentialType.AccountName, "test.example" },
+        { NetworkCredentialType.AppPassword, "secret-password" },
+        { NetworkCredentialType.Server, "pds.example" },
+    });
 
     [TestMethod]
     [TestCategory("Unit")]

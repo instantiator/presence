@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Presence.SocialFormat.Lib.Post;
 
 public enum SnippetType
@@ -30,7 +32,7 @@ public class SocialSnippet
     public string? Reference { get; set; }
 
     public bool MayDivide => SnippetType == SnippetType.Text;
-    public bool MayTruncate => SnippetType == SnippetType.Text;
+    public bool MayTruncate => SnippetType is SnippetType.Text or SnippetType.Link;
 
     public Tuple<SocialSnippet?, SocialSnippet?> Divide(int space, PostRenderRules rules)
     {
@@ -43,11 +45,6 @@ public class SocialSnippet
         }
 
         var remainingWords = Text.Split(rules.SplitSnippetTextOn).ToList();
-
-        if (remainingWords.Count == 0)
-        {
-            return new Tuple<SocialSnippet?, SocialSnippet?>(this, null);
-        }
 
         if (remainingWords.First().Length >= space)
         {
@@ -72,53 +69,91 @@ public class SocialSnippet
             Images = Images
         };
 
-        var second = new SocialSnippet
-        {
-            SnippetType = SnippetType,
-            Reference = Reference,
-            Text = string.Join(rules.WordSpace, remainingWords)
-        };
-
-        // A word longer than the space available isn't split yet: see #43
-        if (firstWords.Count == 0 && remainingWords.Count > 0)
-        {
-            throw new InvalidOperationException($"Cannot divide this snippet - the first word '{remainingWords.First()}' of '{string.Join(rules.WordSpace, remainingWords)}' does not fit into space available: {space}");
-        }
-
-        return new Tuple<SocialSnippet?, SocialSnippet?>(first, second);
+        return new Tuple<SocialSnippet?, SocialSnippet?>(first, Remainder(string.Join(rules.WordSpace, remainingWords)));
     }
 
-    public SocialSnippet? Truncate(int space, PostRenderRules rules)
+    /// <summary>
+    /// Splits the text where the space runs out, even inside a word, without breaking up a visible character.
+    /// </summary>
+    /// <param name="space">The greatest length of the first part.</param>
+    /// <param name="rules">Say which characters divide words.</param>
+    /// <returns>The first part, which keeps any images, and what's left after it.</returns>
+    /// <exception cref="InvalidOperationException">Not even the first visible character fits.</exception>
+    public (SocialSnippet First, SocialSnippet? Leftover) SplitWord(int space, PostRenderRules rules)
+    {
+        if (!MayDivide) { throw new InvalidOperationException($"Cannot divide a {SnippetType} snippet"); }
+
+        var text = Text ?? string.Empty;
+        var length = LengthThatFits(text, space);
+        if (length == 0) { throw TooLarge(); }
+
+        var rest = text[length..];
+        // the space after a whole word is replaced by the end of the post
+        if (rest.Length > 0 && (rules.SplitSnippetTextOn?.Contains(rest[0]) ?? char.IsWhiteSpace(rest[0])))
+        {
+            rest = rest[1..];
+        }
+
+        return (new SocialSnippet(text[..length], SnippetType, Reference, Images), Remainder(rest));
+    }
+
+    /// <summary>
+    /// Shortens the text to fit the space, ending with the truncation mark.
+    ///
+    /// Whole words are kept, unless the first word is too long by itself.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The truncation mark doesn't fit.</exception>
+    public SocialSnippet Truncate(int space, PostRenderRules rules)
     {
         if (!MayTruncate) { throw new InvalidOperationException($"Cannot truncate a {SnippetType} snippet"); }
         if (string.IsNullOrWhiteSpace(Text) || Text.Length <= space)
         {
             return this;
         }
+        var textSpace = space - rules.TruncationMark.Length;
+        if (textSpace < 0) { throw TooLarge(); }
+
         var remainingWords = Text.Split(rules.SplitSnippetTextOn).ToList();
         var fittedWords = new List<string>();
 
-        while (remainingWords.Count > 0 && string.Join(rules.WordSpace, fittedWords.Append(remainingWords.First())).Length <= (space - rules.TruncationMark.Length))
+        while (remainingWords.Count > 0 && string.Join(rules.WordSpace, fittedWords.Append(remainingWords.First())).Length <= textSpace)
         {
             // pop the next word, and append to first words
             fittedWords.Add(remainingWords.First());
             remainingWords.RemoveAt(0);
         }
 
-        // A first word longer than the space available can't be truncated yet: see #43
-        if (fittedWords.Count == 0 && remainingWords.Count > 0)
-        {
-            return null;
-        }
+        var kept = string.Join(rules.WordSpace, fittedWords);
+        if (string.IsNullOrWhiteSpace(kept)) { kept = Text[..LengthThatFits(Text, textSpace)]; }
+        // with no truncation mark, there may be nothing left to show
+        if (string.IsNullOrWhiteSpace(kept + rules.TruncationMark)) { throw TooLarge(); }
 
         return new SocialSnippet
         {
             SnippetType = SnippetType,
             Reference = Reference,
-            Text = string.Join(rules.WordSpace, fittedWords) + rules.TruncationMark,
+            Text = kept + rules.TruncationMark,
             Images = Images
         };
     }
+
+    /// <summary>
+    /// For a post, which holds images apart from its text, without changing the caller's snippet.
+    /// </summary>
+    internal SocialSnippet WithoutImages() => new() { Text = Text, SnippetType = SnippetType, Reference = Reference };
+
+    /// <summary>
+    /// Raised when no part of a snippet can go into even an empty post.
+    /// </summary>
+    internal static InvalidOperationException TooLarge() => new("Snippet too large for blank post, cannot resize");
+
+    /// <summary>Null if only spaces are left, so that a split can never produce a blank post.</summary>
+    private SocialSnippet? Remainder(string text) =>
+        string.IsNullOrWhiteSpace(text) ? null : new SocialSnippet(text, SnippetType, Reference);
+
+    /// <summary>Cuts only between visible characters, as anywhere else could break an emoji or accent in two.</summary>
+    private static int LengthThatFits(string text, int space) =>
+        StringInfo.ParseCombiningCharacters(text).Append(text.Length).LastOrDefault(end => end <= space);
 
     public string Compose(PostRenderRules rules)
     {

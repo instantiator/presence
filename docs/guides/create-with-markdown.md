@@ -14,6 +14,10 @@ Here is some text that will be used to create posts. It can run on for as long a
 Leaving a gap between text will force a 'break' - ie. it will start a new post in the thread.
 ```
 
+Several blank lines in a row count as one break, and blank lines at the start or end are ignored. A thread never contains a blank post.
+
+A word too long to fit a post by itself (including a long passage written without spaces) is split across posts, without breaking up a visible character such as an emoji.
+
 ## Links
 
 You can post links in markdown format, and these will either be displayed as a hyperlink that shows your text, or as a url, depending on the requirements of the network you're posting to.
@@ -28,6 +32,10 @@ You can also post raw links.
 https://instantiator.dev/presence
 ```
 
+If a link's text is too long for a post, the text shown is shortened and ends with `…`. It still leads to the same address. The same happens to a raw `http` or `https` address that's too long for a post, even if it didn't respond when checked.
+
+A network that shows the address in place of the text can't shorten it, so composing the thread fails.
+
 ## Images
 
 You can post images in markdown format, and these will be displayed in the post that contains the text that they follow.
@@ -35,6 +43,8 @@ You can post images in markdown format, and these will be displayed in the post 
 ```markdown
 ![Presence icon](https://instantiator.dev/presence/images/icon.png)
 ```
+
+A post holds a limited number of images (see [network constraints](network-constraints.md)). Any extra images move to the next post, or to a new one marked `(continued...)` if there isn't a next post.
 
 ### ALT text
 
