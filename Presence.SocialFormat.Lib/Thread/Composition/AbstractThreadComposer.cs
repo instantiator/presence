@@ -78,15 +78,17 @@ public abstract class AbstractThreadComposer : IThreadComposer
         foreach (var (post, index) in posts.Select((p, i) => (p, i)))
         {
             var snippet_images = post.Message.Where(snippet => snippet.SnippetType == SnippetType.Image);
-            var snippets_with_images = post.Message.Where(snippet => snippet.Images.Count > 0);
+            var snippets_with_images = post.Message.Where(snippet => snippet.Images.Count > 0).ToList();
 
             // append images to post
             post.Images.AddRange(snippet_images.Select(snippet => CommonPostImage.From(snippet)));
             post.Images.AddRange(snippets_with_images.SelectMany(snippet => snippet.Images.Select(image => CommonPostImage.From(image))));
 
-            // remove snippet images
-            post.Message = post.Message.Where(s => s.SnippetType != SnippetType.Image);
-            snippets_with_images.ToList().ForEach(s => s.Images.Clear());
+            // remove snippet images from the post, leaving the request's snippets as they were
+            post.Message = post.Message
+                .Where(s => s.SnippetType != SnippetType.Image)
+                .Select(s => s.Images.Count > 0 ? s.WithoutImages() : s)
+                .ToList();
         }
     }
 
@@ -166,16 +168,51 @@ public abstract class AbstractThreadComposer : IThreadComposer
     }
 
     /// <summary>
-    /// Adds as much of a snippet as fits into a post that has no content yet.
+    /// Adds as much of a snippet as fits into a post that has no content yet, cutting it if it must.
     /// </summary>
     /// <returns>What's left for later posts, or null if nothing is.</returns>
     private SocialSnippet? AddToEmptyPost(CommonPost post, SocialSnippet snippet)
     {
-        var remaining = AddToStartedPost(post, snippet);
-        return post.Message.Any()
-            ? remaining
-            : throw new InvalidOperationException("Snippet too large for blank post, cannot resize");
+        var (first, rest) = post.Fits(snippet) ? (snippet, null) : CutForEmptyPost(snippet, post.MessageSpace);
+        post.Message = post.Message.Append(first);
+        return rest;
     }
+
+    /// <summary>
+    /// Cuts a snippet that is too long for a whole post.
+    ///
+    /// In order of preference:
+    /// 1. A link has the text it shows shortened.
+    /// 2. Text is divided between words.
+    /// 3. A web address that is too long by itself becomes a link, and is shortened.
+    /// 4. Any other word that is too long by itself is split.
+    /// </summary>
+    /// <param name="snippet">The text or link to cut.</param>
+    /// <param name="space">The length available in the post.</param>
+    /// <returns>The part for the post, and what's left for later posts.</returns>
+    private (SocialSnippet First, SocialSnippet? Leftover) CutForEmptyPost(SocialSnippet snippet, int space)
+    {
+        if (snippet.SnippetType == SnippetType.Link) { return (ShortenLink(snippet, space), null); }
+        if (!snippet.MayDivide) { throw SocialSnippet.TooLarge(); }
+
+        var (first, rest) = snippet.Divide(space, PostRules);
+        if (first != null && !string.IsNullOrWhiteSpace(first.Text)) { return (first, rest); }
+
+        var word = snippet.Text?.Split(PostRules.SplitSnippetTextOn)[0] ?? string.Empty;
+        if (word.Length <= space || word.ToUri()?.UriIsHttp() != true) { return snippet.SplitWord(space, PostRules); }
+
+        var (address, afterAddress) = snippet.SplitWord(word.Length, PostRules);
+        var link = new SocialSnippet(word, SnippetType.Link, word, address.Images);
+        return (ShortenLink(link, space), afterAddress);
+    }
+
+    /// <summary>
+    /// Shortens the text a link shows, keeping where it leads.
+    ///
+    /// NB. Not possible if the network shows the address itself.
+    /// </summary>
+    private SocialSnippet ShortenLink(SocialSnippet link, int space) =>
+        PostRules.ShowLinkUrls ? throw SocialSnippet.TooLarge() : link.Truncate(space, PostRules);
 
     protected CommonPost CreateNewPost(int index, IEnumerable<SocialSnippet> tags)
     {
