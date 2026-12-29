@@ -8,7 +8,7 @@ namespace Presence.SocialFormat.Lib.Networks.Mastodon;
 /// <summary>Composes threads for Mastodon servers.</summary>
 public partial class MastodonThreadComposer : SimpleThreadComposer
 {
-    /// <summary>Mastodon counts every web address as this many characters, however long it is.</summary>
+    /// <summary>Mastodon counts a web address that it links as this many characters, however long it is.</summary>
     private const int AddressLength = 23;
 
     /// <summary>The usual rules for a thread: a number before each post, tags on the first post, and up to 4 images in each.</summary>
@@ -58,8 +58,22 @@ public partial class MastodonThreadComposer : SimpleThreadComposer
     private static partial Regex WebAddress();
 
     /// <summary>
-    /// NB. Mastodon counts an emoji as 1, but this counts 2 or more. So a post can end a little early, but is never too long.
+    /// A web address that Mastodon links, as it leads to a domain name: 2 to 5 parts, the last of which isn't a number.
+    ///
+    /// NB. Mastodon also checks that the last part is a public one, so it doesn't link eg. <c>https://printer.local</c>.
+    /// </summary>
+    [GeneratedRegex(@"^\w+://([\p{L}\p{N}\p{M}-]+\.){1,4}(?!\d+\b)[\p{L}\p{N}\p{M}-]+(?=[:/?#]|$)")]
+    private static partial Regex LinkedAddress();
+
+    /// <summary>
+    /// The length of the text as Mastodon counts it, or a little more.
+    ///
+    /// NB. Mastodon counts an emoji as 1, but this counts most as 2 or more. So a post can end a little early.
     /// </summary>
     private static int CountLength(SocialSnippet? snippet, string text)
-        => WebAddress().Replace(text, new string('x', AddressLength)).Length;
+        => text.Length + WebAddress().Matches(text).Sum(address => CountAddress(address.Value) - address.Length);
+
+    /// <summary>Mastodon counts the whole of an address that it doesn't link, such as <c>http://localhost:5000</c>.</summary>
+    private static int CountAddress(string address)
+        => LinkedAddress().IsMatch(address) ? AddressLength : Math.Max(AddressLength, address.Length);
 }

@@ -9,7 +9,7 @@ namespace Presence.SocialFormat.Lib.Tests;
 [TestCategory("Unit")]
 public class MastodonThreadComposerTests
 {
-    /// <summary>Mastodon counts every web address as this many characters.</summary>
+    /// <summary>Mastodon counts a web address that it links as this many characters.</summary>
     private const int AddressLength = 23;
 
     private static List<CommonPost> Compose(ThreadCompositionRequest request)
@@ -35,10 +35,27 @@ public class MastodonThreadComposerTests
     [TestMethod]
     [DataRow("https://a.uk")]
     [DataRow("https://example.com/a/much/longer/address?with=parameters&more=parameters")]
+    [DataRow("https://my-site.example.co.uk:8443/a/much/longer/address")]
+    [DataRow("https://münchen.de/a/much/longer/address")]
+    [DataRow("https://example.com?much=longer&with=parameters")]
     public void Address_CountsAs23(string address)
     {
         // a space, and "link ()" around the address
         var text = new string('a', 500 - AddressLength - 8);
+
+        Assert.HasCount(1, Compose(new(text), Link("link", address)));
+        Assert.HasCount(2, Compose(new(text + "a"), Link("link", address)));
+    }
+
+    /// <summary>Mastodon doesn't make links of these, so it counts them like any other text.</summary>
+    [TestMethod]
+    [DataRow("http://localhost:5000/swagger/index.html")]
+    [DataRow("http://192.168.1.10:8080/admin/settings")]
+    [DataRow("https://my_site.example.com/a/much/longer/address")]
+    public void Address_ThatMastodonDoesNotLink_CountsInFull(string address)
+    {
+        // a space, and "link ()" around the address
+        var text = new string('a', 500 - address.Length - 8);
 
         Assert.HasCount(1, Compose(new(text), Link("link", address)));
         Assert.HasCount(2, Compose(new(text + "a"), Link("link", address)));
