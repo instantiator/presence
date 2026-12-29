@@ -60,10 +60,10 @@ You can:
         <li><i>The intended behavior, however, is to send subsequent posts as replies to the original message.</i></li>
       </ul>
     </li>
-    <li><b><code>SlackWebhook</code> permits posting images by URL, but does not support upload of local images.</b>
+    <li><b>Images aren't posted to Slack yet.</b>
       <ul>
-        <li>Images that cannot be included in a post to slack will result in a warning.</li>
-        <li>A good solution for this will <a href="https://github.com/instantiator/presence/issues/35#issue-2871104974">need a little investigation</a>.</li>
+        <li>This applies to images given by URL (<a href="https://github.com/instantiator/presence/issues/62">#62</a>) and to local images (<a href="https://github.com/instantiator/presence/issues/35">#35</a>).</li>
+        <li>They're left out of the post without any warning.</li>
       </ul>
     </li>
   </ul>

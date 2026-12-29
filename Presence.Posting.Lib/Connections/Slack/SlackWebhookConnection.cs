@@ -29,14 +29,8 @@ public class SlackWebhookConnection : AbstractNetworkConnection
     {
         RequireAuthenticated();
 
-        // Local images can't be uploaded yet (see #35): ComposeBlocks reports them as notifications
-        var (blocks, notifications) = ComposeBlocks(post);
-
-        var slackPost = new SlackWebhookPost
-        {
-            Text = post.ComposeText(),
-            Blocks = blocks
-        };
+        // Images aren't posted to Slack yet (see #35)
+        var slackPost = new SlackWebhookPost { Text = SlackMrkdwn.Compose(post) };
 
         var json = JsonSerializer.Serialize(slackPost);
         var request = new RestRequest().AddJsonBody(json);
@@ -52,86 +46,6 @@ public class SlackWebhookConnection : AbstractNetworkConnection
 
         // Incoming webhooks don't return the post's ts, so the reference can't identify it (see #37)
         return new SlackWebhookPostReference(null, post);
-    }
-
-    protected static (IEnumerable<SlackWebhookPostBlock>, IEnumerable<NetworkPostNotification>) ComposeBlocks(CommonPost post)
-    {
-        var blocks = new List<SlackWebhookPostBlock>();
-        var notifications = new List<NetworkPostNotification>();
-        var allItems = post.Compose().Select((pair, index) => new { pair, index });
-        foreach (var item in allItems.Where(i => i != null && i.pair.Item1 != null && i.pair.Item2 != null))
-        {
-            var type = item.pair.Item1?.SnippetType;
-            var reference = item.pair.Item1?.Reference;
-            var text = item.pair.Item1?.Text;
-
-            switch (type)
-            {
-                case SnippetType.Text:
-                case SnippetType.Counter:
-                case SnippetType.Tag:
-                    text.RequireText("Text");
-                    blocks.Add(new SlackWebhookPostBlock()
-                    {
-                        Text = new SlackWebhookPostBlockText()
-                        {
-                            Text = text,
-                            Type = "mrkdwn" // support basic formatting if used
-                        },
-                    });
-                    break;
-
-                case SnippetType.Link:
-                    text.RequireText("Text");
-                    reference.RequireText("Link");
-                    blocks.Add(new SlackWebhookPostBlock()
-                    {
-                        Text = new SlackWebhookPostBlockText()
-                        {
-                            Text = $"<{reference}|{text}>",
-                            Type = "mrkdwn"
-                        },
-                    });
-                    break;
-
-                case SnippetType.Break:
-                    blocks.Add(new SlackWebhookPostBlock()
-                    {
-                        Type = "divider"
-                    });
-                    break;
-
-                case SnippetType.Image:
-                    text.RequireText("Image alt text");
-                    reference.RequireText("Image url");
-                    var refUrl = new Uri(reference);
-                    if (refUrl.UriIsHttp())
-                    {
-                        blocks.Add(new SlackWebhookPostBlock()
-                        {
-                            Accessory = new SlackWebhookPostBlockAccessory()
-                            {
-                                AltText = text,
-                                ImageUrl = reference,
-                                Type = "image"
-                            }
-                        });
-                    }
-                    else
-                    {
-                        notifications.Add(new NetworkPostNotification()
-                        {
-                            Message = $"Image upload to Slack not supported: {reference}",
-                            NotificationType = NetworkPostNotificationType.ImageUpload,
-                            Severity = NetworkPostNotificationSeverity.Warning
-                        });
-                    }
-                    break;
-                default:
-                    throw new NotSupportedException($"{type} not supported yet.");
-            }
-        } // all items
-        return (blocks, notifications);
     }
 
     protected override async Task<bool> ConnectImplementationAsync(INetworkAccount account)
