@@ -18,7 +18,8 @@ internal static partial class MastodonHashtags
     public static List<NetworkPostNotification> FindProblems(CommonPost post)
         => post.Compose()
             .Where(part => part.Snippet?.SnippetType == SnippetType.Tag && !string.IsNullOrWhiteSpace(part.Text))
-            .Select(part => (Tag: part.Text, Linked: LinkedHashtag().Match(part.Text).Value))
+            .Select(part => part.Text.TrimEnd())
+            .Select(tag => (Tag: tag, Linked: LinkedHashtag().Match(tag).Value))
             .Where(hashtag => hashtag.Linked != hashtag.Tag)
             .Select(hashtag => Warn(hashtag.Tag, hashtag.Linked))
             .ToList();

@@ -293,6 +293,8 @@ public class MastodonConnectionTests
     [DataRow("日本語")]
     [DataRow("हिन्दी")]
     [DataRow("col·lecció")]
+    [DataRow("tag ")]
+    [DataRow("tag\n")]
     [DataRow(" ")]
     public async Task HashtagThatMastodonKeeps_HasNoWarning(string tag)
     {
