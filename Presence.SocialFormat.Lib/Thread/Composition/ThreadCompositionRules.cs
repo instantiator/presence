@@ -32,7 +32,7 @@ public readonly record struct ThreadCompositionRules
     /// <summary>Whether to end each post with its number.</summary>
     public required bool PostCounterSuffix { get; init; }
 
-    /// <summary>Whether to leave out the number if there is only one post.</summary>
+    /// <summary>Whether to leave out the number if there is only one post, so its text can use that space.</summary>
     public required bool OnlyCountThreads { get; init; }
 
     /// <summary>The limit for each post. <see cref="ImageOverflowRule"/> says what happens to the rest.</summary>
