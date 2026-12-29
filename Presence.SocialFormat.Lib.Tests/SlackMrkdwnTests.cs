@@ -1,10 +1,9 @@
-using Presence.Posting.Lib.Connections.Slack;
-using Presence.SocialFormat.Lib.Networks.Slack;
 using Presence.SocialFormat.Lib.DTO;
 using Presence.SocialFormat.Lib.IO.Text;
+using Presence.SocialFormat.Lib.Networks.Slack;
 using Presence.SocialFormat.Lib.Post;
 
-namespace Presence.Posting.Lib.Tests;
+namespace Presence.SocialFormat.Lib.Tests;
 
 [TestClass]
 [TestCategory("Unit")]

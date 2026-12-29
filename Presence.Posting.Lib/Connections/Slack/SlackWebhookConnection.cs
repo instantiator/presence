@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Presence.Posting.Lib.Constants;
 using Presence.SocialFormat.Lib.Helpers;
+using Presence.SocialFormat.Lib.Networks.Slack;
 using Presence.SocialFormat.Lib.Post;
 
 namespace Presence.Posting.Lib.Connections.Slack;

@@ -1,15 +1,16 @@
 using Presence.SocialFormat.Lib.Helpers;
 using Presence.SocialFormat.Lib.Post;
 
-namespace Presence.Posting.Lib.Connections.Slack;
+namespace Presence.SocialFormat.Lib.Networks.Slack;
 
 /// <summary>
 /// Writes posts in Slack's mrkdwn, see <see href="https://docs.slack.dev/messaging/formatting-message-text"/>.
 /// </summary>
-internal static class SlackMrkdwn
+public static class SlackMrkdwn
 {
     /// <summary>The post's text, with its links kept. Formatting such as <c>*bold*</c> is left for Slack to apply.</summary>
-    internal static string Compose(CommonPost post)
+    /// <exception cref="ArgumentException">A link has no text or address.</exception>
+    public static string Compose(CommonPost post)
         => string.Concat(post.Compose().Select(part => Write(part.Snippet, part.Text)));
 
     /// <summary>Writes one part of the post; <paramref name="snippet"/> is null for the space joining two snippets.</summary>
