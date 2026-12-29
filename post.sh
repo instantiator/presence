@@ -1,4 +1,5 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Runs Presence.Posting.Console from source, with any parameters given.
+set -euo pipefail
 
-# pass parameters directly into the application
 dotnet run --project Presence.Posting.Console/Presence.Posting.Console.csproj -- "$@"

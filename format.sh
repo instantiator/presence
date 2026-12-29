@@ -1,4 +1,5 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Runs Presence.SocialFormat.Console from source, with any parameters given.
+set -euo pipefail
 
-# pass parameters directly into the application
 dotnet run --project Presence.SocialFormat.Console/Presence.SocialFormat.Console.csproj -- "$@"
