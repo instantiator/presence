@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Mime;
 using System.Text;
 using System.Text.Json;
@@ -51,22 +52,47 @@ public class SlackWebhookConnection : AbstractNetworkConnection
     {
         if (client == null || webhook == null) { throw NotConnected(); }
 
-        // Images aren't posted to Slack yet (see #35)
-        var json = JsonSerializer.Serialize(new SlackWebhookPost { Text = SlackMrkdwn.Compose(post) });
-        using var content = new StringContent(json, Encoding.UTF8, MediaTypeNames.Application.Json);
+        // a webhook can't upload files (see #35)
+        var images = post.Images.ToLookup(image => image.SourceUrl.ToUri()?.UriIsHttp() == true);
+        var imagesToSend = images[true].ToList();
 
         await RateLimitAsync(cancellationToken);
-        using var response = await client.PostAsync(webhook, content, CancellationToken.None);
-        if (!response.IsSuccessStatusCode)
-        {
-            // An error page can quote the address that was asked for
-            var reason = (await response.Content.ReadAsStringAsync(CancellationToken.None)).Replace(webhook.AbsolutePath, "(webhook)");
-            throw new HttpRequestException($"Posting to Slack failed: {response.StatusCode} {reason}".TrimEnd(), null, response.StatusCode);
-        }
+        await SendAsync(client, webhook, SlackMrkdwn.Compose(post), imagesToSend);
+        imagesToSend.ForEach(image => image.Uploaded = true);
 
         // Incoming webhooks don't return the post's ts, so the reference can't identify it (see #37)
-        return new SlackWebhookPostReference(null, post);
+        return new SlackWebhookPostReference(null, post, images[false].Select(ImageNotOnTheWeb).ToList());
     }
+
+    /// <summary>NB. Once this starts it can't be cancelled, as we wouldn't know whether the post was sent.</summary>
+    private static async Task SendAsync(HttpClient client, Uri webhook, string text, List<CommonPostImage> images)
+    {
+        var post = new SlackWebhookPost
+        {
+            Text = text,
+            Blocks = images.Count == 0 ? null : [
+                .. SlackSectionBlock.Divide(text),
+                .. images.Select(image => new SlackImageBlock(image.SourceUrl.ToUri()!.AbsoluteUri, image.AltText))]
+        };
+        using var content = new StringContent(JsonSerializer.Serialize(post), Encoding.UTF8, MediaTypeNames.Application.Json);
+        using var response = await client.PostAsync(webhook, content, CancellationToken.None);
+        if (response.IsSuccessStatusCode) { return; }
+
+        // An error page can quote the address that was asked for
+        var reason = (await response.Content.ReadAsStringAsync(CancellationToken.None)).Replace(webhook.AbsolutePath, "(webhook)");
+        // Slack doesn't say which image it couldn't show
+        var problem = response.StatusCode == HttpStatusCode.BadRequest && images.Count > 0
+            ? $"Slack refused this post, probably because of its images: {string.Join(", ", images.Select(image => image.SourceUrl))}. Each must be a public PNG, JPEG or GIF. Slack said:"
+            : "Posting to Slack failed:";
+        throw new HttpRequestException($"{problem} {response.StatusCode} {reason}".TrimEnd(), null, response.StatusCode);
+    }
+
+    private static NetworkPostNotification ImageNotOnTheWeb(CommonPostImage image) => new()
+    {
+        Message = $"Image not posted: {image.SourceUrl ?? image.AltText}. Slack can only show images that are on the web (https://...).",
+        NotificationType = NetworkPostNotificationType.ImageUpload,
+        Severity = NetworkPostNotificationSeverity.Warning
+    };
 
     /// <summary>Not possible, as Slack doesn't let a webhook delete posts.</summary>
     /// <exception cref="NotSupportedException">Always.</exception>

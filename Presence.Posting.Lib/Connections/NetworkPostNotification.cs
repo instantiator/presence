@@ -24,7 +24,7 @@ public enum NetworkPostNotificationSeverity
     Error,
 }
 
-/// <summary>Something to know about how a post was sent. Nothing creates these yet.</summary>
+/// <summary>Something to know about how a post was sent, eg. that an image was left out.</summary>
 public class NetworkPostNotification
 {
     /// <summary>What happened.</summary>
