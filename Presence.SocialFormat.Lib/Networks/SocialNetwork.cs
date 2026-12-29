@@ -15,5 +15,8 @@ public enum SocialNetwork
     SlackWebhook,
 
     /// <summary>Your account on any Mastodon server, eg. <c>mastodon.social</c>.</summary>
-    Mastodon
+    Mastodon,
+
+    /// <summary>A Discord channel, through a webhook.</summary>
+    DiscordWebhook
 }

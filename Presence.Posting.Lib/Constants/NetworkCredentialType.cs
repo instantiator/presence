@@ -19,7 +19,7 @@ public enum NetworkCredentialType
     /// <summary>What to print before each post. For the console.</summary>
     PrintPrefix,
 
-    /// <summary>The address to post to. Keep it secret, as anyone who has it can post. For Slack.</summary>
+    /// <summary>The address to post to. Keep it secret, as anyone who has it can post. For Slack and Discord.</summary>
     IncomingWebhookUrl,
 
     /// <summary>Lets an app act for the account. Keep it secret. For Mastodon.</summary>

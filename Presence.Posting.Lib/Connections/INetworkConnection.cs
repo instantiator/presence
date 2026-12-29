@@ -37,7 +37,7 @@ public interface INetworkConnection : IAsyncDisposable
     /// NB. Cancelling has no effect once the post itself is being sent, as it would be unclear whether it had arrived.
     /// </summary>
     /// <param name="post">The post, composed with the rules for this network.</param>
-    /// <param name="replyTo">A post on the same network to reply to. Leave out to start a new thread. Slack ignores this.</param>
+    /// <param name="replyTo">A post on the same network to reply to. Leave out to start a new thread. Slack and Discord webhooks ignore this.</param>
     /// <param name="cancellationToken">Stops waiting, or uploading images.</param>
     /// <returns>Identifies the post on the network.</returns>
     /// <exception cref="InvalidOperationException">You haven't connected.</exception>

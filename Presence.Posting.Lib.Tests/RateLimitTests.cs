@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Presence.Posting.Lib.Connections.AT;
+using Presence.Posting.Lib.Connections.Discord;
 using Presence.Posting.Lib.Connections.Mastodon;
 using Presence.Posting.Lib.Connections.Slack;
 using Presence.Posting.Lib.Constants;
@@ -52,6 +53,18 @@ public class RateLimitTests
     {
         var time = new InstantTime();
         await using var connection = new MastodonConnection(MastodonConnectionTests.CreateFakeAccount(), MastodonConnectionTests.CreateFakeServer()) { Time = time };
+
+        await connection.ConnectAsync();
+        await connection.PostAsync([CreatePost(), CreatePost()]);
+
+        Assert.AreSequenceEqual([Second], time.Waits);
+    }
+
+    [TestMethod]
+    public async Task Discord_WaitsOnlyBetweenPosts()
+    {
+        var time = new InstantTime();
+        await using var connection = new DiscordWebhookConnection(DiscordWebhookConnectionTests.CreateFakeAccount(), DiscordWebhookConnectionTests.CreateFakeServer()) { Time = time };
 
         await connection.ConnectAsync();
         await connection.PostAsync([CreatePost(), CreatePost()]);
