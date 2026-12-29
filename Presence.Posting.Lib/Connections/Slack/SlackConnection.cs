@@ -13,6 +13,9 @@ public partial class SlackConnection : AbstractNetworkConnection
     /// <summary>How many times to send a message in all, about once a second, while Slack processes its images.</summary>
     private const int MaxAttempts = 10;
 
+    /// <summary>The longest description that Slack accepts for an image. It refuses the message if one is longer.</summary>
+    private const int MaxAltTextLength = 2000;
+
     private readonly HttpMessageHandler? handler;
     private SlackClient? client;
     private bool tokenChecked;
@@ -101,6 +104,10 @@ public partial class SlackConnection : AbstractNetworkConnection
         var contents = new List<(byte[] Data, string MimeType)>();
         foreach (var image in images)
         {
+            if (image.AltText.Length > MaxAltTextLength)
+            {
+                throw new ArgumentException($"Slack accepts up to {MaxAltTextLength} characters of alt text for an image, and this has {image.AltText.Length}: {image.SourceUrl}");
+            }
             var content = await image.ReadAsync(cancellationToken);
             if (content.MimeType is not ("image/png" or "image/jpeg" or "image/gif"))
             {

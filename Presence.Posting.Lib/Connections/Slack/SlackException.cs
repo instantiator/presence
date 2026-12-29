@@ -20,7 +20,8 @@ internal sealed class SlackException : HttpRequestException
     private static string Explain(string code) => code switch
     {
         _ when IsAboutToken(code) => $"Slack refused the token ({code}). Copy the Bot User OAuth Token from your Slack app again.",
-        "not_in_channel" or "channel_not_found" => $"Slack can't post to the channel ({code}). Check its name. If it's private, invite the app to it, and use its ID.",
+        "not_in_channel" => $"The Slack app isn't in the channel ({code}). Invite the app to it. To post in public channels without an invitation, the app needs chat:write.public: reinstall it after adding that.",
+        "channel_not_found" => $"Slack can't post to the channel ({code}). Check its name. If it's private, invite the app to it, and use its ID.",
         "missing_scope" => $"The Slack app needs another permission ({code}). It needs chat:write, chat:write.public and files:write. Reinstall it after adding them.",
         "invalid_blocks" => $"Slack couldn't show this post's images ({code}).",
         _ => $"Slack refused: {code}"

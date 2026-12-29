@@ -186,7 +186,7 @@ public class SlackAppConnectionTests
     }
 
     [TestMethod]
-    [DataRow("not_in_channel", "Slack can't post to the channel (not_in_channel). Check its name. If it's private, invite the app to it, and use its ID.")]
+    [DataRow("not_in_channel", "The Slack app isn't in the channel (not_in_channel). Invite the app to it. To post in public channels without an invitation, the app needs chat:write.public: reinstall it after adding that.")]
     [DataRow("channel_not_found", "Slack can't post to the channel (channel_not_found). Check its name. If it's private, invite the app to it, and use its ID.")]
     [DataRow("missing_scope", "The Slack app needs another permission (missing_scope). It needs chat:write, chat:write.public and files:write. Reinstall it after adding them.")]
     [DataRow("something_else", "Slack refused: something_else")]
@@ -302,6 +302,20 @@ public class SlackAppConnectionTests
 
         Assert.StartsWith(expected, error.Message);
         Assert.HasCount(1, server.Requests);
+    }
+
+    [TestMethod]
+    public async Task AltTextTooLongForSlack_IsExplained_AndNothingIsSent()
+    {
+        var server = CreateFakeServer();
+        await using var connection = await ConnectAsync(server);
+
+        await connection.PostAsync(CreatePost("Hello", CreateImage(new string('a', 2000))));
+        var sent = server.Requests.Count;
+        var error = await Assert.ThrowsExactlyAsync<ArgumentException>(() => connection.PostAsync(CreatePost("Hello", CreateImage(), CreateImage(new string('a', 2001)))));
+
+        Assert.AreEqual($"Slack accepts up to 2000 characters of alt text for an image, and this has 2001: {Icon}", error.Message);
+        Assert.HasCount(sent, server.Requests);
     }
 
     [TestMethod]
