@@ -144,7 +144,7 @@ public partial class SlackConnection : AbstractNetworkConnection
     /// <summary>
     /// Deletes a message.
     ///
-    /// NB. Its images stay in Slack's storage, where only the app can see them.
+    /// NB. Its images stay in Slack's storage, and other people may still be able to see them.
     /// </summary>
     /// <returns>Whether it was deleted.</returns>
     public override async Task<bool> DeletePostAsync(INetworkPostReference reference, CancellationToken cancellationToken = default)
