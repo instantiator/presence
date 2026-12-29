@@ -20,6 +20,15 @@ var post = new CommonPost(0, ATThreadComposer.AtPostRenderRules)
 var result = await connection.PostAsync(post);
 ```
 
+`result.Notifications` holds anything you should know about how the post was sent, eg. that an image was left out:
+
+```csharp
+foreach (var notification in result.Notifications)
+{
+    Console.WriteLine($"{notification.Severity}: {notification.Message}");
+}
+```
+
 In the example above, configuration is provided in the `env` dictionary. It could also have come from environment variables. `ConnectionFactory.CreateConnections` creates a connection for every account listed in the `PRESENCE_ACCOUNTS` variable. It throws an `ArgumentException` if any of them isn't set up correctly.
 
 ```csharp
