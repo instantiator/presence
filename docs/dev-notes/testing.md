@@ -60,3 +60,9 @@ A number of accounts exist for integration testing across social networks.
 | Social network | Account                                                                                 |
 | -------------- | --------------------------------------------------------------------------------------- |
 | BlueSky        | [presence-lib-test.bsky.social](https://bsky.app/profile/presence-lib-test.bsky.social) |
+
+## Continuous integration
+
+- `on-push-build-and-test` runs `dev-qual/scripts/check.sh --comprehensive`, as you would locally. It runs for every pull request, and every push to `main`.
+- `on-push-integration-tests` runs the integration tests, if the code, tests or sample data changed. It doesn't run for pull requests from forks, as GitHub doesn't give them the secrets.
+- `on-push-test-actions` uses both GitHub Actions to post to the test accounts, if the actions changed on `main`. The actions use the latest release of the tools, not the latest code.
