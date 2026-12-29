@@ -26,7 +26,7 @@ In `Presence.Posting.Lib/Connections/<network>/`:
 | --------------- | ------- | ------------ |
 | The account | [`SlackWebhookAccount`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/Connections/Slack/SlackWebhookAccount.cs) | Extends `AbstractNetworkAccount`, to say which credentials it accepts, and which it needs. |
 | The connection | [`SlackWebhookConnection`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/Connections/Slack/SlackWebhookConnection.cs) | Extends `AbstractNetworkConnection`, to connect, post and delete. |
-| A reference to a post | [`SlackWebhookPostReference`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/Connections/Slack/SlackPostReference.cs) | Implements `INetworkPostReference`, to identify a post, so that it can be replied to or deleted. |
+| A reference to a post | [`SlackWebhookPostReference`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/Connections/Slack/SlackWebhookPostReference.cs) | Implements `INetworkPostReference`, to identify a post, so that it can be replied to or deleted. |
 
 If the network needs a new kind of credential, add it to [`NetworkCredentialType`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/Constants/NetworkCredentialType.cs).
 

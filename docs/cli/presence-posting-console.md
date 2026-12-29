@@ -20,6 +20,7 @@ This tool is commonly used with `Presence.SocialFormat.Console` which can provid
 
 - Provide input to `Presence.Posting.Console` as a JSON-formatted [`ThreadCompositionResponse`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/DTO/ThreadCompositionResponse.cs)
   - Provide a path to a file with the `-f` / `--input-file` parameter, or through `stdin`
+  - Use the same version of both tools: this one may refuse a thread from another version of `Presence.SocialFormat.Console`
 - Provide configuration with credentials for social networks as:
   - environment variables, or
   - a path to a `.env` file (from the current folder, if it's a relative path), with the `-e` / `--env-file` parameter, or
