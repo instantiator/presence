@@ -240,6 +240,7 @@ public class DiscordWebhookConnectionTests
     [TestMethod]
     [DataRow("/picture", "image0.png")]
     [DataRow("/photo.PNG", "image0.png")]
+    [DataRow("/drawing", "image0.svg")]
     public async Task Image_IsNamedByItsType(string path, string expectedName)
     {
         using var site = new LocalServer();

@@ -89,7 +89,7 @@ internal sealed class DiscordWebhookClient : IDisposable
             var file = new ByteArrayContent(data);
             file.Headers.ContentType = new MediaTypeHeaderValue(mimeType);
             // Discord only shows a file as an image if its name ends as an image's does, eg. image0.png
-            form.Add(file, $"files[{i}]", $"image{i}.{mimeType.Split('/')[^1]}");
+            form.Add(file, $"files[{i}]", $"image{i}.{mimeType.Split('/', '+')[1]}");
         }
         return form;
     }

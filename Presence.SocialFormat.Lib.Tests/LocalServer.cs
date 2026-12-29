@@ -51,6 +51,7 @@ internal sealed class LocalServer : IDisposable
         {
             "/page" => (200, "text/html"),
             "/photo.PNG" => (200, "application/octet-stream"),
+            "/drawing" => (200, "image/svg+xml"),
             "/picture" => (200, "image/png"),
             "/picture-without-head" => method == "HEAD" ? (405, "text/html") : (200, "image/png"),
             "/private" => (403, "text/html"),
