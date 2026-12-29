@@ -18,5 +18,8 @@ public enum SocialNetwork
     Mastodon,
 
     /// <summary>A Discord channel, through a webhook.</summary>
-    DiscordWebhook
+    DiscordWebhook,
+
+    /// <summary>A Slack channel, through a Slack app. It can upload images, reply and delete, which a webhook can't.</summary>
+    Slack
 }

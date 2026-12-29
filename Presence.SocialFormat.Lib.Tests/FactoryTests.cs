@@ -24,6 +24,7 @@ public class FactoryTests
     [DataRow(SocialNetwork.SlackWebhook, typeof(SlackThreadComposer))]
     [DataRow(SocialNetwork.Mastodon, typeof(MastodonThreadComposer))]
     [DataRow(SocialNetwork.DiscordWebhook, typeof(DiscordThreadComposer))]
+    [DataRow(SocialNetwork.Slack, typeof(SlackAppThreadComposer))]
     public void ComposerFactory_CanCreate_ThreadComposer(SocialNetwork network, Type expectedType)
     {
         var composer = ComposerFactory.ForNetwork(network);

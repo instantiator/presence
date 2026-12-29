@@ -13,6 +13,7 @@ internal sealed class OnlineTestAttribute : TestMethodAttribute
     public const string Discord = "https://discord.com/api/v10/gateway";
     public const string Mastodon = "https://mastodon.social/health";
     public const string Slack = "https://hooks.slack.com";
+    public const string SlackApi = "https://slack.com/api/api.test";
     public const string Website = "https://instantiator.dev";
 
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30) };

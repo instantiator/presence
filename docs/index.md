@@ -44,6 +44,7 @@ You can:
 | `Console`        | Used for testing         | ✅                 | ✅             | ✔️            |
 | `AT`             | AT networks, eg. BlueSky | ✅                 | ✅             | ✅            |
 | `SlackWebhook`   | Simple Slack posting     | ✅                 | ⏳             | ⏳            |
+| `Slack`          | Slack, through an app    | ✅                 | ✅             | ✅            |
 | `Mastodon`       | Any Mastodon server      | ✅                 | ✅             | ✅            |
 | `DiscordWebhook` | Simple Discord posting   | ✅                 | ⏳             | ✅            |
 
@@ -56,10 +57,10 @@ You can:
         <li>It prints the text of each post, and leaves out any images.</li>
       </ul>
     </li>
-    <li><b><code>SlackWebhook</code> does not yet support posting of threads.</b>
+    <li><b><code>SlackWebhook</code> can't post threads as replies.</b>
       <ul>
         <li>Posts hold up to 4,000 characters, so most messages fit in one. A longer message continues in more posts, each a separate numbered message in the channel.</li>
-        <li><i>The intended behavior, however, is to send subsequent posts as replies to the original message.</i></li>
+        <li>To send later posts as replies to the first, <a href="guides/networks/setup-slack.md">use the <code>Slack</code> network</a>.</li>
       </ul>
     </li>
     <li><b><code>DiscordWebhook</code> doesn't post threads as replies yet (<a href="https://github.com/instantiator/presence/issues/73">#73</a>).</b>
@@ -67,9 +68,9 @@ You can:
         <li>Posts hold up to 2,000 characters, so most messages fit in one. A longer message continues in more posts, each a separate numbered message in the channel.</li>
       </ul>
     </li>
-    <li><b>Local images aren't posted to Slack yet (<a href="https://github.com/instantiator/presence/issues/35">#35</a>).</b>
+    <li><b><code>SlackWebhook</code> can't post images from your computer.</b>
       <ul>
-        <li>They're left out of the post, with a warning. Images on the web are posted.</li>
+        <li>They're left out of the post, with a warning. Images on the web are posted. The <code>Slack</code> network posts both.</li>
       </ul>
     </li>
   </ul>

@@ -21,6 +21,8 @@ public class FactoryTests
         ["TEST1_AT_AccountName"] = "presence-lib-test.bsky.social",
         ["TEST1_AT_AppPassword"] = "app-password-goes-here",
         ["TEST2_SlackWebhook_IncomingWebhookUrl"] = "https://hooks.slack.com/services/XXXXXXXXX/XXXXXXXXX/XXXXXXXXXXXXXXXXXXXXXXXX",
+        ["TEST2_Slack_BotToken"] = "bot-token-goes-here",
+        ["TEST2_Slack_Channel"] = "announcements",
         ["TEST3_Mastodon_Server"] = "mastodon.social",
         ["TEST3_Mastodon_AccessToken"] = "access-token-goes-here",
         ["TEST4_DiscordWebhook_IncomingWebhookUrl"] = "https://discord.com/api/webhooks/123/token-goes-here"
@@ -37,6 +39,7 @@ public class FactoryTests
     [DataRow("TEST0", SocialNetwork.Console, typeof(ConsoleConnection))]
     [DataRow("TEST1", SocialNetwork.AT, typeof(ATConnection))]
     [DataRow("TEST2", SocialNetwork.SlackWebhook, typeof(SlackWebhookConnection))]
+    [DataRow("TEST2", SocialNetwork.Slack, typeof(SlackConnection))]
     [DataRow("TEST3", SocialNetwork.Mastodon, typeof(MastodonConnection))]
     [DataRow("TEST4", SocialNetwork.DiscordWebhook, typeof(DiscordWebhookConnection))]
     public void ConnectionFactory_CanCreate_Connection(string prefix, SocialNetwork network, Type expectedType)

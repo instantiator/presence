@@ -23,5 +23,11 @@ public enum NetworkCredentialType
     IncomingWebhookUrl,
 
     /// <summary>Lets an app act for the account. Keep it secret. For Mastodon.</summary>
-    AccessToken
+    AccessToken,
+
+    /// <summary>The token of a Slack app, which starts with <c>xoxb-</c>. Keep it secret.</summary>
+    BotToken,
+
+    /// <summary>The Slack channel to post in: its name, or its ID if it's private.</summary>
+    Channel
 }
