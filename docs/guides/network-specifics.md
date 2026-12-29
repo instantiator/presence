@@ -48,6 +48,7 @@ See:
 - [Set up a `Console` network](networks/setup-console.md)
 - [Set up an `AT` network](networks/setup-at.md)
 - [Set up a `Slack` network](networks/setup-slack.md)
+- [Set up a `Mastodon` network](networks/setup-mastodon.md)
 
 ## Configuration by variables
 

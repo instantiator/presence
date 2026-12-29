@@ -44,6 +44,7 @@ You can:
 | `Console`      | Used for testing         | ✅                 | ✅             | ✔️            |
 | `AT`           | AT networks, eg. BlueSky | ✅                 | ✅             | ✅            |
 | `SlackWebhook` | Simple Slack posting     | ✅                 | ⏳             | ⏳            |
+| `Mastodon`     | Any Mastodon server      | ✅                 | ✅             | ✅            |
 
 <details>
   <summary><b>⏳ Clarifications...</b></summary>
@@ -107,6 +108,7 @@ You can:
   - [Set up a `Console` network](guides/networks/setup-console.md)
   - [Set up an `AT` network](guides/networks/setup-at.md)
   - [Set up a `Slack` network](guides/networks/setup-slack.md)
+  - [Set up a `Mastodon` network](guides/networks/setup-mastodon.md)
 
 ### Developer notes
 

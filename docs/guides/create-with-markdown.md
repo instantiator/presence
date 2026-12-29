@@ -20,7 +20,7 @@ A word too long to fit a post by itself (including a long passage written withou
 
 ## Links
 
-You can post links in markdown format, and these will either be displayed as a hyperlink that shows your text, or as a url, depending on the requirements of the network you're posting to.
+You can post links in markdown format. Where a network can link text, your text becomes the link. Otherwise, eg. on Mastodon, the address follows your text: `Presence (https://instantiator.dev/presence)`.
 
 ```markdown
 [Presence](https://instantiator.dev/presence)
@@ -34,7 +34,7 @@ https://instantiator.dev/presence
 
 If a link's text is too long for a post, the text shown is shortened and ends with `…`. It still leads to the same address. The same happens to an address by itself.
 
-Some networks need the whole address to fit in the post: those that show it in place of the text, and those that count it towards the limit, [as Slack does](network-constraints.md#how-slack-counts-characters). If it doesn't fit, composing the thread fails.
+Some networks count the whole address towards a post's limit, [as Slack does](network-constraints.md#how-slack-counts-characters). If the address doesn't fit in a post by itself, composing the thread fails.
 
 Punctuation next to a link stays next to it, and isn't part of the link:
 

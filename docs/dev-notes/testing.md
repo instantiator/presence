@@ -75,15 +75,16 @@ Provide the path to a configuration file with the `-e` / `--env-file` parameter 
 ./scripts/run-integration-tests.sh -e .env.accounts.integration
 ```
 
-Configuration parameters are stored in GitHub Secrets and provided to the GitHub Actions integration tests as environment variables.
+GitHub Actions gets the same variables from [`on-push-integration-tests.yaml`](https://github.com/instantiator/presence/blob/main/.github/workflows/on-push-integration-tests.yaml). It lists the accounts in `PRESENCE_ACCOUNTS`, and takes their credentials from GitHub Secrets.
 
 ### Accounts
 
 A number of accounts exist for integration testing across social networks.
 
-| Social network | Account                                                                                 |
-| -------------- | --------------------------------------------------------------------------------------- |
-| BlueSky        | [presence-lib-test.bsky.social](https://bsky.app/profile/presence-lib-test.bsky.social) |
+| Social network | Account                                                                                            |
+| -------------- | -------------------------------------------------------------------------------------------------- |
+| BlueSky        | [presence-lib-test.bsky.social](https://bsky.app/profile/presence-lib-test.bsky.social)            |
+| Mastodon       | [@presence_integration_tests@mastodon.social](https://mastodon.social/@presence_integration_tests) |
 
 ## Continuous integration
 

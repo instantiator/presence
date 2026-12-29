@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Presence.Posting.Lib.Connections.AT;
+using Presence.Posting.Lib.Connections.Mastodon;
 using Presence.Posting.Lib.Connections.Slack;
 using Presence.Posting.Lib.Constants;
 using Presence.SocialFormat.Lib.Networks.AT;
@@ -39,6 +40,18 @@ public class RateLimitTests
         var time = new InstantTime();
         var account = new SlackWebhookAccount("TEST", new Dictionary<NetworkCredentialType, string?> { [NetworkCredentialType.IncomingWebhookUrl] = $"{server.Url}/webhook" });
         await using var connection = new SlackWebhookConnection(account) { Time = time };
+
+        await connection.ConnectAsync();
+        await connection.PostAsync([CreatePost(), CreatePost()]);
+
+        Assert.AreSequenceEqual([Second], time.Waits);
+    }
+
+    [TestMethod]
+    public async Task Mastodon_WaitsOnlyBetweenPosts()
+    {
+        var time = new InstantTime();
+        await using var connection = new MastodonConnection(MastodonConnectionTests.CreateFakeAccount(), MastodonConnectionTests.CreateFakeServer()) { Time = time };
 
         await connection.ConnectAsync();
         await connection.PostAsync([CreatePost(), CreatePost()]);

@@ -13,12 +13,15 @@ public enum NetworkCredentialType
     /// <summary>A password made for an app, not the one you sign in with. For AT networks.</summary>
     AppPassword,
 
-    /// <summary>The server that hosts the account, eg. <c>pds.example.com</c>. Optional, for AT networks. The default is <c>bsky.social</c>.</summary>
+    /// <summary>The server that hosts the account, eg. <c>mastodon.social</c>. Required for Mastodon, and optional for AT networks, where the default is <c>bsky.social</c>.</summary>
     Server,
 
     /// <summary>What to print before each post. For the console.</summary>
     PrintPrefix,
 
     /// <summary>The address to post to. Keep it secret, as anyone who has it can post. For Slack.</summary>
-    IncomingWebhookUrl
+    IncomingWebhookUrl,
+
+    /// <summary>Lets an app act for the account. Keep it secret. For Mastodon.</summary>
+    AccessToken
 }

@@ -2,6 +2,7 @@ using Presence.Posting.Lib.Config;
 using Presence.Posting.Lib.Connections;
 using Presence.Posting.Lib.Connections.AT;
 using Presence.Posting.Lib.Connections.Console;
+using Presence.Posting.Lib.Connections.Mastodon;
 using Presence.Posting.Lib.Connections.Slack;
 using Presence.Posting.Lib.Constants;
 using Presence.SocialFormat.Lib.Networks;
@@ -14,11 +15,13 @@ public class FactoryTests
 {
     private static readonly Dictionary<string, string> config = new()
     {
-        ["PRESENCE_ACCOUNTS"] = "TEST0,TEST1,TEST2",
+        ["PRESENCE_ACCOUNTS"] = "TEST0,TEST1,TEST2,TEST3",
         ["TEST0_Console_PrintPrefix"] = "Console>",
         ["TEST1_AT_AccountName"] = "presence-lib-test.bsky.social",
         ["TEST1_AT_AppPassword"] = "app-password-goes-here",
-        ["TEST2_SlackWebhook_IncomingWebhookUrl"] = "https://hooks.slack.com/services/XXXXXXXXX/XXXXXXXXX/XXXXXXXXXXXXXXXXXXXXXXXX"
+        ["TEST2_SlackWebhook_IncomingWebhookUrl"] = "https://hooks.slack.com/services/XXXXXXXXX/XXXXXXXXX/XXXXXXXXXXXXXXXXXXXXXXXX",
+        ["TEST3_Mastodon_Server"] = "mastodon.social",
+        ["TEST3_Mastodon_AccessToken"] = "access-token-goes-here"
     };
 
     [TestMethod]
@@ -32,6 +35,7 @@ public class FactoryTests
     [DataRow("TEST0", SocialNetwork.Console, typeof(ConsoleConnection))]
     [DataRow("TEST1", SocialNetwork.AT, typeof(ATConnection))]
     [DataRow("TEST2", SocialNetwork.SlackWebhook, typeof(SlackWebhookConnection))]
+    [DataRow("TEST3", SocialNetwork.Mastodon, typeof(MastodonConnection))]
     public void ConnectionFactory_CanCreate_Connection(string prefix, SocialNetwork network, Type expectedType)
     {
         var env = new EnvironmentConfigReader(config);
