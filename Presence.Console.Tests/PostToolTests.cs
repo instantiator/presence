@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Presence.SocialFormat.Lib.Tests;
 
 namespace Presence.Console.Tests;
 
@@ -49,6 +50,17 @@ public class PostToolTests
         Assert.IsTrue(Summary(result, "TEST1", "Console").GetProperty("Success").GetBoolean());
         Assert.Contains("zero> Disconnect", result.Errors);
         Assert.Contains("one> Disconnect", result.Errors);
+    }
+
+    [TestMethod]
+    public async Task PunctuationAfterALink_ReachesThePost()
+    {
+        using var server = new LocalServer();
+        var thread = await Tool.FormatAsync($"See ([docs]({server.Url}/page)).", "-i", "MD", "-n", "Console");
+
+        var result = await Tool.PostAsync(thread.Output, OneAccount);
+
+        Assert.Contains("See (docs).", result.Errors);
     }
 
     [TestMethod]

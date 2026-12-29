@@ -113,14 +113,13 @@ public class ATConnection : AbstractNetworkConnection
     private async Task<AtImage> UploadImage(Uri src, string alt)
     {
         var connected = RequireClient();
-        var metadata = src.GetMetadata();
+        var metadata = await src.GetMetadataAsync();
         if (!metadata.IsImage) { throw new ArgumentException($"Uri target is not an image: {src}", nameof(src)); }
         if (!metadata.IsFile && !metadata.IsHttp) { throw new ArgumentException($"Uri is neither file or link {src}", nameof(src)); }
         if (!metadata.Exists) { throw new ArgumentException($"Image not found: {src}", nameof(src)); }
         var mimeType = metadata.MimeType ?? throw new ArgumentException($"Could not determine the image type: {src}", nameof(src));
 
-        using var httpClient = new HttpClient();
-        using var stream = await src.GetStreamAsync(metadata, httpClient);
+        using var stream = await src.GetStreamAsync();
         using var data = new MemoryStream();
         await stream.CopyToAsync(data);
 

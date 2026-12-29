@@ -8,34 +8,17 @@ namespace Presence.SocialFormat.Lib.Tests;
 public class RegexTests
 {
     [TestMethod]
-    [DataRow("[instantiator.dev](https://instantiator.dev)", true, false, "instantiator.dev", "https://instantiator.dev")]
-    [DataRow("[This is a link](https://instantiator.dev)", true, false, "This is a link", "https://instantiator.dev")]
-    [DataRow("![instantiator.dev](https://instantiator.dev/lewis/profile.jpg)", false, true, "instantiator.dev", "https://instantiator.dev/lewis/profile.jpg")]
-    public void MD_REGEX_CanMatchUrls(string input, bool isLink, bool isImage, string expectedText, string expectedUri)
+    [DataRow("[text](https://example.com)", "text", "https://example.com")]
+    [DataRow("[This is a link](https://example.com/a_(b))", "This is a link", "https://example.com/a_(b)")]
+    [DataRow("[a](https://example.com/1),[b](https://example.com/2)", "a", "https://example.com/1")]
+    [DataRow("([text](https://example.com))", "text", "https://example.com")]
+    [DataRow("[1] see [text](https://example.com)", "text", "https://example.com")]
+    [DataRow("[a [b] c](https://example.com)", "a [b] c", "https://example.com")]
+    public void MdLinkRegex_FindsTheFirstLink(string input, string expectedText, string expectedUri)
     {
-        var LinkRegex = new Regex($"^{RegexConstants.MdLinkRegex}");
-        var linkMatch = LinkRegex.Match(input);
-        Assert.AreEqual(isLink, linkMatch.Success);
+        var match = Regex.Match(input, RegexConstants.MdLinkRegex);
 
-        var linkText = linkMatch.Groups["text"].Value;
-        Assert.AreNotEqual(isLink, string.IsNullOrWhiteSpace(linkText));
-        if (isLink) { Assert.AreEqual(expectedText, linkText); }
-
-        var linkUri = linkMatch.Groups["uri"].Value;
-        Assert.AreNotEqual(isLink, string.IsNullOrWhiteSpace(linkUri));
-        if (isLink) { Assert.AreEqual(expectedUri, linkUri); }
-
-        var ImageRegex = new Regex($"^{RegexConstants.MdImageRegex}");
-        var imageMatch = ImageRegex.Match(input);
-        Assert.AreEqual(isImage, imageMatch.Success);
-
-        var imageText = imageMatch.Groups["text"].Value;
-        Assert.AreNotEqual(isImage, string.IsNullOrWhiteSpace(imageText));
-        if (isImage) { Assert.AreEqual(expectedText, imageText); }
-
-        var imageUri = imageMatch.Groups["uri"].Value;
-        Assert.AreNotEqual(isImage, string.IsNullOrWhiteSpace(imageUri));
-        if (isImage) { Assert.AreEqual(expectedUri, imageUri); }
-
+        Assert.AreEqual(expectedText, match.Groups["text"].Value);
+        Assert.AreEqual(expectedUri, match.Groups["uri"].Value);
     }
 }

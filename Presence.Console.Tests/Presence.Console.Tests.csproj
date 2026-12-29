@@ -20,6 +20,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Presence.SocialFormat.Lib.Tests\LocalServer.cs" Link="LocalServer.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Presence.Posting.Console\Presence.Posting.Console.csproj" />
     <ProjectReference Include="..\Presence.SocialFormat.Console\Presence.SocialFormat.Console.csproj" />
   </ItemGroup>

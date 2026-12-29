@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Presence.SocialFormat.Lib.Tests;
 
 namespace Presence.Console.Tests;
 
@@ -40,6 +41,17 @@ public class FormatToolTests
         Assert.AreEqual(1, result.ExitCode);
         Assert.Contains("The thread for AT couldn't be composed: Insufficient space", result.Errors);
         Assert.IsFalse(JsonDocument.Parse(result.Output).RootElement.GetProperty("fullSuccess").GetBoolean());
+    }
+
+    [TestMethod]
+    public async Task MissingLink_IsReported()
+    {
+        using var server = new LocalServer();
+
+        var result = await Tool.FormatAsync($"[text]({server.Url}/missing)", "-i", "MD", "-n", "AT");
+
+        Assert.AreEqual(1, result.ExitCode);
+        Assert.Contains($"Link not found: {server.Url}/missing", result.Errors);
     }
 
     [TestMethod]

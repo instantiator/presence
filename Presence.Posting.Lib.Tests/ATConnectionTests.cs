@@ -4,9 +4,11 @@ using Presence.Posting.Lib.Config;
 using Presence.Posting.Lib.Connections;
 using Presence.Posting.Lib.Connections.AT;
 using Presence.Posting.Lib.Constants;
+using Presence.SocialFormat.Lib.IO.Text;
 using Presence.SocialFormat.Lib.Networks;
 using Presence.SocialFormat.Lib.Networks.AT;
 using Presence.SocialFormat.Lib.Post;
+using Presence.SocialFormat.Lib.Tests;
 
 namespace Presence.Posting.Lib.Tests;
 
@@ -226,6 +228,35 @@ public class ATConnectionTests
         Assert.IsNotNull(tagFacet.Features);
         Assert.AreEqual(1, tagFacet.Features.Count);
         Assert.AreEqual("app.bsky.richtext.facet#tag", tagFacet.Features[0].Type);
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void LinkFacet_LeavesOutThePunctuationAroundIt()
+    {
+        var post = new CommonPost(0, ATThreadComposer.AtPostRenderRules)
+        {
+            Message = new MarkdownFormatParser().ToRequest("😀 é ([docs](https://example.com)).").Message
+        };
+
+        var index = ATConnection.GetFacets(post).Single().Index;
+
+        Assert.AreEqual("😀 é (docs).", post.ComposeText());
+        Assert.AreEqual("docs", Encoding.UTF8.GetString(Encoding.UTF8.GetBytes(post.ComposeText())[index.ByteStart..index.ByteEnd]));
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public async Task UploadImage_FromAWebAddressWithoutAnExtension_UsesTheSitesType()
+    {
+        using var site = new LocalServer();
+        var server = CreateFakeATServer();
+        await using var connection = new ATConnection(CreateFakeATAccount(), server);
+        await connection.ConnectAsync();
+
+        await connection.UploadImage(new CommonPostImage { SourceUrl = $"{site.Url}/picture", AltText = "alt text" });
+
+        Assert.AreEqual("image/png", server.Requests.Last().ContentType);
     }
 
     [TestMethod]

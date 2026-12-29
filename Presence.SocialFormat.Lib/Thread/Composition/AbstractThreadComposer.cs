@@ -39,11 +39,13 @@ public abstract class AbstractThreadComposer : IThreadComposer
         {
             // read once, as every post measures its tags repeatedly
             var tags = request.Tags.ToList();
-            foreach (var snippet in request.Message)
+            var message = request.Message.ToList();
+            for (var index = 0; index < message.Count; index++)
             {
-                if (snippet.SnippetType != SnippetType.Break)
+                if (message[index].SnippetType != SnippetType.Break)
                 {
-                    AddSnippet(posts, snippet, tags);
+                    KeepTogether(posts, message, index);
+                    AddSnippet(posts, message[index], tags);
                 }
                 else if (posts.LastOrDefault() is { } finished)
                 {
@@ -76,6 +78,19 @@ public abstract class AbstractThreadComposer : IThreadComposer
             success = false;
         }
         return new ComposedThread(Identity, posts, success, exception);
+    }
+
+    /// <summary>
+    /// Finishes the last post if it has no room for both a snippet and those joined to it, eg. a link and its full stop.
+    /// </summary>
+    private static void KeepTogether(List<CommonPost> posts, List<SocialSnippet> message, int index)
+    {
+        if (message[index].NoSpaceBefore) { return; }
+        var joined = message.Skip(index + 1).TakeWhile(snippet => snippet.NoSpaceBefore).ToList();
+        if (joined.Count > 0 && posts.LastOrDefault() is { } current && !current.Fits([message[index], .. joined]))
+        {
+            current.MarkedComplete = true;
+        }
     }
 
     protected static void UpliftPostImages(IEnumerable<CommonPost> posts)

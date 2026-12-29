@@ -1,6 +1,4 @@
-﻿using Presence.SocialFormat.Lib.Helpers;
-
-namespace Presence.SocialFormat.Lib.Post;
+﻿namespace Presence.SocialFormat.Lib.Post;
 
 public class CommonPost
 {
@@ -27,8 +25,8 @@ public class CommonPost
             (Prefix.Any() && !Message.Any() ? Rules.PrefixToMainJoin.Length : 0) -
             (Suffix.Any() && !Message.Any() ? Rules.MainToSuffixJoin.Length : 0);
 
-    public bool Fits(SocialSnippet snippet) =>
-        !MarkedComplete && ComposeText(Rules, Prefix, Message.Append(snippet), Suffix).Length <= Rules.MaxLength;
+    public bool Fits(params IEnumerable<SocialSnippet> snippets) =>
+        !MarkedComplete && ComposeText(Rules, Prefix, Message.Concat(snippets), Suffix).Length <= Rules.MaxLength;
 
     public string ComposeText() => ComposeText(Rules, Prefix, Message, Suffix);
 
@@ -41,25 +39,24 @@ public class CommonPost
 
     public static IEnumerable<Tuple<SocialSnippet?, string>> Compose(PostRenderRules rules, IEnumerable<SocialSnippet> prefix, IEnumerable<SocialSnippet> message, IEnumerable<SocialSnippet> suffix)
     {
-        var prefixInterspersed = prefix
-            .Select(s => new Tuple<SocialSnippet?, string>(s, s.Compose(rules)))
-            .Intersperse(new Tuple<SocialSnippet?, string>(null, rules.WordSpace));
-
-        var messageInterspersed = message
-            .Select(s => new Tuple<SocialSnippet?, string>(s, s.Compose(rules)))
-            .Intersperse(new Tuple<SocialSnippet?, string>(null, rules.WordSpace));
-
-        var suffixInterspersed = suffix
-            .Select(s => new Tuple<SocialSnippet?, string>(s, s.Compose(rules)))
-            .Intersperse(new Tuple<SocialSnippet?, string>(null, rules.WordSpace));
-
-        var all = new List<Tuple<SocialSnippet?, string>>()
-            .Concat(prefixInterspersed)
+        return Join(rules, prefix)
             .Append(new Tuple<SocialSnippet?, string>(null, prefix.Any() && message.Any() ? rules.PrefixToMainJoin : string.Empty))
-            .Concat(messageInterspersed)
+            .Concat(Join(rules, message))
             .Append(new Tuple<SocialSnippet?, string>(null, message.Any() && suffix.Any() ? rules.MainToSuffixJoin : string.Empty))
-            .Concat(suffixInterspersed);
+            .Concat(Join(rules, suffix));
+    }
 
-        return all;
+    /// <summary>
+    /// Composes each snippet, with a space between them unless <see cref="SocialSnippet.NoSpaceBefore"/> says otherwise.
+    /// </summary>
+    private static IEnumerable<Tuple<SocialSnippet?, string>> Join(PostRenderRules rules, IEnumerable<SocialSnippet> snippets)
+    {
+        var first = true;
+        foreach (var snippet in snippets)
+        {
+            if (!first && !snippet.NoSpaceBefore) { yield return new Tuple<SocialSnippet?, string>(null, rules.WordSpace); }
+            yield return new Tuple<SocialSnippet?, string>(snippet, snippet.Compose(rules));
+            first = false;
+        }
     }
 }

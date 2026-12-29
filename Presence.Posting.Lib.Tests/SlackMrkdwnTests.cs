@@ -1,6 +1,7 @@
 using Presence.Posting.Lib.Connections.Slack;
 using Presence.SocialFormat.Lib.Networks.Slack;
 using Presence.SocialFormat.Lib.DTO;
+using Presence.SocialFormat.Lib.IO.Text;
 using Presence.SocialFormat.Lib.Post;
 
 namespace Presence.Posting.Lib.Tests;
@@ -20,6 +21,14 @@ public class SlackMrkdwnTests
         var post = CreatePost(new("Read"), Link("the guide", "https://example.com/guide"), new("today"));
 
         Assert.AreEqual("Read <https://example.com/guide|the guide> today", SlackMrkdwn.Compose(post));
+    }
+
+    [TestMethod]
+    public void Link_KeepsThePunctuationAroundIt()
+    {
+        var post = CreatePost(new MarkdownFormatParser().ToRequest("See ([a](https://example.com/1),[b](https://example.com/2)).").Message.ToArray());
+
+        Assert.AreEqual("See (<https://example.com/1|a>,<https://example.com/2|b>).", SlackMrkdwn.Compose(post));
     }
 
     [TestMethod]

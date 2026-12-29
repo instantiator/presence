@@ -181,6 +181,27 @@ public class LongSnippetTests
     }
 
     [TestMethod]
+    public void Compose_GivenALinkWithNoRoomForItsFullStop_MovesBothToTheNextPost()
+    {
+        var posts = Compose(
+            new SocialSnippet(new string('a', 91)),
+            new SocialSnippet("title", SnippetType.Link, Address),
+            new SocialSnippet(".") { NoSpaceBefore = true },
+            new SocialSnippet("Next"));
+
+        Assert.HasCount(2, posts);
+        Assert.StartsWith("title. Next", posts[1].ComposeText());
+    }
+
+    [TestMethod]
+    public void Truncate_KeepsTheSnippetJoinedToTheOneBefore()
+    {
+        var link = new SocialSnippet("a long title", SnippetType.Link, Address) { NoSpaceBefore = true };
+
+        Assert.IsTrue(link.Truncate(8, new SimpleThreadComposer().PostRules).NoSpaceBefore);
+    }
+
+    [TestMethod]
     public void Truncate_GivenAFirstWordThatIsTooLong_ShortensIt()
     {
         var snippet = new SocialSnippet(new string('a', 50) + " more");

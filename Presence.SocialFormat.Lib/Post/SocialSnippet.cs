@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
 
 namespace Presence.SocialFormat.Lib.Post;
 
@@ -30,6 +31,12 @@ public class SocialSnippet
     public SnippetType SnippetType { get; set; } = SnippetType.Text;
     public List<SocialSnippetImage> Images { get; set; } = new List<SocialSnippetImage>();
     public string? Reference { get; set; }
+
+    /// <summary>
+    /// Whether this directly follows the snippet before it, eg. the full stop after a link. The two are kept in the same post if possible.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool NoSpaceBefore { get; set; }
 
     public bool MayDivide => SnippetType == SnippetType.Text;
     public bool MayTruncate => SnippetType is SnippetType.Text or SnippetType.Link;
@@ -66,7 +73,8 @@ public class SocialSnippet
             SnippetType = SnippetType,
             Reference = Reference,
             Text = string.Join(rules.WordSpace, firstWords),
-            Images = Images
+            Images = Images,
+            NoSpaceBefore = NoSpaceBefore
         };
 
         return new Tuple<SocialSnippet?, SocialSnippet?>(first, Remainder(string.Join(rules.WordSpace, remainingWords)));
@@ -133,14 +141,15 @@ public class SocialSnippet
             SnippetType = SnippetType,
             Reference = Reference,
             Text = kept + rules.TruncationMark,
-            Images = Images
+            Images = Images,
+            NoSpaceBefore = NoSpaceBefore
         };
     }
 
     /// <summary>
     /// For a post, which holds images apart from its text, without changing the caller's snippet.
     /// </summary>
-    internal SocialSnippet WithoutImages() => new() { Text = Text, SnippetType = SnippetType, Reference = Reference };
+    internal SocialSnippet WithoutImages() => new() { Text = Text, SnippetType = SnippetType, Reference = Reference, NoSpaceBefore = NoSpaceBefore };
 
     /// <summary>
     /// Raised when no part of a snippet can go into even an empty post.

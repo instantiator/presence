@@ -24,7 +24,7 @@ internal sealed class Program
     }
 
     /// <returns>0 if a thread was composed for every network, or 1 if anything failed.</returns>
-    public static int Main(string[] args)
+    public static async Task<int> Main(string[] args)
     {
         var parser = new Parser((with) =>
         {
@@ -34,9 +34,9 @@ internal sealed class Program
             with.HelpWriter = System.Console.Error;
         });
 
-        return parser
+        return await parser
             .ParseArguments<Options>(args)
-            .MapResult(HandleOptions, HandleErrors);
+            .MapResult(HandleOptions, errors => Task.FromResult(HandleErrors(errors)));
     }
 
     private static int HandleErrors(IEnumerable<Error> errors)
@@ -48,13 +48,14 @@ internal sealed class Program
         return errors.IsHelp() || errors.IsVersion() ? 0 : 1;
     }
 
-    private static int HandleOptions(Options options)
+    private static async Task<int> HandleOptions(Options options)
     {
         try
         {
             var inputFormat = options.InputFormat ?? ThreadCompositionRequestInputReader.DetectFormat(options.InputPath);
             if (inputFormat == null) { throw new ArgumentException($"Please specify the input format with -i. Use one of: {Helpers.EnumAsCSV(typeof(ThreadCompositionRequestInputFormat))}"); }
             var request = ThreadCompositionRequestInputReader.Decode(inputFormat.Value, options.InputPath);
+            if (inputFormat == ThreadCompositionRequestInputFormat.MD) { await request.CheckLinksAsync(); }
             var composers = options.Network.Select(ComposerFactory.ForNetwork);
             var response = new ThreadBuilder(composers).WithRequest(request).Build();
             System.Console.WriteLine(ThreadCompositionResponseOutputWriter.Encode(options.OutputFormat, response));

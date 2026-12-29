@@ -6,168 +6,85 @@ using Presence.SocialFormat.Lib.Post;
 
 namespace Presence.SocialFormat.Lib.IO.Text;
 
+/// <summary>
+/// Reads threads written in simplified markdown.
+///
+/// NB. This never uses the network. To find broken links, call <see cref="ThreadCompositionRequest.CheckLinksAsync"/> on the result.
+/// </summary>
 public class MarkdownFormatParser : IFormatParser
 {
-    public MarkdownFormatParser(ThreadCompositionRequestParserRules? rules = null)
-    {
-        this.rules = rules ?? ThreadCompositionRequestParserRules.Default;
-    }
+    private static readonly Regex LinkOrImage = new($"(?<image>!)?{RegexConstants.MdLinkRegex}");
 
-    private ThreadCompositionRequestParserRules rules { get; }
+    /// <summary>A tag, a web address, an opening bracket or quote before a web address, or else anything up to the next space.</summary>
+    private static readonly Regex Word = new($@"{RegexConstants.TagRegex}|{RegexConstants.WebAddressRegex}|[(\[<'""‘“*]+(?=(?i:https?)://)|\S[^ ]*");
 
-    public static readonly Regex LinkRegex = new Regex($"^{RegexConstants.MdLinkRegex}");
-    public static readonly Regex ImageRegex = new Regex($"^{RegexConstants.MdImageRegex}");
-    public static readonly Regex TagRegex = new Regex($"^{RegexConstants.TagRegex}");
-
+    /// <summary>
+    /// Reads a thread's message and its tags. A blank line starts a new post.
+    /// </summary>
     public ThreadCompositionRequest ToRequest(string text)
     {
-        var snippets = text
-            .Split("\n")
-            .Select(b => b.Trim())
-            .SelectMany(b => ToSnippets(b));
-
-        var message = snippets.Where(s => s.SnippetType != SnippetType.Tag);
-        var tags = snippets.Where(s => s.SnippetType == SnippetType.Tag);
-
+        var snippets = text.Split('\n').SelectMany(ToSnippets).ToList();
         return new ThreadCompositionRequest
         {
-            Message = message,
-            Tags = tags
+            Message = snippets.Where(s => s.SnippetType != SnippetType.Tag).ToList(),
+            Tags = snippets.Where(s => s.SnippetType == SnippetType.Tag).ToList()
         };
     }
 
-    public IEnumerable<SocialSnippet> ToSnippets(string str)
+    /// <summary>
+    /// Reads one line, as a snippet for each word, tag, link and image.
+    /// </summary>
+    private static List<SocialSnippet> ToSnippets(string str)
     {
-        // blank
-        if (string.IsNullOrWhiteSpace(str))
-        {
-            return
-            [
-                new SocialSnippet
-                {
-                    SnippetType = SnippetType.Break
-                }
-            ];
-        }
+        if (string.IsNullOrWhiteSpace(str)) { return [new SocialSnippet { SnippetType = SnippetType.Break }]; }
 
+        var line = str.Trim();
         var snippets = new List<SocialSnippet>();
-        string? remainder = str;
-        SocialSnippet? snippet;
-        do
+        var position = 0;
+        foreach (var link in LinkOrImage.Matches(line).Where(match => match.Groups["uri"].Value.ToUri() != null))
         {
-            (snippet, remainder) = PullSnippet(remainder);
-            if (snippet != null) { snippets.Add(snippet); }
+            AddWords(snippets, line, position, link.Index);
+            Add(snippets, line, link.Index, ToLinkOrImage(link));
+            position = link.Index + link.Length;
         }
-        while (snippet != null && !string.IsNullOrWhiteSpace(remainder));
+        AddWords(snippets, line, position, line.Length);
         return snippets;
     }
 
-    private (SocialSnippet?, string?) PullSnippet(string str)
+    /// <summary>
+    /// Adds the words in part of a line that has no markdown links.
+    /// </summary>
+    private static void AddWords(List<SocialSnippet> snippets, string line, int start, int end)
     {
-        var str_trimmed = str.Trim();
-        if (string.IsNullOrWhiteSpace(str_trimmed)) { return (null, null); }
-        else if (ImageRegex.IsMatch(str_trimmed)) { return GenImageSnippet(str_trimmed); }
-        else if (LinkRegex.IsMatch(str_trimmed)) { return GenLinkSnippet(str_trimmed); }
-        else if (TagRegex.IsMatch(str_trimmed)) { return GenTagSnippet(str_trimmed); }
-        else { return GenTextOrLinkSnippet(str_trimmed); }
+        foreach (Match word in Word.Matches(line[start..end]))
+        {
+            Add(snippets, line, start + word.Index, ToWord(word));
+        }
     }
 
-    private (SocialSnippet?, string?) GenImageSnippet(string str)
+    /// <summary>
+    /// Adds the snippet found at an index in a line, noting if it touches the one before.
+    ///
+    /// NB. Tags and images are taken out of the text, so nothing is joined to them.
+    /// </summary>
+    private static void Add(List<SocialSnippet> snippets, string line, int index, SocialSnippet snippet)
     {
-        var match = ImageRegex.Match(str);
-        var text = match.Groups["text"].Value;
-        var uriStr = match.Groups["uri"].Value;
-        var uri = uriStr.ToUri();
-        if (uri != null)
-        {
-            var metadata = uri.GetMetadata();
-            if (rules.CheckLinks)
-            {
-                if (!metadata.Exists) { throw new InvalidDataException($"Link not found: {uri}"); }
-            }
-            return (new SocialSnippet
-            {
-                Text = text,
-                Reference = uriStr,
-                SnippetType = metadata.IsImage ? SnippetType.Image : SnippetType.Link,
-            },
-            str.Substring(match.Index + match.Length).Trim());
-        }
-        // if not a uri - treat as text
-        return (new SocialSnippet
-        {
-            Text = $"[{text}]({uriStr})",
-            Reference = uriStr,
-            SnippetType = SnippetType.Text,
-        },
-        str.Substring(match.Index + match.Length).Trim());
+        snippet.NoSpaceBefore = snippets.LastOrDefault()?.SnippetType is SnippetType.Text or SnippetType.Link
+            && !char.IsWhiteSpace(line[index - 1]);
+        snippets.Add(snippet);
     }
 
-    private (SocialSnippet?, string?) GenLinkSnippet(string str)
-    {
-        var match = LinkRegex.Match(str);
-        var text = match.Groups["text"].Value;
-        var uriStr = match.Groups["uri"].Value;
-        var uri = uriStr.ToUri();
-        if (uri != null)
-        {
-            if (rules.CheckLinks)
-            {
-                var metadata = uri.GetMetadata();
-                if (!metadata.Exists) { throw new InvalidDataException($"Link not found: {uri}"); }
-            }
-            return (new SocialSnippet
-            {
-                Text = text,
-                Reference = uriStr,
-                SnippetType = SnippetType.Link,
-            },
-            str.Substring(match.Index + match.Length).Trim());
-        }
-        // if not a uri - treat as text
-        return (new SocialSnippet
-        {
-            Text = $"[{text}]({uriStr})",
-            Reference = uriStr,
-            SnippetType = SnippetType.Text,
-        },
-        str.Substring(match.Index + match.Length).Trim());
-    }
+    private static SocialSnippet ToLinkOrImage(Match match) => new(
+        match.Groups["text"].Value,
+        match.Groups["image"].Success ? SnippetType.Image : SnippetType.Link,
+        match.Groups["uri"].Value);
 
-    private static (SocialSnippet?, string?) GenTagSnippet(string str)
+    private static SocialSnippet ToWord(Match match)
     {
-        var match = TagRegex.Match(str);
-        var tag = match.Groups["tag"].Value;
-        return (new SocialSnippet
-        {
-            Text = tag,
-            SnippetType = SnippetType.Tag,
-        },
-        str.Substring(match.Index + match.Length).Trim());
-    }
+        if (match.Groups["tag"].Success) { return new SocialSnippet(match.Groups["tag"].Value, SnippetType.Tag); }
 
-    private static (SocialSnippet?, string?) GenTextOrLinkSnippet(string str)
-    {
-        var word = str.Split(" ").First();
-        var wordAsUri = word.ToUri();
-        if (wordAsUri != null && wordAsUri.GetMetadata().Exists)
-        {
-            return (new SocialSnippet
-            {
-                Text = word,
-                Reference = word,
-                SnippetType = SnippetType.Link,
-            },
-            str.Substring(word.Length).Trim());
-        }
-        else
-        {
-            return (new SocialSnippet
-            {
-                Text = word,
-                SnippetType = SnippetType.Text,
-            },
-            str.Substring(word.Length).Trim());
-        }
+        return match.Groups["address"].Success && match.Value.ToUri() != null
+            ? new SocialSnippet(match.Value, SnippetType.Link, match.Value)
+            : new SocialSnippet(match.Value);
     }
 }
