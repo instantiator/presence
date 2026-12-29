@@ -46,3 +46,10 @@ TEST2_SlackWebhook_IncomingWebhookUrl="https://hooks.slack.com/services/XXXXXXXX
 ```
 
 For examples, see: [Network specific configuration](../network-specifics.md)
+
+## Images
+
+Slack shows images below the text of a post. Each must be a PNG, JPEG or GIF that anyone can reach on the web.
+
+- A local image, eg. `file:logo.png`, is left out with a warning, as a webhook can't upload files. The rest of the post is still sent.
+- If Slack can't show an image, eg. because its address is wrong, it refuses the whole post. That's an error, and the thread stops there.

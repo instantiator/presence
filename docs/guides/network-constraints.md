@@ -14,7 +14,7 @@ For more information on each network's default configuration, see each `IThreadC
 | --------------- | ----------------------- | --------------- | ----------------- | --------------------- | ----------- |
 | `Console`       | `ConsoleThreadComposer` | `100`           | 4                 | 4                     | For testing |
 | `AT`            | `ATThreadComposer`      | `300`           | 4                 | 4                     | eg. BlueSky |
-| `SlackWebhook`  | `SlackThreadComposer`   | `40000`         | 4                 | 4                     | [Images aren't posted yet](https://github.com/instantiator/presence/issues/62) |
+| `SlackWebhook`  | `SlackThreadComposer`   | `40000`         | 4                 | 4                     | [Local images aren't posted yet](https://github.com/instantiator/presence/issues/35) |
 
 ## Thread posting
 
