@@ -1,0 +1,154 @@
+using System.Text.Json;
+
+namespace Presence.Console.Tests;
+
+[TestClass]
+[TestCategory("Unit")]
+public class PostToolTests
+{
+    /// <summary>Stands for a credential, which must never be printed.</summary>
+    private const string Secret = "tOpSecret";
+
+    /// <summary>Appears once in the errors for each post made to the Console network.</summary>
+    private const string Posted = "Hello world";
+
+    private static readonly Dictionary<string, string> OneAccount = new()
+    {
+        ["PRESENCE_ACCOUNTS"] = "TEST0",
+        ["TEST0_Console_PrintPrefix"] = "zero>"
+    };
+
+    private static async Task<string> Format(string networks)
+        => (await Tool.FormatAsync(Posted, "-i", "MD", "-n", networks)).Output;
+
+    private static JsonElement Summary(ToolResult result, string account, string network)
+        => JsonDocument.Parse(result.Output).RootElement.GetProperty("Summaries").GetProperty(account).GetProperty(network);
+
+    private static void AssertNothingPosted(ToolResult result, string expectedError)
+    {
+        Assert.AreEqual(1, result.ExitCode);
+        Assert.Contains(expectedError, result.Errors);
+        Assert.DoesNotContain(Posted, result.Errors);
+        Assert.DoesNotContain(Secret, result.Errors + result.Output);
+        Assert.DoesNotContain("   at ", result.Errors);
+    }
+
+    [TestMethod]
+    public async Task EveryAccount_IsPostedTo_ThenDisconnected()
+    {
+        var settings = new Dictionary<string, string>(OneAccount)
+        {
+            ["PRESENCE_ACCOUNTS"] = "TEST0, TEST1",
+            ["TEST1_CONSOLE_PRINTPREFIX"] = "one>"
+        };
+
+        var result = await Tool.PostAsync(await Format("Console"), settings);
+
+        Assert.AreEqual(0, result.ExitCode, result.Errors);
+        Assert.IsTrue(Summary(result, "TEST0", "Console").GetProperty("Success").GetBoolean());
+        Assert.IsTrue(Summary(result, "TEST1", "Console").GetProperty("Success").GetBoolean());
+        Assert.Contains("zero> Disconnect", result.Errors);
+        Assert.Contains("one> Disconnect", result.Errors);
+    }
+
+    [TestMethod]
+    public async Task JsonConfig_IsUsed()
+    {
+        var result = await Tool.PostAsync(await Format("Console"), [], "-j", JsonSerializer.Serialize(OneAccount));
+
+        Assert.AreEqual(0, result.ExitCode, result.Errors);
+        Assert.IsTrue(Summary(result, "TEST0", "Console").GetProperty("Success").GetBoolean());
+    }
+
+    [TestMethod]
+    public async Task ThreadThatDidNotCompose_IsNotPosted()
+    {
+        var thread = await Tool.FormatAsync(Samples.TooManyTags, "-i", "MD", "-n", "Console,AT");
+
+        AssertNothingPosted(await Tool.PostAsync(thread.Output, OneAccount), "AT: Insufficient space");
+    }
+
+    [TestMethod]
+    [DataRow("", "Standard input contains no data")]
+    [DataRow("# Markdown", "Standard input isn't the JSON expected")]
+    public async Task InputThatIsNotAThread_IsExplained(string input, string expected)
+        => AssertNothingPosted(await Tool.PostAsync(input, OneAccount), expected);
+
+    [TestMethod]
+    [DataRow("TEST1_AT_AccountName", "someone", "Missing credential: TEST1_AT_AppPassword")]
+    [DataRow("TEST1_AT_Password", Secret, "Credential not recognised: TEST1_AT_Password")]
+    [DataRow("TEST1_SlackWebhook_AppPassword", Secret, "Unexpected credential: TEST1_SlackWebhook_AppPassword")]
+    [DataRow("TEST1_SlackWebhook_IncomingWebhookUrl", "", "Missing credential: TEST1_SlackWebhook_IncomingWebhookUrl")]
+    [DataRow("TEST_AT_AccountName", "someone", "No credentials found for account: TEST1")]
+    public async Task AccountSetUpWrongly_StopsEveryPost(string name, string value, string expected)
+    {
+        var settings = new Dictionary<string, string>(OneAccount) { ["PRESENCE_ACCOUNTS"] = "TEST0,TEST1", [name] = value };
+
+        AssertNothingPosted(await Tool.PostAsync(await Format("Console"), settings), expected);
+    }
+
+    [TestMethod]
+    [DataRow(Secret)]
+    [DataRow("ftp://example.com/" + Secret)]
+    public async Task AccountThatCannotConnect_StopsEveryPost_AndIsInTheSummary(string webhook)
+    {
+        var settings = new Dictionary<string, string>(OneAccount)
+        {
+            ["PRESENCE_ACCOUNTS"] = "TEST0,TEST1",
+            ["TEST1_SlackWebhook_IncomingWebhookUrl"] = webhook
+        };
+
+        var result = await Tool.PostAsync(await Format("Console,SlackWebhook"), settings);
+
+        AssertNothingPosted(result, "Nothing was posted, because not every account could connect");
+        Assert.Contains("invalid credential: IncomingWebhookUrl", Summary(result, "TEST1", "SlackWebhook").GetProperty("ExceptionMessage").GetString()!);
+    }
+
+    [TestMethod]
+    public async Task AccountWithTwoNetworks_HasASummaryForEach_AndFailsIfEitherFails()
+    {
+        // The thread is only formatted for one of the account's networks
+        var settings = new Dictionary<string, string>(OneAccount)
+        {
+            ["TEST0_SlackWebhook_IncomingWebhookUrl"] = "https://example.com/" + Secret
+        };
+
+        var result = await Tool.PostAsync(await Format("Console"), settings);
+
+        Assert.AreEqual(1, result.ExitCode);
+        Assert.IsTrue(Summary(result, "TEST0", "Console").GetProperty("Success").GetBoolean());
+        var slack = Summary(result, "TEST0", "SlackWebhook");
+        Assert.IsFalse(slack.GetProperty("Success").GetBoolean());
+        Assert.Contains("No thread was formatted for SlackWebhook", slack.GetProperty("ExceptionMessage").GetString()!);
+    }
+
+    [TestMethod]
+    public async Task MissingEnvFile_StopsEveryPost()
+        => AssertNothingPosted(await Tool.PostAsync(await Format("Console"), OneAccount, "-e", "missing.conf"), "Environment file not found: missing.conf");
+
+    [TestMethod]
+    public async Task InvalidEnvFile_GivesTheLine_ButNotItsContent()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            await File.WriteAllTextAsync(path, $"TEST9_Console_PrintPrefix=nine>\n{Secret}\n");
+
+            var result = await Tool.PostAsync(await Format("Console"), OneAccount, "-e", path);
+
+            AssertNothingPosted(result, "Check: line 2, col 1");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [TestMethod]
+    public async Task InvalidJsonConfig_GivesTheLine_ButNotItsContent()
+    {
+        var result = await Tool.PostAsync(await Format("Console"), [], "-j", $"{{ \"TEST1_AT_AppPassword\": {Secret} }}");
+
+        AssertNothingPosted(result, "Check line 1");
+    }
+}

@@ -1,10 +1,13 @@
 ﻿using System.Text.Json;
+using System.Text.RegularExpressions;
 using CommandLine;
 using DotEnv.Core;
 using Presence.Posting.Lib.Connections;
 using Presence.Posting.Lib.Constants;
 using Presence.Posting.Lib.DTO;
+using Presence.SocialFormat.Lib.DTO;
 using Presence.SocialFormat.Lib.IO;
+using Presence.SocialFormat.Lib.Networks;
 
 namespace Presence.Posting.Console;
 
@@ -24,7 +27,8 @@ internal sealed class Program
         public string? JsonConfig { get; set; }
     }
 
-    public static async Task Main(string[] args)
+    /// <returns>0 if every account was posted to, or 1 if anything failed.</returns>
+    public static async Task<int> Main(string[] args)
     {
         var parser = new Parser((with) =>
         {
@@ -34,70 +38,104 @@ internal sealed class Program
             with.HelpWriter = System.Console.Error;
         });
 
-        var outcome = await parser
+        return await parser
             .ParseArguments<Options>(args)
-            .WithParsedAsync(HandleOptions);
+            .MapResult(HandleOptions, errors => Task.FromResult(errors.IsHelp() || errors.IsVersion() ? 0 : 1));
     }
 
-    private static async Task<ThreadPostingResponse> HandleOptions(Options options)
+    private static async Task<int> HandleOptions(Options options)
+    {
+        try
+        {
+            LoadConfig(options);
+            var threads = ReadThreads(options.InputPath);
+            var response = await PostThreads(threads);
+            return response.FullSuccess ? 0 : 1;
+        }
+        catch (Exception e)
+        {
+            System.Console.Error.WriteLine($"Error: {e.Message}");
+            return 1;
+        }
+    }
+
+    /// <summary>
+    /// Adds any configuration given in the options to the environment.
+    /// </summary>
+    private static void LoadConfig(Options options)
     {
         if (options.EnvPath != null)
         {
-            new EnvLoader().AddEnvFile(options.EnvPath).Load();
+            LoadEnvFile(options.EnvPath);
         }
         if (options.JsonConfig != null)
         {
             Environment.SetEnvironmentVariable(ConfigKeys.JsonDataEnvKey, options.JsonConfig);
         }
-        var env = Environment.GetEnvironmentVariables();
-        var connections = ConnectionFactory.CreateConnections(env);
-        var summaries = new List<ThreadPostSummary>();
-        var threadCompositionResponse = ThreadCompositionResponseInputReader.Decode(options.InputPath);
-
-        foreach (var connection in connections)
-        {
-            try
-            {
-                if (!threadCompositionResponse.Threads.TryGetValue(connection.Network, out var thread))
-                {
-                    throw new KeyNotFoundException($"No thread found for network {connection.Network}");
-                }
-                await connection.ConnectAsync();
-                var references = await connection.PostAsync(thread.Posts);
-                var result = new ThreadPostSummary
-                {
-                    AccountPrefix = connection.Prefix,
-                    Network = connection.Network,
-                    PostReferences = references.Select(r => r.NetworkReferences),
-                    Posts = references?.Count(),
-                    Success = true
-                };
-                summaries.Add(result);
-            }
-            catch (Exception e)
-            {
-                summaries.Add(new ThreadPostSummary
-                {
-                    AccountPrefix = connection.Prefix,
-                    Network = connection.Network,
-                    Success = false,
-                    Exception = e
-                });
-            }
-        } // each thread to post
-
-        // summarise activity
-        var response = new ThreadPostingResponse
-        {
-            Summaries = summaries
-                .Select(s => s.AccountPrefix)
-                .ToDictionary(
-                    p => p,
-                    p => summaries.Where(s => s.AccountPrefix == p).ToDictionary(s => s.Network, s => s))
-        };
-
-        System.Console.WriteLine(JsonSerializer.Serialize(response, Indented));
-        return response;
     }
 
+    private static void LoadEnvFile(string path)
+    {
+        try
+        {
+            new EnvLoader().AddEnvFile(path).EnableFileNotFoundException().Load();
+        }
+        catch (FileNotFoundException e)
+        {
+            throw new FileNotFoundException($"Environment file not found: {path}", path, e);
+        }
+        catch (ParserException e)
+        {
+            // The original error quotes the file, which holds credentials, so only the positions are kept
+            var positions = Regex.Matches(e.Message, @"line \d+, col \d+").Select(match => match.Value);
+            throw new InvalidDataException($"Environment file isn't valid: {path}. Each line should be: NAME=\"value\". Check: {string.Join("; ", positions)}");
+        }
+    }
+
+    /// <summary>
+    /// Reads the thread for each network, all of which must have been composed successfully.
+    /// </summary>
+    private static Dictionary<SocialNetwork, ComposedThread> ReadThreads(string? inputPath)
+    {
+        var threads = ThreadCompositionResponseInputReader.Decode(inputPath).Threads;
+        var problems = threads
+            .Where(thread => !thread.Value.Success)
+            .Select(thread => $"{thread.Key}: {thread.Value.ExceptionMessage}")
+            .ToList();
+
+        return problems.Count == 0
+            ? threads
+            : throw new InvalidDataException($"Nothing was posted, because the thread couldn't be composed for {string.Join("; ", problems)}");
+    }
+
+    /// <summary>
+    /// Posts to every account, and prints a summary.
+    /// </summary>
+    private static async Task<ThreadPostingResponse> PostThreads(Dictionary<SocialNetwork, ComposedThread> threads)
+    {
+        var connections = ConnectionFactory.CreateConnections(Environment.GetEnvironmentVariables());
+        try
+        {
+            var response = Summarise(await ThreadPoster.PostToAllAsync(connections, threads));
+            System.Console.WriteLine(JsonSerializer.Serialize(response, Indented));
+            return response;
+        }
+        finally
+        {
+            foreach (var connection in connections)
+            {
+                await connection.DisposeAsync();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Groups the results by account, and then by network.
+    /// </summary>
+    private static ThreadPostingResponse Summarise(IEnumerable<ThreadPostSummary> summaries) => new()
+    {
+        Summaries = summaries
+            .GroupBy(summary => summary.AccountPrefix)
+            .ToDictionary(account => account.Key, account => account.ToDictionary(summary => summary.Network))
+    };
 }

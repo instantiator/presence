@@ -14,7 +14,7 @@ public class ThreadCompositionRequestInputReader
             null => null,
             "json" => ThreadCompositionRequestInputFormat.JSON,
             "md" => ThreadCompositionRequestInputFormat.MD,
-            _ => throw new NotSupportedException($"Input format not recognised: {ext}")
+            _ => throw new NotSupportedException($"Input format not recognised: {ext}. Use a .md or .json file, or specify the format.")
         };
     }
 

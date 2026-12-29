@@ -16,13 +16,13 @@ public class ComposedThread
         Identity = identity;
         Posts = posts;
         Success = success;
-        exception = e;
+        ExceptionType = e?.GetType().Name;
+        ExceptionMessage = e?.Message;
     }
 
     public required ThreadComposerIdentity Identity { get; init; }
     public required IEnumerable<CommonPost> Posts { get; init; }
     public required bool Success { get; init; }
-    private Exception? exception;
-    public string? ExceptionType => exception?.GetType().Name;
-    public string? ExceptionMessage => exception?.Message;
+    public string? ExceptionType { get; init; }
+    public string? ExceptionMessage { get; init; }
 }
