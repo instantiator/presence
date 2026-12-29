@@ -3,23 +3,36 @@ using Presence.SocialFormat.Lib.Networks;
 
 namespace Presence.Posting.Lib.Connections;
 
+/// <summary>
+/// The base for an account on a social network.
+///
+/// To support a network, extend this to say which credentials it needs. If the network needs a new kind, add it to <see cref="NetworkCredentialType"/>.
+/// </summary>
 public abstract class AbstractNetworkAccount : Dictionary<NetworkCredentialType, string?>, INetworkAccount
 {
+    /// <summary>Creates an account.</summary>
+    /// <param name="accountPrefix">Your own name for the account, eg. <c>TEST1</c>.</param>
+    /// <param name="credentials">The credentials. Any that are missing can be added before you connect.</param>
+    /// <exception cref="ArgumentException">There is a credential that the network doesn't use.</exception>
     protected AbstractNetworkAccount(string accountPrefix, IDictionary<NetworkCredentialType, string?>? credentials = null)
     {
         AccountPrefix = accountPrefix;
         SetCredentials(credentials ?? new Dictionary<NetworkCredentialType, string?>());
     }
 
+    /// <inheritdoc/>
     public string AccountPrefix { get; init; }
+
+    /// <inheritdoc/>
     public abstract SocialNetwork SocialNetwork { get; }
+
+    /// <summary>Every credential that the network can use, including those it requires.</summary>
     public abstract IEnumerable<NetworkCredentialType> AcceptedCredentials { get; }
+
+    /// <summary>The credentials that the network can't do without.</summary>
     public abstract IEnumerable<NetworkCredentialType> RequiredCredentials { get; }
 
-    /// <summary>
-    /// Checks that the account has every credential it needs, and no others.
-    /// </summary>
-    /// <returns>Whether the account is valid, and a message about each problem.</returns>
+    /// <inheritdoc/>
     public (bool Valid, IEnumerable<string> Errors) Validate()
     {
         var unexpected = Keys.Except(AcceptedCredentials);

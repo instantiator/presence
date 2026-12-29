@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Presence.Posting.Lib.Config;
 
-public class JsonConfigReader
+internal static class JsonConfigReader
 {
     /// <summary>
     /// Reads settings from a JSON object that has a text value for each key.

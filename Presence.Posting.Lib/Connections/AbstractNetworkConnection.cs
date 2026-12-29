@@ -5,27 +5,37 @@ using Presence.SocialFormat.Lib.Post;
 namespace Presence.Posting.Lib.Connections;
 
 /// <summary>
-/// A connection to an account on a social network.
+/// The base for a connection to an account on a social network.
 ///
-/// To support a network, implement the abstract members. If it limits how often you can post, also set
-/// <see cref="MinInterval"/>, and call <see cref="RateLimitAsync"/> before each request that it limits.
+/// To support a network, extend this with one public constructor, which accepts your type of account.
+/// <see cref="ConnectionFactory"/> finds every connection in this library by itself.
+///
+/// If the network limits how often you can post, also set <see cref="MinInterval"/>, and call <see cref="RateLimitAsync"/> before each request that it limits.
 /// </summary>
 public abstract class AbstractNetworkConnection : INetworkConnection
 {
     private long? lastRequest;
 
+    /// <summary>Creates a connection. It doesn't connect until you ask it to.</summary>
     protected AbstractNetworkConnection(INetworkAccount account)
     {
         Account = account;
     }
 
+    /// <summary>The account that this connects to, including its credentials.</summary>
     public INetworkAccount Account { get; }
+
+    /// <inheritdoc/>
     public SocialNetwork Network => Account.SocialNetwork;
+
+    /// <inheritdoc/>
     public string Prefix => Account.AccountPrefix;
+
+    /// <inheritdoc/>
     public abstract bool Connected { get; }
 
     /// <summary>
-    /// The shortest time to leave between requests.
+    /// The shortest time to leave between requests. By default, there's no limit.
     /// </summary>
     protected virtual TimeSpan MinInterval => TimeSpan.Zero;
 
@@ -34,6 +44,7 @@ public abstract class AbstractNetworkConnection : INetworkConnection
     /// </summary>
     internal TimeProvider Time { get; init; } = TimeProvider.System;
 
+    /// <inheritdoc/>
     public async Task<bool> ConnectAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -59,27 +70,42 @@ public abstract class AbstractNetworkConnection : INetworkConnection
     /// <summary>
     /// The value of a credential that the connection can't do without.
     /// </summary>
+    /// <exception cref="ArgumentException">The credential is missing or blank.</exception>
     protected string RequireCredential(NetworkCredentialType type)
         => Account.TryGetValue(type, out var value) && !string.IsNullOrWhiteSpace(value)
             ? value
             : throw new ArgumentException($"Missing credential: {type}");
 
+    /// <summary>The error to raise if you're asked to do something before connecting.</summary>
     protected static InvalidOperationException NotConnected() => new("Not connected: call ConnectAsync first");
 
+    /// <summary>Connects to the network, once the account is known to have the credentials it needs.</summary>
+    /// <param name="account">The same as <see cref="Account"/>.</param>
+    /// <param name="cancellationToken">Stops waiting for the network.</param>
+    /// <returns>Whether it connected.</returns>
     protected abstract Task<bool> ConnectImplementationAsync(INetworkAccount account, CancellationToken cancellationToken);
 
+    /// <inheritdoc/>
     public Task DisconnectAsync() => DisconnectImplementationAsync();
 
+    /// <summary>
+    /// Ends the connection, and releases what it used.
+    ///
+    /// NB. This is also called when the connection is disposed, even if it never connected.
+    /// </summary>
     protected abstract Task DisconnectImplementationAsync();
 
+    /// <summary>Disconnects.</summary>
     public async ValueTask DisposeAsync()
     {
         await DisconnectAsync();
         GC.SuppressFinalize(this);
     }
 
+    /// <inheritdoc/>
     public abstract Task<INetworkPostReference> PostAsync(CommonPost post, INetworkPostReference? replyTo = default, CancellationToken cancellationToken = default);
 
+    /// <inheritdoc/>
     public async Task<IEnumerable<INetworkPostReference>> PostAsync(IEnumerable<CommonPost> thread, CancellationToken cancellationToken = default)
     {
         var posts = thread.ToList();
@@ -99,5 +125,6 @@ public abstract class AbstractNetworkConnection : INetworkConnection
         }
     }
 
+    /// <inheritdoc/>
     public abstract Task<bool> DeletePostAsync(INetworkPostReference reference, CancellationToken cancellationToken = default);
 }

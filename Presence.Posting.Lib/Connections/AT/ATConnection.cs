@@ -5,6 +5,7 @@ using Presence.SocialFormat.Lib.Post;
 
 namespace Presence.Posting.Lib.Connections.AT;
 
+/// <summary>Posts to an account on an AT Protocol network, such as Bluesky.</summary>
 public class ATConnection : AbstractNetworkConnection
 {
     private const string DefaultServer = "bsky.social";
@@ -13,7 +14,7 @@ public class ATConnection : AbstractNetworkConnection
     /// The address of an account's server, which can be given with or without <c>https://</c>.
     /// </summary>
     /// <exception cref="ArgumentException">The server given isn't an https address.</exception>
-    public static Uri Server(INetworkAccount? account)
+    internal static Uri Server(INetworkAccount? account)
     {
         string? server = null;
         account?.TryGetValue(NetworkCredentialType.Server, out server);
@@ -27,6 +28,7 @@ public class ATConnection : AbstractNetworkConnection
     private readonly HttpMessageHandler? handler;
     private AtProtoClient? client;
 
+    /// <summary>Creates a connection. It doesn't connect until you ask it to.</summary>
     public ATConnection(ATAccount account) : this(account, null)
     {
     }
@@ -39,12 +41,15 @@ public class ATConnection : AbstractNetworkConnection
     }
 
     /// <summary>The handle of the signed-in account.</summary>
-    public string? Author => client?.Session?.Handle;
+    internal string? Author => client?.Session?.Handle;
 
+    /// <inheritdoc/>
     public override bool Connected => client?.Session != null;
 
+    /// <inheritdoc/>
     protected override TimeSpan MinInterval => TimeSpan.FromSeconds(1);
 
+    /// <inheritdoc/>
     protected override async Task<bool> ConnectImplementationAsync(INetworkAccount account, CancellationToken cancellationToken)
     {
         client?.Dispose();
@@ -58,6 +63,7 @@ public class ATConnection : AbstractNetworkConnection
         return Connected;
     }
 
+    /// <inheritdoc/>
     protected override async Task DisconnectImplementationAsync()
     {
         client?.Dispose();
@@ -67,6 +73,7 @@ public class ATConnection : AbstractNetworkConnection
     private AtProtoClient RequireClient()
         => Connected && client != null ? client : throw NotConnected();
 
+    /// <inheritdoc/>
     public override async Task<INetworkPostReference> PostAsync(CommonPost post, INetworkPostReference? replyTo = default, CancellationToken cancellationToken = default)
     {
         var author = Author ?? throw NotConnected();
@@ -157,6 +164,7 @@ public class ATConnection : AbstractNetworkConnection
         return await connected.CreatePostAsync(post);
     }
 
+    /// <inheritdoc/>
     public override async Task<bool> DeletePostAsync(INetworkPostReference reference, CancellationToken cancellationToken = default)
     {
         var connected = RequireClient();

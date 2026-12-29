@@ -17,14 +17,18 @@ public class SlackWebhookConnection : AbstractNetworkConnection
     private Uri? webhook;
     private HttpClient? client;
 
+    /// <summary>Creates a connection. It doesn't connect until you ask it to.</summary>
     public SlackWebhookConnection(SlackWebhookAccount account) : base(account)
     {
     }
 
+    /// <inheritdoc/>
     public override bool Connected => client != null;
 
+    /// <inheritdoc/>
     protected override TimeSpan MinInterval => TimeSpan.FromSeconds(1);
 
+    /// <inheritdoc/>
     protected override async Task<bool> ConnectImplementationAsync(INetworkAccount account, CancellationToken cancellationToken)
     {
         webhook = RequireCredential(NetworkCredentialType.IncomingWebhookUrl).ToUri();
@@ -35,12 +39,14 @@ public class SlackWebhookConnection : AbstractNetworkConnection
         return Connected;
     }
 
+    /// <inheritdoc/>
     protected override async Task DisconnectImplementationAsync()
     {
         client?.Dispose();
         client = null;
     }
 
+    /// <inheritdoc/>
     public override async Task<INetworkPostReference> PostAsync(CommonPost post, INetworkPostReference? replyTo = null, CancellationToken cancellationToken = default)
     {
         if (client == null || webhook == null) { throw NotConnected(); }
@@ -62,6 +68,8 @@ public class SlackWebhookConnection : AbstractNetworkConnection
         return new SlackWebhookPostReference(null, post);
     }
 
+    /// <summary>Not possible, as Slack doesn't let a webhook delete posts.</summary>
+    /// <exception cref="NotSupportedException">Always.</exception>
     public override Task<bool> DeletePostAsync(INetworkPostReference reference, CancellationToken cancellationToken = default)
         => throw new NotSupportedException("Incoming webhooks do not support post deletion");
 }

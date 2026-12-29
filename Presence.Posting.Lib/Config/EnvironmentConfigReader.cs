@@ -10,7 +10,7 @@ namespace Presence.Posting.Lib.Config;
 ///
 /// They are read from settings named <c>prefix_network_credential</c>, ignoring case, eg. <c>TEST1_AT_AccountName</c>.
 /// </summary>
-public class EnvironmentConfigReader : Dictionary<string, Dictionary<SocialNetwork, Dictionary<NetworkCredentialType, string?>>>
+internal sealed class EnvironmentConfigReader : Dictionary<string, Dictionary<SocialNetwork, Dictionary<NetworkCredentialType, string?>>>
 {
     /// <param name="env">
     /// The settings. If they include <see cref="ConfigKeys.JsonDataEnvKey"/>, its JSON is used in place of all the others.
