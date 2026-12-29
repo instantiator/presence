@@ -236,6 +236,21 @@ public class DiscordWebhookConnectionTests
         Assert.IsTrue(images.All(image => image.Uploaded));
     }
 
+    /// <summary>Discord goes by the name's extension, so it has to be right even if the image's site doesn't say what type it is.</summary>
+    [TestMethod]
+    [DataRow("/picture", "image0.png")]
+    [DataRow("/photo.PNG", "image0.png")]
+    public async Task Image_IsNamedByItsType(string path, string expectedName)
+    {
+        using var site = new LocalServer();
+        var server = CreateFakeServer();
+        await using var connection = await ConnectAsync(server);
+
+        await connection.PostAsync(CreatePost("Hello", CreateImage(address: site.Url + path)));
+
+        Assert.Contains($"filename={expectedName};", Encoding.UTF8.GetString(PostsSentTo(server).Single().Body));
+    }
+
     [TestMethod]
     public async Task PostWithOnlyAnImage_HasNoContent()
     {
