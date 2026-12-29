@@ -34,7 +34,15 @@ curl -fsSLO https://raw.githubusercontent.com/instantiator/presence/main/downloa
 bash download-latest-binaries.sh --target-directory ./bin
 ```
 
-Without `--target-directory`, it puts them in `/usr/local/bin`. For its other options, use `--help`.
+This puts the tools in `./bin`. To run them by name, add that directory to your path. For this terminal only:
+
+```bash
+export PATH="$PWD/bin:$PATH"
+```
+
+Without `--target-directory`, it puts them in `/usr/local/bin`, which is usually in your path already. If that gives you a "Permission denied" error, run the script with `sudo`.
+
+For its other options, use `--help`.
 
 ## Option 3: By hand
 
