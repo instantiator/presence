@@ -64,6 +64,32 @@ public class PostToolTests
     }
 
     [TestMethod]
+    [DataRow("MD", "Hello world #tag")]
+    [DataRow("JSON", """{ "message": [{ "text": "Hello world" }], "tags": [{ "text": "tag", "snippetType": "tag" }] }""")]
+    public async Task ThreadFromTheFormatter_CanBePosted(string format, string input)
+    {
+        var thread = await Tool.FormatAsync(input, "-i", format, "-n", "Console");
+        var path = Path.GetTempFileName();
+        try
+        {
+            await File.WriteAllTextAsync(path, thread.Output);
+
+            var fromStandardInput = await Tool.PostAsync(thread.Output, OneAccount);
+            var fromFile = await Tool.PostAsync(string.Empty, OneAccount, "-f", path);
+
+            foreach (var result in (ToolResult[])[fromStandardInput, fromFile])
+            {
+                Assert.AreEqual(0, result.ExitCode, result.Errors);
+                Assert.Contains("Hello world\n#tag\n", result.Errors);
+            }
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [TestMethod]
     public async Task JsonConfig_IsUsed()
     {
         var result = await Tool.PostAsync(await Format("Console"), [], "-j", JsonSerializer.Serialize(OneAccount));
