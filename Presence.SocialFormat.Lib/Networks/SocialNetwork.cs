@@ -12,5 +12,8 @@ public enum SocialNetwork
     AT,
 
     /// <summary>A Slack channel, through an incoming webhook.</summary>
-    SlackWebhook
+    SlackWebhook,
+
+    /// <summary>Your account on any Mastodon server, eg. <c>mastodon.social</c>.</summary>
+    Mastodon
 }

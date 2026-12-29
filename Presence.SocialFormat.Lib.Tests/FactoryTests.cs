@@ -1,6 +1,7 @@
 using Presence.SocialFormat.Lib.Networks;
 using Presence.SocialFormat.Lib.Networks.AT;
 using Presence.SocialFormat.Lib.Networks.Console;
+using Presence.SocialFormat.Lib.Networks.Mastodon;
 using Presence.SocialFormat.Lib.Networks.Slack;
 
 namespace Presence.SocialFormat.Lib.Tests;
@@ -20,6 +21,7 @@ public class FactoryTests
     [DataRow(SocialNetwork.Console, typeof(ConsoleThreadComposer))]
     [DataRow(SocialNetwork.AT, typeof(ATThreadComposer))]
     [DataRow(SocialNetwork.SlackWebhook, typeof(SlackThreadComposer))]
+    [DataRow(SocialNetwork.Mastodon, typeof(MastodonThreadComposer))]
     public void ComposerFactory_CanCreate_ThreadComposer(SocialNetwork network, Type expectedType)
     {
         var composer = ComposerFactory.ForNetwork(network);

@@ -10,6 +10,7 @@ namespace Presence.SocialFormat.Lib.Tests;
 internal sealed class OnlineTestAttribute : TestMethodAttribute
 {
     public const string Bluesky = "https://bsky.social/xrpc/_health";
+    public const string Mastodon = "https://mastodon.social/health";
     public const string Slack = "https://hooks.slack.com";
     public const string Website = "https://instantiator.dev";
 
