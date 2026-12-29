@@ -113,11 +113,13 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: binaries
+      # --clobber lets "Re-run failed jobs" finish an upload that stopped part way, with the same files.
+      # NB. "Re-run all jobs" builds new files, which won't match the checksum in the Homebrew formula.
       - name: Add binaries to release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" ./*.zip --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$TAG" ./*.zip --clobber --repo "$GITHUB_REPOSITORY"
 
   test-actions-on-arm64:
     name: Test the actions on ARM64
