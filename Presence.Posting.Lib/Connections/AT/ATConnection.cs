@@ -122,29 +122,28 @@ public class ATConnection : AbstractNetworkConnection
         return new AtImage(await connected.UploadBlobAsync(data.ToArray(), mimeType, cancellationToken), alt);
     }
 
+    /// <summary>
+    /// Marks the links and tags in a post's text. Their positions are counted in bytes, as UTF-8.
+    /// </summary>
     internal static List<AtFacet> GetFacets(CommonPost post)
     {
         var facets = new List<AtFacet>();
-        var allItems = post.Compose().Select((pair, index) => new { pair, index });
-        foreach (var item in allItems)
+        var end = 0;
+        foreach (var (snippet, text) in post.Compose())
         {
-            var type = item.pair.Item1?.SnippetType;
-            var reference = item.pair.Item1?.Reference;
-            var text = item.pair.Item1?.Text;
-            var position = Encoding.Default.GetBytes(string.Join(string.Empty, allItems.Take(item.index).Select(d => d.pair.Item2))).Length;
-            var length = Encoding.Default.GetBytes(item.pair.Item2).Length;
-
-            switch (type)
+            var start = end;
+            end += Encoding.UTF8.GetByteCount(text);
+            switch (snippet?.SnippetType)
             {
                 case SnippetType.Link:
-                    reference.RequireText("Link reference");
-                    facets.Add(new AtFacet(new AtByteSlice(position, position + length), [AtFacetFeature.ForLink(reference)]));
+                    snippet.Reference.RequireText("Link reference");
+                    facets.Add(new AtFacet(new AtByteSlice(start, end), [AtFacetFeature.ForLink(snippet.Reference)]));
                     break;
                 case SnippetType.Tag:
                     // The post's text always shows the #, so the range includes it, but the tag itself must not
-                    var tag = text?.TrimStart('#');
+                    var tag = snippet.Text?.TrimStart('#');
                     tag.RequireText("Tag text");
-                    facets.Add(new AtFacet(new AtByteSlice(position, position + length), [AtFacetFeature.ForTag(tag)]));
+                    facets.Add(new AtFacet(new AtByteSlice(start, end), [AtFacetFeature.ForTag(tag)]));
                     break;
             }
         }

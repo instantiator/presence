@@ -85,7 +85,7 @@ Another break, and now another link [ICGames](https://icgames.net/)";
     {
         var post = new CommonPost(0, CommonPostTests.SimpleRules) { Message = new MarkdownFormatParser().ToRequest(markdown).Message };
 
-        var shown = post.Compose().Select(part => part.Item1?.SnippetType == SnippetType.Link ? $"<{part.Item2}|{part.Item1.Reference}>" : part.Item2);
+        var shown = post.Compose().Select(part => part.Snippet?.SnippetType == SnippetType.Link ? $"<{part.Text}|{part.Snippet.Reference}>" : part.Text);
 
         Assert.AreEqual(expected, string.Concat(shown));
     }

@@ -32,30 +32,30 @@ public class CommonPost
 
     public static string ComposeText(PostRenderRules rules, IEnumerable<SocialSnippet> prefix, IEnumerable<SocialSnippet> message, IEnumerable<SocialSnippet> suffix)
     {
-        return string.Join(string.Empty, Compose(rules, prefix, message, suffix).Select(t => t.Item2));
+        return string.Join(string.Empty, Compose(rules, prefix, message, suffix).Select(part => part.Text));
     }
 
-    public IEnumerable<Tuple<SocialSnippet?, string>> Compose() => Compose(Rules, Prefix, Message, Suffix);
+    public IEnumerable<(SocialSnippet? Snippet, string Text)> Compose() => Compose(Rules, Prefix, Message, Suffix);
 
-    public static IEnumerable<Tuple<SocialSnippet?, string>> Compose(PostRenderRules rules, IEnumerable<SocialSnippet> prefix, IEnumerable<SocialSnippet> message, IEnumerable<SocialSnippet> suffix)
+    public static IEnumerable<(SocialSnippet? Snippet, string Text)> Compose(PostRenderRules rules, IEnumerable<SocialSnippet> prefix, IEnumerable<SocialSnippet> message, IEnumerable<SocialSnippet> suffix)
     {
         return Join(rules, prefix)
-            .Append(new Tuple<SocialSnippet?, string>(null, prefix.Any() && message.Any() ? rules.PrefixToMainJoin : string.Empty))
+            .Append((null, prefix.Any() && message.Any() ? rules.PrefixToMainJoin : string.Empty))
             .Concat(Join(rules, message))
-            .Append(new Tuple<SocialSnippet?, string>(null, message.Any() && suffix.Any() ? rules.MainToSuffixJoin : string.Empty))
+            .Append((null, message.Any() && suffix.Any() ? rules.MainToSuffixJoin : string.Empty))
             .Concat(Join(rules, suffix));
     }
 
     /// <summary>
     /// Composes each snippet, with a space between them unless <see cref="SocialSnippet.NoSpaceBefore"/> says otherwise.
     /// </summary>
-    private static IEnumerable<Tuple<SocialSnippet?, string>> Join(PostRenderRules rules, IEnumerable<SocialSnippet> snippets)
+    private static IEnumerable<(SocialSnippet? Snippet, string Text)> Join(PostRenderRules rules, IEnumerable<SocialSnippet> snippets)
     {
         var first = true;
         foreach (var snippet in snippets)
         {
-            if (!first && !snippet.NoSpaceBefore) { yield return new Tuple<SocialSnippet?, string>(null, rules.WordSpace); }
-            yield return new Tuple<SocialSnippet?, string>(snippet, snippet.Compose(rules));
+            if (!first && !snippet.NoSpaceBefore) { yield return (null, rules.WordSpace); }
+            yield return (snippet, snippet.Compose(rules));
             first = false;
         }
     }

@@ -20,7 +20,7 @@ public abstract class AbstractNetworkAccount : Dictionary<NetworkCredentialType,
     /// Checks that the account has every credential it needs, and no others.
     /// </summary>
     /// <returns>Whether the account is valid, and a message about each problem.</returns>
-    public (bool, IEnumerable<string>) Validate()
+    public (bool Valid, IEnumerable<string> Errors) Validate()
     {
         var unexpected = Keys.Except(AcceptedCredentials);
         var missing = RequiredCredentials.Where(type => string.IsNullOrWhiteSpace(this.GetValueOrDefault(type)));

@@ -9,5 +9,5 @@ public interface INetworkAccount : IDictionary<NetworkCredentialType, string?>
 {
     public SocialNetwork SocialNetwork { get; }
     public string AccountPrefix { get; }
-    public (bool, IEnumerable<string>) Validate();
+    public (bool Valid, IEnumerable<string> Errors) Validate();
 }

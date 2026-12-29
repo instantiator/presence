@@ -10,7 +10,7 @@ internal static class SlackMrkdwn
 {
     /// <summary>The post's text, with its links kept. Formatting such as <c>*bold*</c> is left for Slack to apply.</summary>
     internal static string Compose(CommonPost post)
-        => string.Concat(post.Compose().Select(part => Write(part.Item1, part.Item2)));
+        => string.Concat(post.Compose().Select(part => Write(part.Snippet, part.Text)));
 
     /// <summary>Writes one part of the post; <paramref name="snippet"/> is null for the space joining two snippets.</summary>
     private static string Write(SocialSnippet? snippet, string text)

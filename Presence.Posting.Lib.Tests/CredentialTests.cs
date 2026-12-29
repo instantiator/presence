@@ -26,7 +26,7 @@ public class CredentialTests
         Assert.IsTrue(errors.Contains("Missing credential: TEST_AT_AppPassword"));
 
         account[NetworkCredentialType.AppPassword] = " ";
-        Assert.IsFalse(account.Validate().Item1, "A blank credential should count as missing");
+        Assert.IsFalse(account.Validate().Valid, "A blank credential should count as missing");
 
         account[NetworkCredentialType.AppPassword] = "test";
         (valid, errors) = account.Validate();

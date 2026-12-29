@@ -41,21 +41,21 @@ public class SocialSnippet
     public bool MayDivide => SnippetType == SnippetType.Text;
     public bool MayTruncate => SnippetType is SnippetType.Text or SnippetType.Link;
 
-    public Tuple<SocialSnippet?, SocialSnippet?> Divide(int space, PostRenderRules rules)
+    public (SocialSnippet? First, SocialSnippet? Leftover) Divide(int space, PostRenderRules rules)
     {
         if (!MayDivide) { throw new InvalidOperationException($"Cannot divide a {SnippetType} snippet"); }
 
         // easy case - if the snippet fits in the current post, add it
         if (string.IsNullOrWhiteSpace(Text) || Text.Length < space)
         {
-            return new Tuple<SocialSnippet?, SocialSnippet?>(this, null);
+            return (this, null);
         }
 
         var remainingWords = Text.Split(rules.SplitSnippetTextOn).ToList();
 
         if (remainingWords.First().Length >= space)
         {
-            return new Tuple<SocialSnippet?, SocialSnippet?>(null, this);
+            return (null, this);
         }
 
         var firstWords = new List<string>();
@@ -77,7 +77,7 @@ public class SocialSnippet
             NoSpaceBefore = NoSpaceBefore
         };
 
-        return new Tuple<SocialSnippet?, SocialSnippet?>(first, Remainder(string.Join(rules.WordSpace, remainingWords)));
+        return (first, Remainder(string.Join(rules.WordSpace, remainingWords)));
     }
 
     /// <summary>
