@@ -1,16 +1,24 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
 
+# Builds the command line tools, and tests them on each system. For a release, it then adds them to it.
 name: on-release-add-binaries
 on:
   release:
-    types: 
+    types:
       - published
+  pull_request:
+    paths:
+      - .github/workflows/on-release-add-binaries.yaml
+      - prepare-cli-binaries.sh
+      - scripts/test-binaries.sh
+      - 'Presence.*.Console/**'
+  workflow_dispatch:
 env:
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
   DOTNET_NOLOGO: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   create-release-artifacts:
@@ -30,11 +38,82 @@ jobs:
         run: ./scripts/run-unit-tests.sh
       - name: Create binaries
         run: ./prepare-cli-binaries.sh
+      - name: Keep the binaries for the next jobs
+        uses: actions/upload-artifact@v7
+        with:
+          name: binaries
+          path: release/*.zip
+          if-no-files-found: error
+          retention-days: 1
+
+  test-binaries:
+    name: Test ${{ matrix.system }}
+    needs: create-release-artifacts
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: linux-x64, runner: ubuntu-latest }
+          - { system: linux-arm64, runner: ubuntu-24.04-arm }
+          - { system: osx-x64, runner: macos-15-intel }
+          - { system: osx-arm64, runner: macos-latest }
+          - { system: win-x64, runner: windows-latest }
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@v7
+      - name: Fetch the binaries
+        uses: actions/download-artifact@v8
+        with:
+          name: binaries
+      - name: Unzip the binaries
+        run: unzip "Presence-${{ matrix.system }}.zip" -d bin
+      - name: Check that the binaries are signed
+        if: runner.os == 'macOS'
+        run: codesign -v bin/*
+      - name: Format and post a thread
+        run: ./scripts/test-binaries.sh bin
+
+  add-to-release:
+    name: Add binaries to release
+    needs: test-binaries
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Fetch the binaries
+        uses: actions/download-artifact@v8
+        with:
+          name: binaries
       - name: Add binaries to release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
-        run: |
-          mkdir -p upload
-          zip -r upload/Presence.zip release/*
-          gh release upload "$TAG" upload/Presence.zip
+        run: gh release upload "$TAG" ./*.zip --repo "$GITHUB_REPOSITORY"
+
+  test-actions-on-arm64:
+    name: Test the actions on ARM64
+    needs: add-to-release
+    # the actions ignore release candidates, such as 0.4.0-rc.1
+    if: ${{ !contains(github.event.release.tag_name, '-') }}
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@v7
+      - name: Format a thread
+        id: format-thread
+        uses: ./format-thread
+        with:
+          networks: Console
+          input-file: SampleData/SimpleThread.md
+      - name: Post the thread
+        uses: ./post-thread
+        with:
+          thread: ${{ steps.format-thread.outputs.format-response }}
+        env:
+          PRESENCE_ACCOUNTS: TEST0
+          TEST0_CONSOLE_PRINTPREFIX: '[TEST0-ARM64]'
