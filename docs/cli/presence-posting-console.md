@@ -22,7 +22,7 @@ This tool is commonly used with `Presence.SocialFormat.Console` which can provid
   - Provide a path to a file with the `-f` / `--input-file` parameter, or through `stdin`
 - Provide configuration with credentials for social networks as:
   - environment variables, or
-  - a path to a `.env` file, with the `-e` / `--env-file` parameter, or
+  - a path to a `.env` file (from the current folder, if it's a relative path), with the `-e` / `--env-file` parameter, or
   - a JSON dictionary object, with the `-j` / `--json-config` parameter
 
 See also:
@@ -42,6 +42,21 @@ Nothing is posted, and there is no summary, if:
 
 - the thread couldn't be formatted for one of its networks, or
 - an account isn't set up correctly, eg. it's listed in `PRESENCE_ACCOUNTS` but has no credentials
+
+### If an account can't connect
+
+By default, nothing is posted unless every account can connect. The summary lists only the accounts that couldn't. Fix the problem, and it's safe to run the same command again.
+
+Use `-p` / `--allow-partial` to post to the accounts that can connect, even if others can't:
+
+```bash
+Presence.SocialFormat.Console -f SampleData/SimpleThread.md -n Console,AT | Presence.Posting.Console -e .env.accounts --allow-partial
+```
+
+The exit code is still `1` if any account failed.
+
+> [!WARNING]
+> Once anything has been posted, running the command again posts it a second time. Check the summary, and remove the accounts that worked from `PRESENCE_ACCOUNTS` first.
 
 For example, this invocation uses `Presence.SocialFormat.Console` to generate a thread for the `AT` network, and pipes it to `Presence.Posting.Console` with configuration in `.env.accounts.integration` which specifies two accounts: `TEST0` for the `Console` network, and `TEST1` with credentials for an `AT` network
 

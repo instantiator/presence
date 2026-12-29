@@ -26,15 +26,37 @@ You can post links in markdown format, and these will either be displayed as a h
 [Presence](https://instantiator.dev/presence)
 ```
 
-You can also post raw links.
+You can also post a web address by itself. It must start with `http://` or `https://`.
 
 ```markdown
 https://instantiator.dev/presence
 ```
 
-If a link's text is too long for a post, the text shown is shortened and ends with `…`. It still leads to the same address. The same happens to a raw `http` or `https` address that's too long for a post, even if it didn't respond when checked.
+If a link's text is too long for a post, the text shown is shortened and ends with `…`. It still leads to the same address. The same happens to an address by itself.
 
 A network that shows the address in place of the text can't shorten it, so composing the thread fails.
+
+Punctuation next to a link stays next to it, and isn't part of the link:
+
+```markdown
+Read the [guide](https://instantiator.dev/presence), (or visit https://instantiator.dev).
+```
+
+### Broken links
+
+`Presence.SocialFormat.Console` checks each `[text](address)` link and image before it formats the thread. It stops with an error if the page doesn't exist, or if the site can't be reached.
+
+An address by itself is always a link, and isn't checked.
+
+## Tags
+
+Start a word with `#` to make it a tag. Tags can have letters from any language, numbers, `_` and `-`.
+
+```markdown
+Coffee is served #café #日本
+```
+
+Tags are taken out of the text, and added to the end of the first post or of every post, depending on the network.
 
 ## Images
 
@@ -52,4 +74,4 @@ Note that the text for a graphic (ie. in the example above, `Presence icon`) is 
 
 ## Headings and other formatting
 
-Other forms of formatting (headings, bold, italics, underline, strikethrough...) are ignored - these are not well supported across social networks.
+Other forms of formatting (headings, bold, italics, underline, strikethrough...) are not supported, and are posted just as you typed them - these are not well supported across social networks.

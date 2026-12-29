@@ -31,15 +31,15 @@ A plain `dotnet test` runs the unit tests only. `test.runsettings` (wired in thr
 
 ## Dependencies
 
-Please note that both the unit tests and integration tests assume internet access.
+The unit tests need no accounts, and don't use the internet. Where they need a website or a social network, they run a stand-in on your own machine.
 
-This is, perhaps, unusual. Unit tests are often assumed to be able to run independently and in full isolation. However, some of the unit tests establish that code to access internet services works and this is considered more 'primitive' than integrations with third party services, such as social networks. You may disagree.
-
-The integration tests also assume access to the supported social networks (and sufficient configuration to run against a test account). See [Network specifics](../guides/network-specifics.md) for more information about configuration per network.
+The integration tests need the internet, and accounts on the supported social networks. See [Network specifics](../guides/network-specifics.md) for how to configure each network.
 
 ## Integration testing
 
 The integration tests connect to third party social network services, and test the ability to connect and post.
+
+If a site or network is unavailable, the tests that need it are skipped with a warning. So a failure means there's a fault in our code or configuration.
 
 ### Configuration
 

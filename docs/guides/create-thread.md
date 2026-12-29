@@ -29,6 +29,12 @@ var snippet3 = new SocialSnippet()
 };
 ```
 
+Snippets are joined with a space. Set `NoSpaceBefore` on a snippet that should directly follow the one before it, such as the full stop after a link:
+
+```csharp
+var fullStop = new SocialSnippet(".") { NoSpaceBefore = true };
+```
+
 ## Building a thread
 
 Here's a the simplest possible example - add a single Message snippet (of `SnippetType.Text` by default), and build the thread.
@@ -59,6 +65,23 @@ var response = new ThreadBuilder(SocialNetwork.AT)
     .WithTag(new SocialSnippet("#Example2", SnippetType.Tag))
     .Build();
 ```
+
+## Starting from markdown
+
+`MarkdownFormatParser` reads [simplified markdown](create-with-markdown.md) into a request that you can give to the `ThreadBuilder`:
+
+```csharp
+var request = new MarkdownFormatParser().ToRequest("Read the [guide](https://instantiator.dev/presence). #Presence");
+await request.CheckLinksAsync();
+
+var response = new ThreadBuilder(SocialNetwork.AT)
+    .WithRequest(request)
+    .Build();
+```
+
+`ToRequest` doesn't use the network. `CheckLinksAsync` does, and it's optional. It throws an `InvalidDataException` if a page doesn't exist, or an `HttpRequestException` if a site can't be reached.
+
+## Default rules
 
 By default, the `ATThreadComposer` will
 

@@ -76,6 +76,18 @@ For information about configuration keys, see: [Network specific configuration](
 
 NB. If you have not provided a thread for each social network configured, the posts that can be sent will be sent, but the step will report failure. To use `post-thread-summary` in a later step even then, give that step `if: always()`.
 
+By default, nothing is posted unless every account can connect, so it's safe to run the workflow again. To post to the accounts that can connect, even if others can't, set `allow-partial`:
+
+```yaml
+with:
+    thread: ${{ steps.format-thread.outputs.format-response }}
+    allow-partial: true
+```
+
+The step still fails if any account does. Running it again would post a second time to the accounts that worked.
+
+This needs version 0.4.0 or later of the tools. Earlier versions always post to the accounts that can connect, and refuse this option.
+
 There are 2 ways to provide configuration:
 
 1. As JSON

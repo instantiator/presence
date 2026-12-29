@@ -5,7 +5,7 @@
 Configuration for each network is required, and each will be different. For information about configuration for each network, see: [Network configuration specifics](./network-specifics.md)
 
 ```csharp
-var env = new Dictionary<NetworkCredentialType, string>
+var env = new Dictionary<NetworkCredentialType, string?>
 {
     { NetworkCredentialType.AccountName, "your-account-name.bsky.social" },
     { NetworkCredentialType.AppPassword, "your-application-password" }
@@ -20,7 +20,7 @@ var post = new CommonPost(0, ATThreadComposer.AtPostRenderRules)
 var result = await connection.PostAsync(post);
 ```
 
-In the example above, configuration is provided in the `env` dictionary. It could also have come from environment variables. `ConnectionFactory` has a method called `CreateConnections` which will scan all environment variables, and generate a full list of connection objects.
+In the example above, configuration is provided in the `env` dictionary. It could also have come from environment variables. `ConnectionFactory.CreateConnections` creates a connection for every account listed in the `PRESENCE_ACCOUNTS` variable. It throws an `ArgumentException` if any of them isn't set up correctly.
 
 ```csharp
 var env = Environment.GetEnvironmentVariables();
