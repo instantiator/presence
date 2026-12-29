@@ -37,7 +37,7 @@ public interface INetworkConnection : IAsyncDisposable
     /// NB. Cancelling has no effect once the post itself is being sent, as it would be unclear whether it had arrived.
     /// </summary>
     /// <param name="post">The post, composed with the rules for this network.</param>
-    /// <param name="replyTo">A post on the same network to reply to. Leave out to start a new thread. Slack and Discord webhooks ignore this.</param>
+    /// <param name="replyTo">A post on the same network to reply to. Leave out to start a new thread. Webhooks ignore this.</param>
     /// <param name="cancellationToken">Stops waiting, or uploading images.</param>
     /// <returns>Identifies the post on the network.</returns>
     /// <exception cref="InvalidOperationException">You haven't connected.</exception>
@@ -59,7 +59,7 @@ public interface INetworkConnection : IAsyncDisposable
     /// <summary>Deletes a post that was sent to this account.</summary>
     /// <returns>Whether it was deleted.</returns>
     /// <exception cref="InvalidOperationException">You haven't connected.</exception>
-    /// <exception cref="NotSupportedException">The network can't delete posts, as with Slack.</exception>
+    /// <exception cref="NotSupportedException">The network can't delete posts, as with a Slack webhook.</exception>
     /// <exception cref="HttpRequestException">The network couldn't be reached, or refused.</exception>
     public Task<bool> DeletePostAsync(INetworkPostReference reference, CancellationToken cancellationToken = default);
 }

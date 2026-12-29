@@ -55,6 +55,8 @@ jobs:
           TEST1_AT_AccountName: ${{ secrets.TEST1_AT_AccountName }}
           TEST1_AT_AppPassword: ${{ secrets.TEST1_AT_AppPassword }}
           TEST2_SlackWebhook_IncomingWebhookUrl: ${{ secrets.TEST2_SlackWebhook_IncomingWebhookUrl }}
+          TEST2_Slack_BotToken: ${{ secrets.TEST2_Slack_BotToken }}
+          TEST2_Slack_Channel: ${{ secrets.TEST2_Slack_Channel }}
           TEST3_Mastodon_Server: mastodon.social
           TEST3_Mastodon_AccessToken: ${{ secrets.TEST3_Mastodon_AccessToken }}
           TEST4_DiscordWebhook_IncomingWebhookUrl: ${{ secrets.TEST4_DiscordWebhook_IncomingWebhookUrl }}

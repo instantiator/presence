@@ -49,6 +49,18 @@ public class RateLimitTests
     }
 
     [TestMethod]
+    public async Task SlackApp_WaitsOnlyBetweenPosts()
+    {
+        var time = new InstantTime();
+        await using var connection = new SlackConnection(SlackAppConnectionTests.CreateFakeAccount(), SlackAppConnectionTests.CreateFakeServer()) { Time = time };
+
+        await connection.ConnectAsync();
+        await connection.PostAsync([CreatePost(), CreatePost()]);
+
+        Assert.AreSequenceEqual([Second], time.Waits);
+    }
+
+    [TestMethod]
     public async Task Mastodon_WaitsOnlyBetweenPosts()
     {
         var time = new InstantTime();

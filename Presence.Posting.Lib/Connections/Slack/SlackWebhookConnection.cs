@@ -53,7 +53,7 @@ public class SlackWebhookConnection : AbstractNetworkConnection
     {
         if (client == null || webhook == null) { throw NotConnected(); }
 
-        // a webhook can't upload files (see #35)
+        // a webhook can't upload files, but SlackConnection can
         var images = post.Images.ToLookup(image => image.SourceUrl.ToUri()?.UriIsHttp() == true);
         var imagesToSend = images[true].ToList();
         var warnings = images[false].Select(ImageNotOnTheWeb).ToList();
@@ -68,19 +68,19 @@ public class SlackWebhookConnection : AbstractNetworkConnection
         await SendAsync(client, webhook, text, imagesToSend);
         imagesToSend.ForEach(image => image.Uploaded = true);
 
-        // Incoming webhooks don't return the post's ts, so the reference can't identify it (see #37)
+        // Incoming webhooks don't return the post's ts, so the reference can't identify it
         return new SlackWebhookPostReference(null, post, warnings);
     }
 
     /// <summary>NB. Once this starts it can't be cancelled, as we wouldn't know whether the post was sent.</summary>
     private static async Task SendAsync(HttpClient client, Uri webhook, string text, List<CommonPostImage> images)
     {
-        var post = new SlackWebhookPost
+        var post = new SlackMessage
         {
             Text = text,
             Blocks = images.Count == 0 ? null : [
                 .. SlackSectionBlock.Divide(text),
-                .. images.Select(image => new SlackImageBlock(image.SourceUrl.ToUri()!.AbsoluteUri, image.AltText))]
+                .. images.Select(image => new SlackImageBlock(image.AltText) { ImageUrl = image.SourceUrl.ToUri()?.AbsoluteUri })]
         };
         using var content = new StringContent(JsonSerializer.Serialize(post), Encoding.UTF8, MediaTypeNames.Application.Json);
         using var response = await client.PostAsync(webhook, content, CancellationToken.None);
@@ -97,7 +97,7 @@ public class SlackWebhookConnection : AbstractNetworkConnection
 
     private static NetworkPostNotification ImageNotOnTheWeb(CommonPostImage image) => new()
     {
-        Message = $"Image not posted: {image.SourceUrl ?? image.AltText}. Slack can only show images that are on the web (https://...).",
+        Message = $"Image not posted: {image.SourceUrl ?? image.AltText}. A Slack webhook can only show images that are on the web (https://...). To post this one, use the Slack network.",
         NotificationType = NetworkPostNotificationType.ImageUpload,
         Severity = NetworkPostNotificationSeverity.Warning
     };

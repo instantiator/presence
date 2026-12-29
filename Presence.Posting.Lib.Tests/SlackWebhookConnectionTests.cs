@@ -242,7 +242,7 @@ public class SlackWebhookConnectionTests
         Assert.AreEqual("""{"text":"Hello"}""", sent.GetRawText());
         var warning = reference.Notifications.Single();
         Assert.AreEqual(NetworkPostNotificationSeverity.Warning, warning.Severity);
-        Assert.AreEqual($"Image not posted: {url ?? "A picture"}. Slack can only show images that are on the web (https://...).", warning.Message);
+        Assert.AreEqual($"Image not posted: {url ?? "A picture"}. A Slack webhook can only show images that are on the web (https://...). To post this one, use the Slack network.", warning.Message);
         Assert.IsFalse(post.Images[0].Uploaded);
     }
 
@@ -259,8 +259,8 @@ public class SlackWebhookConnectionTests
             () => connection.PostAsync(post).WaitAsync(TimeSpan.FromSeconds(10)));
 
         Assert.AreEqual(
-            "There was nothing to post. Image not posted: file:1.png. Slack can only show images that are on the web (https://...). "
-            + "Image not posted: file:2.png. Slack can only show images that are on the web (https://...).", error.Message);
+            "There was nothing to post. Image not posted: file:1.png. A Slack webhook can only show images that are on the web (https://...). To post this one, use the Slack network. "
+            + "Image not posted: file:2.png. A Slack webhook can only show images that are on the web (https://...). To post this one, use the Slack network.", error.Message);
     }
 
     [TestMethod]

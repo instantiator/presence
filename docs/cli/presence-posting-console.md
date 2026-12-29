@@ -110,7 +110,7 @@ If a post is sent, but not quite as you wrote it, there's a warning. For example
 ```json
 "Notifications": [
   {
-    "Message": "Image not posted: file:logo.png. Slack can only show images that are on the web (https://...).",
+    "Message": "Image not posted: file:logo.png. A Slack webhook can only show images that are on the web (https://...). To post this one, use the Slack network.",
     "NotificationType": "ImageUpload",
     "Severity": "Warning"
   }

@@ -1,0 +1,28 @@
+namespace Presence.Posting.Lib.Connections.Slack;
+
+/// <summary>Slack understood a request, but refused it.</summary>
+internal sealed class SlackException : HttpRequestException
+{
+    /// <param name="code">Slack's name for the problem, eg. <c>not_in_channel</c>.</param>
+    public SlackException(string code) : base(Explain(code))
+    {
+        Code = code;
+    }
+
+    /// <summary>Slack's name for the problem.</summary>
+    public string Code { get; }
+
+    /// <summary>Whether the app's token is the problem.</summary>
+    public bool RefusedToken => IsAboutToken(Code);
+
+    private static bool IsAboutToken(string code) => code is "invalid_auth" or "not_authed" or "account_inactive" or "token_revoked" or "token_expired";
+
+    private static string Explain(string code) => code switch
+    {
+        _ when IsAboutToken(code) => $"Slack refused the token ({code}). Copy the Bot User OAuth Token from your Slack app again.",
+        "not_in_channel" or "channel_not_found" => $"Slack can't post to the channel ({code}). Check its name. If it's private, invite the app to it, and use its ID.",
+        "missing_scope" => $"The Slack app needs another permission ({code}). It needs chat:write, chat:write.public and files:write. Reinstall it after adding them.",
+        "invalid_blocks" => $"Slack couldn't show this post's images ({code}).",
+        _ => $"Slack refused: {code}"
+    };
+}

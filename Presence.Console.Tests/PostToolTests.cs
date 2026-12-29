@@ -208,7 +208,7 @@ public class PostToolTests
             var thread = await Tool.FormatAsync($"One\n![A picture]({address})\n\nTwo", "-i", "MD", "-n", "SlackWebhook");
 
             var result = await Tool.PostAsync(thread.Output, settings);
-            return (result, $"Image not posted: {address}. Slack can only show images that are on the web (https://...).");
+            return (result, $"Image not posted: {address}. A Slack webhook can only show images that are on the web (https://...). To post this one, use the Slack network.");
         }
         finally
         {

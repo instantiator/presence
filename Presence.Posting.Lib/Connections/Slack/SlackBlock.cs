@@ -9,10 +9,22 @@ namespace Presence.Posting.Lib.Connections.Slack;
 [JsonDerivedType(typeof(SlackImageBlock), "image")]
 internal abstract record SlackBlock;
 
-/// <summary>An image from the web, and a description for people who can't see it.</summary>
-internal sealed record SlackImageBlock(
-    [property: JsonPropertyName("image_url")] string ImageUrl,
-    [property: JsonPropertyName("alt_text")] string AltText) : SlackBlock;
+/// <summary>An image, and a description for people who can't see it.</summary>
+internal sealed record SlackImageBlock([property: JsonPropertyName("alt_text")] string AltText) : SlackBlock
+{
+    /// <summary>The address of an image on the web, unless <see cref="File"/> is set.</summary>
+    [JsonPropertyName("image_url")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ImageUrl { get; init; }
+
+    /// <summary>An image that was uploaded to Slack, unless <see cref="ImageUrl"/> is set.</summary>
+    [JsonPropertyName("slack_file")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SlackFile? File { get; init; }
+}
+
+/// <summary>Identifies a file in Slack's own storage.</summary>
+internal sealed record SlackFile([property: JsonPropertyName("id")] string Id);
 
 /// <summary>Text in Slack's mrkdwn.</summary>
 internal sealed record SlackText([property: JsonPropertyName("text")] string Text)

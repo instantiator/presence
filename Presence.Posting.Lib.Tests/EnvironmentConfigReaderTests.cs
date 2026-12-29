@@ -151,7 +151,7 @@ public class EnvironmentConfigReaderTests
     [TestCategory("Unit")]
     [DataRow("A,a", "A_Console_PrintPrefix", "lists an account more than once: A")]
     [DataRow("A,B", "A_Console_PrintPrefix", "No credentials found for account: B")]
-    [DataRow("A", "A_Slack_IncomingWebhookUrl", "No credentials found for account: A")]
+    [DataRow("A", "A_Slak_IncomingWebhookUrl", "No credentials found for account: A")]
     [DataRow("A", "A_Console_Prefix", "Credential not recognised: A_Console_Prefix")]
     [DataRow(" , ", "A_Console_PrintPrefix", ConfigKeys.AccountsEnvKey)]
     public void Mistakes_AreExplained_WithoutTheValue(string accounts, string name, string expected)
@@ -162,6 +162,22 @@ public class EnvironmentConfigReaderTests
 
         Assert.Contains(expected, error.Message);
         Assert.DoesNotContain("SECRET", error.Message);
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void WebhookAndApp_AreReadSeparately()
+    {
+        var account = new EnvironmentConfigReader(new Dictionary<string, string>
+        {
+            [ConfigKeys.AccountsEnvKey] = "A",
+            ["A_Slack_BotToken"] = "token",
+            ["A_Slack_Channel"] = "channel",
+            ["A_SlackWebhook_IncomingWebhookUrl"] = "webhook"
+        })["A"];
+
+        Assert.AreSequenceEqual([NetworkCredentialType.BotToken, NetworkCredentialType.Channel], account[SocialNetwork.Slack].Keys.Order().ToList());
+        Assert.AreEqual(NetworkCredentialType.IncomingWebhookUrl, account[SocialNetwork.SlackWebhook].Single().Key);
     }
 
     [TestMethod]
