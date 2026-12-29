@@ -212,6 +212,16 @@ public class LongSnippetTests
     }
 
     [TestMethod]
+    [DataRow(7, 1)]
+    [DataRow(8, 2)]
+    public void Compose_GivenJoinedSnippets_FillsThePostExactly(int joined, int expectedPosts)
+    {
+        SocialSnippet[] message = [new(new string('a', 90)), .. Enumerable.Range(0, joined).Select(_ => new SocialSnippet("!") { NoSpaceBefore = true })];
+
+        Assert.HasCount(expectedPosts, Compose(message));
+    }
+
+    [TestMethod]
     public void Compose_WithoutSpaces_FitsWordsThatWouldOtherwiseBeTooLong()
     {
         var rules = SimpleThreadComposer.SimplePostRenderRules with { MaxLength = 20, WordSpace = string.Empty };
