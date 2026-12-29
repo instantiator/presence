@@ -14,7 +14,13 @@ For more information on each network's default configuration, see each `IThreadC
 | --------------- | ----------------------- | --------------- | ----------------- | --------------------- | ----------- |
 | `Console`       | `ConsoleThreadComposer` | `100`           | 4                 | 4                     | For testing |
 | `AT`            | `ATThreadComposer`      | `300`           | 4                 | 4                     | eg. BlueSky |
-| `SlackWebhook`  | `SlackThreadComposer`   | `40000`         | 4                 | 4                     | [Images aren't posted yet](https://github.com/instantiator/presence/issues/62) |
+| `SlackWebhook`  | `SlackThreadComposer`   | [`4000`](#how-slack-counts-characters) | 4                 | 4                     | [Images aren't posted yet](https://github.com/instantiator/presence/issues/62) |
+
+### How Slack counts characters
+
+Slack recommends messages of up to 4,000 characters, so Presence starts a new post after that. Slack would otherwise divide the text itself, sometimes in the middle of a link. When we tested it in December 2026, it also lost everything after 16,000 characters, without an error.
+
+Presence counts everything it sends: a link's address as well as its text, and `&`, `<` and `>` as the 4 or 5 characters they're sent as. So a post can end a little before the 4,000 characters you see.
 
 ## Thread posting
 
