@@ -19,10 +19,16 @@ public class SlackThreadComposer : SimpleThreadComposer
         ImageOverflowText = "(continued...)",
     };
 
-    /// <summary>The usual rules for a post: up to 40,000 characters, with links shown as their text.</summary>
+    /// <summary>
+    /// The usual rules for a post: up to 4,000 characters, with links shown as their text.
+    ///
+    /// NB. Everything that's sent counts, including the addresses of links. Slack divides longer messages itself, even in the
+    /// middle of a link, and can lose the end of very long ones.
+    /// </summary>
     public static readonly PostRenderRules SlackPostRenderRules = new()
     {
-        MaxLength = 40000,
+        MaxLength = 4000,
+        CountLength = SlackMrkdwn.CountLength,
         ShowLinkUrls = false, // link text can be shown
         WordSpace = " ",
         SplitSnippetTextOn = [' ', '\n'],
