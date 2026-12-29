@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Mime;
 using MimeTypes;
 using Presence.SocialFormat.Lib.Constants;
 
@@ -64,6 +65,8 @@ public static class UriExtension
             // Any other error means that the page may exist, but couldn't be shown
             exists = response.StatusCode is not (HttpStatusCode.NotFound or HttpStatusCode.Gone);
             mimeType = response.IsSuccessStatusCode ? response.Content.Headers.ContentType?.MediaType : null;
+            // Some sites say this of every file, so the extension is a better guess
+            if (mimeType == MediaTypeNames.Application.Octet) { mimeType = null; }
         }
         mimeType ??= MimeTypeMap.GetMimeType(Path.GetExtension(uri.AbsolutePath));
 

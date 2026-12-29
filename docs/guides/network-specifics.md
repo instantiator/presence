@@ -49,6 +49,7 @@ See:
 - [Set up an `AT` network](networks/setup-at.md)
 - [Set up a `Slack` network](networks/setup-slack.md)
 - [Set up a `Mastodon` network](networks/setup-mastodon.md)
+- [Set up a `Discord` network](networks/setup-discord.md)
 
 ## Configuration by variables
 
