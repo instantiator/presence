@@ -31,6 +31,7 @@ Examples of supported networks are:
 - `AT` - an AT-network (ie. BlueSky)
 - `Mastodon` - a Mastodon server
 - `DiscordWebhook` - a Discord channel
+- `Slack` - a Slack channel, through a Slack app
 
 ### Outputs
 

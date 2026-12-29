@@ -84,7 +84,7 @@ foreach (var post in thread.Skip(e.Posted.Count))
 }
 ```
 
-NB. `SlackWebhook` can't delete posts. If the connection failed while a post was being sent, that post may have arrived without being listed.
+NB. `SlackWebhook` can't delete posts, but [`Slack`](networks/setup-slack.md) can. If the connection failed while a post was being sent, that post may have arrived without being listed.
 
 ### Stop posting
 

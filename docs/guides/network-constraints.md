@@ -14,7 +14,8 @@ For more information on each network's default configuration, see each `IThreadC
 | --------------- | ----------------------- | --------------- | ----------------- | --------------------- | ----------- |
 | `Console`       | `ConsoleThreadComposer` | `100`           | 4                 | 4                     | For testing |
 | `AT`            | `ATThreadComposer`      | `300`           | 4                 | 4                     | eg. BlueSky |
-| `SlackWebhook`  | `SlackThreadComposer`   | [`4000`](#how-slack-counts-characters) | 4                 | 4                     | [Local images aren't posted yet](https://github.com/instantiator/presence/issues/35) |
+| `SlackWebhook`  | `SlackThreadComposer`   | [`4000`](#how-slack-counts-characters) | 4                 | 4                     | [Only posts images that are on the web](networks/setup-slack.md) |
+| `Slack`         | `SlackAppThreadComposer` | [`4000`](#how-slack-counts-characters) | 4                 | 4                     | Posts any image, and replies in threads |
 | `Mastodon`      | `MastodonThreadComposer` | [`500`](#how-mastodon-counts-characters) | 4                 | 4                     | Any Mastodon server |
 | `DiscordWebhook` | `DiscordThreadComposer` | [`2000`](#how-discord-counts-characters) | 10                | 10                    | [Threads aren't replies yet](https://github.com/instantiator/presence/issues/73) |
 
@@ -49,5 +50,6 @@ Each network's rate-limiting mechanism works differently. The quick summaries in
 | `Console`       | `ConsoleThreadComposer` | ∞                                  | N/A                                                                                 |
 | `AT`            | `ATThreadComposer`      | 1666 creates/hr, 11666 creates/day | [Rate limits](https://docs.bsky.app/docs/advanced-guides/rate-limits) (BlueSky API) |
 | `SlackWebhook`  | `SlackThreadComposer`   | 1 post/sec (short busts < 1/sec)   | [Rate limits](https://api.slack.com/apis/rate-limits) (Slack API)                   |
+| `Slack`         | `SlackAppThreadComposer` | 1 post/sec in each channel         | [Rate limits](https://docs.slack.dev/apis/web-api/rate-limits) (Slack API)          |
 | `Mastodon`      | `MastodonThreadComposer` | 300 requests in 5 mins, 300 posts in 3 hrs, 30 images in 30 mins | [Rate limits](https://docs.joinmastodon.org/api/rate-limits/) (Mastodon API) |
 | `DiscordWebhook` | `DiscordThreadComposer` | Set by Discord as you go. Presence sends 1 post/sec at most, and waits if it's asked to. | [Rate limits](https://docs.discord.com/developers/topics/rate-limits) (Discord API) |
