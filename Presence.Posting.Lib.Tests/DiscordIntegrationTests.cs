@@ -47,7 +47,7 @@ public class DiscordIntegrationTests
     {
         await using var connection = await ConnectAsync();
         var post = Compose($"Discord_Posts_LinksFormattingAndImage: {DateTime.Now:O} Read the [guide [in full]](https://instantiator.dev/presence), "
-            + "or see https://instantiator.dev. This is **bold**, and @everyone notifies nobody. #Presence");
+            + "or see https://instantiator.dev. An address can link to another: [https://instantiator.dev](https://instantiator.dev/presence). This is **bold**, and @everyone notifies nobody. #Presence");
         post.Images = [new CommonPostImage { SourceUrl = "file:///SampleData/icon.png", AltText = "The Presence icon" }];
 
         var posted = await connection.PostAsync(post);
