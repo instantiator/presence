@@ -47,4 +47,15 @@ public class FactoryTests
         var credentials = new Dictionary<Presence.Posting.Lib.Constants.NetworkCredentialType, string?>();
         Assert.ThrowsExactly<NotSupportedException>(() => ConnectionFactory.CreateConnection("TEST", (SocialNetwork)999, credentials));
     }
+
+    [TestMethod]
+    public void ConnectionFactory_CredentialForAnotherNetwork_ThrowsOriginalError()
+    {
+        var credentials = new Dictionary<Presence.Posting.Lib.Constants.NetworkCredentialType, string?>
+        {
+            [Presence.Posting.Lib.Constants.NetworkCredentialType.PrintPrefix] = "TEST> "
+        };
+        var ex = Assert.ThrowsExactly<ArgumentException>(() => ConnectionFactory.CreateConnection("TEST", SocialNetwork.AT, credentials));
+        Assert.Contains("PrintPrefix", ex.Message);
+    }
 }

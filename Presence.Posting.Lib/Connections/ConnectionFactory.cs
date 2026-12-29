@@ -92,8 +92,9 @@ public class ConnectionFactory
 
             factories[network] = (prefix, credentials) =>
             {
-                var account = (INetworkAccount)accountCtor.Invoke([prefix, credentials]);
-                return (INetworkConnection)connectionCtor.Invoke([account]);
+                // Let errors about bad credentials reach the user as they were thrown
+                var account = (INetworkAccount)accountCtor.Invoke(BindingFlags.DoNotWrapExceptions, null, [prefix, credentials], null);
+                return (INetworkConnection)connectionCtor.Invoke(BindingFlags.DoNotWrapExceptions, null, [account], null);
             };
         }
 
