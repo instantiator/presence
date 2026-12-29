@@ -9,6 +9,7 @@ for APP_NAME in Presence.SocialFormat.Console Presence.Posting.Console; do
         dotnet publish ${APP_NAME}/${APP_NAME}.csproj \
             -c Release \
             --os $OS \
+            --arch x64 \
             /p:PublishSingleFile=true \
             /p:CopyOutputSymbolsToPublishDirectory=true \
             --self-contained false \
@@ -20,6 +21,7 @@ for APP_NAME in Presence.SocialFormat.Console Presence.Posting.Console; do
         dotnet publish ${APP_NAME}/${APP_NAME}.csproj \
             -c Release \
             --os $OS \
+            --arch x64 \
             /p:PublishSingleFile=true \
             /p:CopyOutputSymbolsToPublishDirectory=true \
             --self-contained true \
