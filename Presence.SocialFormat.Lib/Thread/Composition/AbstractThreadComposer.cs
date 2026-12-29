@@ -137,9 +137,6 @@ public abstract class AbstractThreadComposer : IThreadComposer
                 MoveSurplusImages(posts, index, tags, numbered);
             }
         }
-
-        // renumber
-        posts.Select((p, i) => (p, i)).ToList().ForEach((pi) => pi.p.Index = pi.i);
     }
 
     /// <summary>
@@ -155,7 +152,7 @@ public abstract class AbstractThreadComposer : IThreadComposer
         var next = index + 1;
         if (ThreadRules.ImageOverflowRule == ImageOverflowRule.OverflowInsertNewPost || next == posts.Count)
         {
-            posts.Insert(next, CreateImageOverflowPost(next, tags, numbered));
+            posts.Add(CreateImageOverflowPost(next, tags, numbered));
         }
         posts[next].Images.AddRange(surplus);
     }
@@ -184,6 +181,13 @@ public abstract class AbstractThreadComposer : IThreadComposer
         // each pass takes some of the snippet into a new post, or raises an error
         while (remaining != null)
         {
+            if (ThreadRules.ImageOverflowRule == ImageOverflowRule.OverflowInsertNewPost)
+            {
+                // posts for surplus images go in before the next post is numbered
+                UpliftPostImages(posts.TakeLast(1));
+                ArrangePostImages(posts, tags, numbered);
+            }
+
             var post = CreateNewPost(posts.Count, tags, numbered);
             remaining = AddToEmptyPost(post, remaining);
             posts.Add(post);
