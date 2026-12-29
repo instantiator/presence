@@ -127,6 +127,27 @@ public class PostToolTests
         => AssertNothingPosted(await Tool.PostAsync(await Format("Console"), OneAccount, "-e", "missing.conf"), "Environment file not found: missing.conf");
 
     [TestMethod]
+    [DataRow("accounts.conf")]
+    [DataRow("accounts")]
+    public async Task EnvFile_IsFoundInTheCurrentFolder(string name)
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}-{name}");
+        try
+        {
+            await File.WriteAllLinesAsync(path, OneAccount.Select(setting => $"{setting.Key}={setting.Value}"));
+
+            var result = await Tool.PostAsync(await Format("Console"), [], "-e", Path.GetFileName(path));
+
+            Assert.AreEqual(0, result.ExitCode, result.Errors);
+            Assert.IsTrue(Summary(result, "TEST0", "Console").GetProperty("Success").GetBoolean());
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [TestMethod]
     public async Task InvalidEnvFile_GivesTheLine_ButNotItsContent()
     {
         var path = Path.GetTempFileName();

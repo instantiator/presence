@@ -7,6 +7,8 @@ internal sealed record ToolResult(int ExitCode, string Output, string Errors);
 
 /// <summary>
 /// Runs the real command line tools, each in its own process.
+///
+/// NB. Their current folder is the one for temporary files, as people rarely run a tool from its own folder.
 /// </summary>
 internal static class Tool
 {
@@ -23,6 +25,7 @@ internal static class Tool
     {
         var start = new ProcessStartInfo("dotnet", [Path.Combine(AppContext.BaseDirectory, $"{tool}.dll"), .. arguments])
         {
+            WorkingDirectory = Path.GetTempPath(),
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true

@@ -78,7 +78,8 @@ internal sealed class Program
     {
         try
         {
-            new EnvLoader().AddEnvFile(path).EnableFileNotFoundException().Load();
+            // DotEnv's own EnvLoader misreads relative paths, and names without an extension
+            new EnvParser().Parse(File.ReadAllText(path));
         }
         catch (FileNotFoundException e)
         {
