@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Authentication;
 using System.Text;
 using System.Text.Json;
+using Presence.Posting.Lib.Connections;
 using Presence.Posting.Lib.Connections.Mastodon;
 using Presence.Posting.Lib.Connections.Slack;
 using Presence.Posting.Lib.Constants;
@@ -152,18 +153,167 @@ public class MastodonConnectionTests
 
     [TestMethod]
     [DataRow(422, """{"error":"Validation failed: Text character limit of 500 exceeded"}""", "Mastodon refused: 422 Validation failed: Text character limit of 500 exceeded")]
-    [DataRow(502, "<html></html>", "Mastodon refused: 502 Bad Gateway")]
+    [DataRow(429, """{"error":"Too many requests"}""", "Mastodon refused: 429 Too many requests")]
     [DataRow(403, """{"error":"This action is outside the authorized scopes"}""",
         "Mastodon refused: 403 This action is outside the authorized scopes. The application needs these permissions: profile, write:media, write:statuses. After changing them, copy the new access token.")]
-    public async Task FailedPost_SaysWhy(int status, string body, string expected)
+    public async Task RefusedPost_SaysWhy_AndIsNotSentAgain(int status, string body, string expected)
     {
-        await using var connection = await ConnectAsync(CreateServerThatRefuses((HttpStatusCode)status, body));
+        var server = CreateServerThatRefuses((HttpStatusCode)status, body);
+        await using var connection = await ConnectAsync(server);
 
         var error = await Assert.ThrowsExactlyAsync<HttpRequestException>(() => connection.PostAsync(CreatePost()));
 
         Assert.AreEqual(expected, error.Message);
         Assert.AreEqual((HttpStatusCode)status, error.StatusCode);
+        Assert.HasCount(1, PostsSentTo(server));
     }
+
+    private static (HttpStatusCode, string) LoseConnection() => throw new HttpRequestException("The connection was lost");
+
+    private static (HttpStatusCode, string) TimeOut() => throw new TaskCanceledException("It took too long", new TimeoutException());
+
+    private static (HttpStatusCode, string) Unavailable() => (HttpStatusCode.ServiceUnavailable, "<html></html>");
+
+    private static (HttpStatusCode, string) AnswerOddly() => (HttpStatusCode.OK, "<html></html>");
+
+    private static IEnumerable<Func<(HttpStatusCode, string)>> BriefFailures => [LoseConnection, TimeOut, Unavailable, AnswerOddly];
+
+    /// <summary>A server that keeps posts by their key, as Mastodon does, but fails instead of saying so for the first few requests.</summary>
+    private static FakeServer CreateServerThatLosesReplies(Dictionary<string, string> kept, params Func<(HttpStatusCode, string)>[] failures)
+    {
+        var remaining = new Queue<Func<(HttpStatusCode, string)>>(failures);
+        return new FakeServer(request =>
+        {
+            if (request.Method != "POST") { return (HttpStatusCode.OK, "{}"); }
+            Assert.IsNotNull(request.IdempotencyKey);
+            kept.TryAdd(request.IdempotencyKey, $$"""{"id":"post{{kept.Count + 1}}"}""");
+            return remaining.TryDequeue(out var fail) ? fail() : (HttpStatusCode.OK, kept[request.IdempotencyKey]);
+        });
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(BriefFailures))]
+    public async Task PostWhoseReplyIsLost_IsSentAgain_ButNotRepeated(Func<(HttpStatusCode, string)> fail)
+    {
+        var kept = new Dictionary<string, string>();
+        var server = CreateServerThatLosesReplies(kept, fail);
+        await using var connection = await ConnectAsync(server);
+
+        var post = await connection.PostAsync(CreatePost());
+
+        Assert.HasCount(2, PostsSentTo(server));
+        Assert.AreEqual("post1", post.NetworkReferences["id"]);
+        Assert.HasCount(1, kept);
+    }
+
+    [TestMethod]
+    public async Task PostsWithTheSameText_AreBothPosted()
+    {
+        var kept = new Dictionary<string, string>();
+        await using var connection = await ConnectAsync(CreateServerThatLosesReplies(kept));
+
+        await connection.PostAsync([CreatePost(), CreatePost()]);
+
+        Assert.HasCount(2, kept);
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(BriefFailures))]
+    public async Task PostThatKeepsFailing_IsTried3Times_ThenSaysToCheck(Func<(HttpStatusCode, string)> fail)
+    {
+        var server = CreateServerThatLosesReplies([], fail, fail, fail);
+        var time = new InstantTime();
+        await using var connection = await ConnectAsync(server, time);
+
+        var error = await Assert.ThrowsExactlyAsync<HttpRequestException>(() => connection.PostAsync(CreatePost()));
+
+        Assert.StartsWith(Unclear, error.Message);
+        Assert.DoesNotContain(Token, error.ToString());
+        Assert.HasCount(3, PostsSentTo(server));
+        Assert.AreSequenceEqual([TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5)], time.Waits);
+    }
+
+    private const string Unclear = "It's unclear whether this post was sent. Check your account on mastodon.example before you send it again. The problem was: ";
+
+    /// <summary>Mastodon limits requests before it looks at the key, so this doesn't mean that the first try failed.</summary>
+    [TestMethod]
+    public async Task PostRefusedAfterALostReply_SaysToCheck()
+    {
+        var server = CreateServerThatLosesReplies([], LoseConnection, () => (HttpStatusCode.TooManyRequests, """{"error":"Too many requests"}"""));
+        await using var connection = await ConnectAsync(server);
+
+        var error = await Assert.ThrowsExactlyAsync<HttpRequestException>(() => connection.PostAsync(CreatePost()));
+
+        Assert.AreEqual($"{Unclear}Mastodon refused: 429 Too many requests", error.Message);
+        Assert.AreEqual(HttpStatusCode.TooManyRequests, error.StatusCode);
+        Assert.HasCount(2, PostsSentTo(server));
+    }
+
+    [TestMethod]
+    public async Task CancellingTheWaitToTryAgain_StopsIt_AndSaysToCheck()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var server = CreateServerThatLosesReplies([], () => { cancellation.Cancel(); return LoseConnection(); });
+        await using var connection = await ConnectAsync(server);
+
+        var error = await Assert.ThrowsExactlyAsync<ThreadPostingException>(() => connection.PostAsync([CreatePost()], cancellation.Token));
+
+        Assert.IsInstanceOfType<OperationCanceledException>(error.InnerException);
+        Assert.AreEqual($"Posting stopped after 0 of 1 posts: {Unclear}The connection was lost", error.Message);
+        Assert.HasCount(1, PostsSentTo(server));
+    }
+
+    [TestMethod]
+    [DataRow("my-tag", "Mastodon cuts the hashtag #my-tag short: it links #my, and shows the rest as text. To keep it whole, use only letters, numbers and _.")]
+    [DataRow("#open source", "Mastodon cuts the hashtag #open source short: it links #open, and shows the rest as text. To keep it whole, use only letters, numbers and _.")]
+    [DataRow("2024", "Mastodon shows #2024 as text, not as a hashtag. To make it one, start with a letter, and use only letters, numbers and _.")]
+    [DataRow("2024-review", "Mastodon shows #2024-review as text, not as a hashtag. To make it one, start with a letter, and use only letters, numbers and _.")]
+    public async Task HashtagThatMastodonChanges_IsPosted_WithAWarning(string tag, string expected)
+    {
+        var server = CreateFakeServer();
+        await using var connection = await ConnectAsync(server);
+
+        var posted = await connection.PostAsync(CreatePostWithTag(tag));
+
+        Assert.AreEqual($"Hello\n\n#{tag.TrimStart('#')}", PostsSentTo(server).Single().GetProperty("status").GetString());
+        var warning = posted.Notifications.Single();
+        Assert.AreEqual(expected, warning.Message);
+        Assert.AreEqual(NetworkPostNotificationType.Hashtag, warning.NotificationType);
+        Assert.AreEqual(NetworkPostNotificationSeverity.Warning, warning.Severity);
+    }
+
+    [TestMethod]
+    [DataRow("Presence")]
+    [DataRow("#my_tag")]
+    [DataRow("a")]
+    [DataRow("100DaysOfCode")]
+    [DataRow("2024_25")]
+    [DataRow("café")]
+    [DataRow("cafe\u0301")]
+    [DataRow("日本語")]
+    [DataRow("हिन्दी")]
+    [DataRow("col·lecció")]
+    [DataRow(" ")]
+    public async Task HashtagThatMastodonKeeps_HasNoWarning(string tag)
+    {
+        await using var connection = await ConnectAsync(CreateFakeServer());
+
+        var posted = await connection.PostAsync(CreatePostWithTag(tag));
+
+        Assert.IsEmpty(posted.Notifications);
+    }
+
+    /// <summary>Only a tag is meant to be a hashtag.</summary>
+    [TestMethod]
+    public async Task HyphensInText_HaveNoWarning()
+    {
+        await using var connection = await ConnectAsync(CreateFakeServer());
+
+        Assert.IsEmpty((await connection.PostAsync(CreatePost("A well-known #1-rated thing"))).Notifications);
+    }
+
+    private static CommonPost CreatePostWithTag(string tag)
+        => new(0, MastodonThreadComposer.MastodonPostRenderRules) { Message = [new SocialSnippet("Hello")], Suffix = [new SocialSnippet(tag, SnippetType.Tag)] };
 
     [TestMethod]
     public async Task Delete_AsksForThatPost()

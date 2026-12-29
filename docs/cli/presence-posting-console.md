@@ -105,7 +105,7 @@ In this example, the `TEST0` account could not post - because the formatter did 
 
 ### Warnings
 
-If a post is sent, but not quite as you wrote it, there's a warning. For example, a Slack webhook can't upload an image from your computer. The warning is printed to `stderr`, and is in the summary's `Notifications`:
+If a post is sent, but not quite as you wrote it, there's a warning. For example, a Slack webhook can't upload an image from your computer, and Mastodon cuts a hashtag short at a `-`. The warning is printed to `stderr`, and is in the summary's `Notifications`:
 
 ```json
 "Notifications": [
