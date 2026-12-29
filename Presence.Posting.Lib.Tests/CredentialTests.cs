@@ -1,4 +1,4 @@
-using Presence.Posting.Lib.Connections;
+using Presence.Posting.Lib.Connections.AT;
 using Presence.Posting.Lib.Constants;
 
 namespace Presence.Posting.Lib.Tests;

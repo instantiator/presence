@@ -1,7 +1,7 @@
 using Presence.Posting.Lib.Constants;
 using Presence.SocialFormat.Lib.Networks;
 
-namespace Presence.Posting.Lib.Connections;
+namespace Presence.Posting.Lib.Connections.AT;
 
 public class ATAccount : AbstractNetworkAccount
 {

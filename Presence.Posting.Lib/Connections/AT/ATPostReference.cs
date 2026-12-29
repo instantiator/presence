@@ -1,9 +1,8 @@
 using System.Text.RegularExpressions;
-using Presence.Posting.Lib.Connections.AT;
 using Presence.SocialFormat.Lib.Networks;
 using Presence.SocialFormat.Lib.Post;
 
-namespace Presence.Posting.Lib.Connections;
+namespace Presence.Posting.Lib.Connections.AT;
 
 /// <summary>Identifies a post on an AT network, such as Bluesky.</summary>
 public partial class ATPostReference : INetworkPostReference

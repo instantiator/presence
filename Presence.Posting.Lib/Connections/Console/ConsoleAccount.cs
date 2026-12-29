@@ -1,8 +1,7 @@
-using Presence.Posting.Lib.Connections;
 using Presence.Posting.Lib.Constants;
 using Presence.SocialFormat.Lib.Networks;
 
-namespace Presence.Posting.Lib;
+namespace Presence.Posting.Lib.Connections.Console;
 
 public class ConsoleAccount : AbstractNetworkAccount
 {
