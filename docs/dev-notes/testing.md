@@ -81,9 +81,10 @@ GitHub Actions gets the same variables from [`on-push-integration-tests.yaml`](h
 
 A number of accounts exist for integration testing across social networks.
 
-| Social network | Account                                                                                 |
-| -------------- | --------------------------------------------------------------------------------------- |
-| BlueSky        | [presence-lib-test.bsky.social](https://bsky.app/profile/presence-lib-test.bsky.social) |
+| Social network | Account                                                                                            |
+| -------------- | -------------------------------------------------------------------------------------------------- |
+| BlueSky        | [presence-lib-test.bsky.social](https://bsky.app/profile/presence-lib-test.bsky.social)            |
+| Mastodon       | [@presence_integration_tests@mastodon.social](https://mastodon.social/@presence_integration_tests) |
 
 ## Continuous integration
 
