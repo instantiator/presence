@@ -34,8 +34,12 @@ public class CommonPost
     /// <summary>Attached alongside the text, in this order. The network's rules limit how many there can be.</summary>
     public IList<CommonPostImage> Images { get; set; } = new List<CommonPostImage>();
 
-    /// <summary>The number of characters in the composed text, as <see cref="string.Length"/> counts them.</summary>
-    public int Length => ComposeText().Length;
+    /// <summary>
+    /// The length of the composed text, as the network counts it. See <see cref="PostRenderRules.CountLength"/>.
+    ///
+    /// NB. For a post read from JSON, it's the number of characters, as JSON can't hold that rule.
+    /// </summary>
+    public int Length => Measure(Compose());
 
     /// <summary>Whether the composer has finished with this post, so that whatever comes next goes into another.</summary>
     internal bool MarkedComplete { get; set; }
@@ -45,8 +49,8 @@ public class CommonPost
         MarkedComplete ? 0 :
             Rules.MaxLength -
             Length -
-            (Prefix.Any() && !Message.Any() ? Rules.PrefixToMainJoin.Length : 0) -
-            (Suffix.Any() && !Message.Any() ? Rules.MainToSuffixJoin.Length : 0);
+            (Prefix.Any() && !Message.Any() ? Rules.Count(null, Rules.PrefixToMainJoin) : 0) -
+            (Suffix.Any() && !Message.Any() ? Rules.Count(null, Rules.MainToSuffixJoin) : 0);
 
     /// <summary>The length after the last <see cref="Add"/>, so that a long post isn't measured again for each snippet.</summary>
     private int? lengthSoFar;
@@ -67,20 +71,17 @@ public class CommonPost
 
     private int LengthWith(IEnumerable<SocialSnippet> snippets) =>
         lengthSoFar is { } length
-            ? length + snippets.Sum(snippet => (snippet.NoSpaceBefore ? 0 : Rules.WordSpace.Length) + snippet.Compose(Rules).Length)
-            : ComposeText(Rules, Prefix, Message.Concat(snippets), Suffix).Length;
+            ? length + snippets.Sum(snippet => (snippet.NoSpaceBefore ? 0 : Rules.Count(null, Rules.WordSpace)) + Rules.Count(snippet, snippet.Compose(Rules)))
+            : Measure(Compose(Rules, Prefix, Message.Concat(snippets), Suffix));
+
+    private int Measure(IEnumerable<(SocialSnippet? Snippet, string Text)> parts) => parts.Sum(part => Rules.Count(part.Snippet, part.Text));
 
     /// <summary>
     /// The whole post as plain text.
     ///
     /// NB. Unless its rules show addresses, this doesn't say where links lead. Use <see cref="Compose()"/> to add them in the network's own way.
     /// </summary>
-    public string ComposeText() => ComposeText(Rules, Prefix, Message, Suffix);
-
-    private static string ComposeText(PostRenderRules rules, IEnumerable<SocialSnippet> prefix, IEnumerable<SocialSnippet> message, IEnumerable<SocialSnippet> suffix)
-    {
-        return string.Join(string.Empty, Compose(rules, prefix, message, suffix).Select(part => part.Text));
-    }
+    public string ComposeText() => string.Concat(Compose().Select(part => part.Text));
 
     /// <summary>
     /// The text of the post in parts, each with the snippet it came from.

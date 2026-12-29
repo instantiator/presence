@@ -248,9 +248,10 @@ public abstract class AbstractThreadComposer : IThreadComposer
         if (first != null && !string.IsNullOrWhiteSpace(first.Text)) { return (first, rest); }
 
         var word = snippet.Text?.Split(PostRules.SplitSnippetTextOn)[0] ?? string.Empty;
-        if (word.Length <= space || word.ToUri()?.UriIsHttp() != true) { return snippet.SplitWord(space, PostRules); }
+        var wordLength = PostRules.Count(null, word);
+        if (wordLength <= space || word.ToUri()?.UriIsHttp() != true) { return snippet.SplitWord(space, PostRules); }
 
-        var (address, afterAddress) = snippet.SplitWord(word.Length, PostRules);
+        var (address, afterAddress) = snippet.SplitWord(wordLength, PostRules);
         var link = new SocialSnippet(word, SnippetType.Link, word, address.Images);
         return (ShortenLink(link, space), afterAddress);
     }

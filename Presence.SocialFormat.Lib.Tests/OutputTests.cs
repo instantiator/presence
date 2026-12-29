@@ -31,6 +31,23 @@ public class OutputTests
     }
 
     [TestMethod]
+    public void JsonThread_LeavesOutTheLengthRule()
+    {
+        var sample = Sample();
+        var post = new CommonPost(0, sample.Threads[SocialNetwork.AT].Posts.First().Rules with { CountLength = (_, text) => 2 * text.Length })
+        {
+            Message = [new("Hello")]
+        };
+        sample.Threads[SocialNetwork.AT] = new(new() { Network = SocialNetwork.AT }, [post], true, null);
+        Assert.AreEqual(10, post.Length);
+
+        var written = ThreadCompositionResponseOutputWriter.Encode(OutputFormat.JSON, sample);
+
+        Assert.DoesNotContain("CountLength", written, StringComparison.OrdinalIgnoreCase);
+        Assert.AreEqual(5, Read(written).Threads[SocialNetwork.AT].Posts.Single().Length);
+    }
+
+    [TestMethod]
     public void JsonThread_ReadsBackTheSame()
     {
         var written = ThreadCompositionResponseOutputWriter.Encode(OutputFormat.JSON, Sample());

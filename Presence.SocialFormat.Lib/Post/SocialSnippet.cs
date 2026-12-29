@@ -90,7 +90,7 @@ public class SocialSnippet
         if (!MayDivide) { throw new InvalidOperationException($"Cannot divide a {SnippetType} snippet"); }
 
         // easy case - if the snippet fits in the current post, add it
-        if (string.IsNullOrWhiteSpace(Text) || Text.Length < space)
+        if (string.IsNullOrWhiteSpace(Text) || rules.Count(this, Text) < space)
         {
             return (this, null);
         }
@@ -124,7 +124,7 @@ public class SocialSnippet
         if (!MayDivide) { throw new InvalidOperationException($"Cannot divide a {SnippetType} snippet"); }
 
         var text = Text ?? string.Empty;
-        var length = LengthThatFits(text, space);
+        var length = LengthThatFits(text, space, rules);
         if (length == 0) { throw TooLarge(); }
 
         var rest = text[length..];
@@ -142,28 +142,31 @@ public class SocialSnippet
     ///
     /// Whole words are kept, unless the first word is too long by itself.
     /// </summary>
-    /// <exception cref="InvalidOperationException">The truncation mark doesn't fit.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The truncation mark doesn't fit, or shorter text doesn't help, eg. as the network also counts a long address.
+    /// </exception>
     internal SocialSnippet Truncate(int space, PostRenderRules rules)
     {
         if (!MayTruncate) { throw new InvalidOperationException($"Cannot truncate a {SnippetType} snippet"); }
-        if (string.IsNullOrWhiteSpace(Text) || Text.Length <= space)
+        if (string.IsNullOrWhiteSpace(Text) || rules.Count(this, Text) <= space)
         {
             return this;
         }
-        var textSpace = space - rules.TruncationMark.Length;
+        var textSpace = space - rules.Count(null, rules.TruncationMark);
         if (textSpace < 0) { throw TooLarge(); }
 
         var words = Text.Split(rules.SplitSnippetTextOn);
         var kept = string.Join(rules.WordSpace, words[..CountThatFit(words, textSpace, rules)]);
-        if (string.IsNullOrWhiteSpace(kept)) { kept = Text[..LengthThatFits(Text, textSpace)]; }
+        if (string.IsNullOrWhiteSpace(kept)) { kept = Text[..LengthThatFits(Text, textSpace, rules)]; }
+        var shortened = kept + rules.TruncationMark;
         // with no truncation mark, there may be nothing left to show
-        if (string.IsNullOrWhiteSpace(kept + rules.TruncationMark)) { throw TooLarge(); }
+        if (string.IsNullOrWhiteSpace(shortened) || rules.Count(this, shortened) > space) { throw TooLarge(); }
 
         return new SocialSnippet
         {
             SnippetType = SnippetType,
             Reference = Reference,
-            Text = kept + rules.TruncationMark,
+            Text = shortened,
             Images = Images,
             NoSpaceBefore = NoSpaceBefore
         };
@@ -183,21 +186,41 @@ public class SocialSnippet
     private SocialSnippet? Remainder(string text) =>
         string.IsNullOrWhiteSpace(text) ? null : new SocialSnippet(text, SnippetType, Reference);
 
-    /// <summary>How many of the first words fit in the space, once joined together.</summary>
-    private static int CountThatFit(string[] words, int space, PostRenderRules rules)
+    /// <summary>
+    /// How many of the first words fit in the space, once joined together.
+    ///
+    /// NB. Only the first is counted as part of this snippet, so that a link's address is counted once.
+    /// </summary>
+    private int CountThatFit(string[] words, int space, PostRenderRules rules)
     {
         var length = 0;
         for (var count = 0; count < words.Length; count++)
         {
-            length += (count > 0 ? rules.WordSpace.Length : 0) + words[count].Length;
+            length += count == 0
+                ? rules.Count(this, words[count])
+                : rules.Count(null, rules.WordSpace) + rules.Count(null, words[count]);
             if (length > space) { return count; }
         }
         return words.Length;
     }
 
-    /// <summary>Cuts only between visible characters, as anywhere else could break an emoji or accent in two.</summary>
-    private static int LengthThatFits(string text, int space) =>
-        StringInfo.ParseCombiningCharacters(text).Append(text.Length).LastOrDefault(end => end <= space);
+    /// <summary>
+    /// How many of the first characters fit in the space, cutting only between visible characters, as anywhere else
+    /// could break an emoji or accent in two.
+    /// </summary>
+    private int LengthThatFits(string text, int space, PostRenderRules rules)
+    {
+        var end = 0;
+        var used = 0;
+        while (end < text.Length)
+        {
+            var character = StringInfo.GetNextTextElement(text, end);
+            used += rules.Count(end == 0 ? this : null, character);
+            if (used > space) { break; }
+            end += character.Length;
+        }
+        return end;
+    }
 
     /// <summary>The text to show in a post. Empty for a break or an image.</summary>
     internal string Compose(PostRenderRules rules)
