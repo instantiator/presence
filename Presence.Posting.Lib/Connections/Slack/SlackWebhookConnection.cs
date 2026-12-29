@@ -41,7 +41,8 @@ public class SlackWebhookConnection : AbstractNetworkConnection
 
         if (!response.IsSuccessful)
         {
-            throw new HttpRequestException($"{response.ErrorMessage}, posting to Slack webhook: {Webhook}", response.ErrorException, response.StatusCode);
+            // Anyone with the webhook's address can post to it, so it mustn't appear in errors
+            throw new HttpRequestException($"Posting to Slack failed: {response.StatusCode} {response.Content}".TrimEnd(), response.ErrorException, response.StatusCode);
         }
 
         // Incoming webhooks don't return the post's ts, so the reference can't identify it (see #37)

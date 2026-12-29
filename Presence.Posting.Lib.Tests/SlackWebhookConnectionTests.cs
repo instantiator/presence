@@ -19,25 +19,36 @@ public class SlackWebhookConnectionTests
         return $"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}/";
     }
 
-    /// <summary>Stands in for the webhook on this machine, so that the real request body can be read.</summary>
+    /// <summary>Starts a stand-in for the webhook on this machine.</summary>
+    private static HttpListener StartWebhook(string url)
+    {
+        var webhook = new HttpListener();
+        webhook.Prefixes.Add(url);
+        webhook.Start();
+        return webhook;
+    }
+
+    private static async Task<SlackWebhookConnection> ConnectTo(string webhookUrl)
+    {
+        var connection = new SlackWebhookConnection(new SlackWebhookAccount("TEST", new Dictionary<NetworkCredentialType, string?>
+        {
+            { NetworkCredentialType.IncomingWebhookUrl, webhookUrl }
+        }));
+        await connection.ConnectAsync();
+        return connection;
+    }
+
+    private static CommonPost CreatePost(params SocialSnippet[] message)
+        => new(0, SlackThreadComposer.SlackPostRenderRules) { Message = message };
+
     [TestMethod]
     public async Task Post_SendsOnlyTheMrkdwnText()
     {
         var url = FreeLocalUrl();
-        using var webhook = new HttpListener();
-        webhook.Prefixes.Add(url);
-        webhook.Start();
-        var connection = new SlackWebhookConnection(new SlackWebhookAccount("TEST", new Dictionary<NetworkCredentialType, string?>
-        {
-            { NetworkCredentialType.IncomingWebhookUrl, url }
-        }));
-        await connection.ConnectAsync();
-        var post = new CommonPost(0, SlackThreadComposer.SlackPostRenderRules)
-        {
-            Message = [new("a < b"), new("here", SnippetType.Link, "https://example.com/?a=1&b=2")]
-        };
+        using var webhook = StartWebhook(url);
+        var connection = await ConnectTo(url);
 
-        var posting = connection.PostAsync(post);
+        var posting = connection.PostAsync(CreatePost(new("a < b"), new("here", SnippetType.Link, "https://example.com/?a=1&b=2")));
         var request = await webhook.GetContextAsync().WaitAsync(TimeSpan.FromSeconds(10));
         var body = await JsonSerializer.DeserializeAsync<JsonElement>(request.Request.InputStream);
         request.Response.Close();
@@ -46,5 +57,23 @@ public class SlackWebhookConnectionTests
         var sent = body.EnumerateObject().Single();
         Assert.AreEqual("text", sent.Name);
         Assert.AreEqual("a &lt; b <https://example.com/?a=1&amp;b=2|here>", sent.Value.GetString());
+    }
+
+    [TestMethod]
+    public async Task FailedPost_GivesSlacksReason_WithoutTheWebhookAddress()
+    {
+        var url = FreeLocalUrl();
+        using var webhook = StartWebhook(url);
+        var connection = await ConnectTo($"{url}services/SECRET");
+
+        var posting = connection.PostAsync(CreatePost(new SocialSnippet("Hello")));
+        var request = await webhook.GetContextAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        request.Response.StatusCode = (int)HttpStatusCode.NotFound;
+        request.Response.Close("no_service"u8.ToArray(), willBlock: true);
+
+        var error = await Assert.ThrowsExactlyAsync<HttpRequestException>(() => posting);
+        Assert.AreEqual("Posting to Slack failed: NotFound no_service", error.Message);
+        Assert.AreEqual(HttpStatusCode.NotFound, error.StatusCode);
+        Assert.DoesNotContain("SECRET", error.ToString());
     }
 }
