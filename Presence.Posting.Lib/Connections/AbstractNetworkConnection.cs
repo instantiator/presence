@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Presence.Posting.Lib.Constants;
 using Presence.SocialFormat.Lib.Networks;
 using Presence.SocialFormat.Lib.Post;
@@ -15,13 +14,12 @@ public abstract class AbstractNetworkConnection : INetworkConnection
 {
     private long? lastRequest;
 
-    [SetsRequiredMembers]
     protected AbstractNetworkConnection(INetworkAccount account)
     {
         Account = account;
     }
 
-    public required INetworkAccount Account { get; init; }
+    public INetworkAccount Account { get; }
     public SocialNetwork Network => Account.SocialNetwork;
     public string Prefix => Account.AccountPrefix;
     public abstract bool Connected { get; }

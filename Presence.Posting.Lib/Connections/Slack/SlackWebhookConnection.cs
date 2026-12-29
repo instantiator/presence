@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Net.Mime;
 using System.Text;
 using System.Text.Json;
@@ -18,7 +17,6 @@ public class SlackWebhookConnection : AbstractNetworkConnection
     private Uri? webhook;
     private HttpClient? client;
 
-    [SetsRequiredMembers]
     public SlackWebhookConnection(SlackWebhookAccount account) : base(account)
     {
     }

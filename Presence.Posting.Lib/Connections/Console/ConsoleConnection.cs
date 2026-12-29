@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Presence.Posting.Lib.Constants;
 using Presence.SocialFormat.Lib.Post;
 
@@ -6,7 +5,6 @@ namespace Presence.Posting.Lib.Connections.Console;
 
 public class ConsoleConnection : AbstractNetworkConnection
 {
-    [SetsRequiredMembers]
     public ConsoleConnection(ConsoleAccount account) : base(account)
     {
     }

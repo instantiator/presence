@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using Presence.Posting.Lib.Constants;
 using Presence.SocialFormat.Lib.Helpers;
@@ -28,14 +27,12 @@ public class ATConnection : AbstractNetworkConnection
     private readonly HttpMessageHandler? handler;
     private AtProtoClient? client;
 
-    [SetsRequiredMembers]
     public ATConnection(ATAccount account) : this(account, null)
     {
     }
 
     /// <param name="account">The account to connect to.</param>
     /// <param name="handler">Replaces the network, for testing.</param>
-    [SetsRequiredMembers]
     internal ATConnection(ATAccount account, HttpMessageHandler? handler) : base(account)
     {
         this.handler = handler;
