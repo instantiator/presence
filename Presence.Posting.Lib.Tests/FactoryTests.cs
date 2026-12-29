@@ -3,6 +3,7 @@ using Presence.Posting.Lib.Connections;
 using Presence.Posting.Lib.Connections.AT;
 using Presence.Posting.Lib.Connections.Console;
 using Presence.Posting.Lib.Connections.Slack;
+using Presence.Posting.Lib.Constants;
 using Presence.SocialFormat.Lib.Networks;
 
 namespace Presence.Posting.Lib.Tests;
@@ -44,16 +45,16 @@ public class FactoryTests
     [TestMethod]
     public void ConnectionFactory_UnsupportedNetwork_ThrowsNotSupportedException()
     {
-        var credentials = new Dictionary<Presence.Posting.Lib.Constants.NetworkCredentialType, string?>();
+        var credentials = new Dictionary<NetworkCredentialType, string?>();
         Assert.ThrowsExactly<NotSupportedException>(() => ConnectionFactory.CreateConnection("TEST", (SocialNetwork)999, credentials));
     }
 
     [TestMethod]
     public void ConnectionFactory_CredentialForAnotherNetwork_ThrowsOriginalError()
     {
-        var credentials = new Dictionary<Presence.Posting.Lib.Constants.NetworkCredentialType, string?>
+        var credentials = new Dictionary<NetworkCredentialType, string?>
         {
-            [Presence.Posting.Lib.Constants.NetworkCredentialType.PrintPrefix] = "TEST> "
+            [NetworkCredentialType.PrintPrefix] = "TEST> "
         };
         var ex = Assert.ThrowsExactly<ArgumentException>(() => ConnectionFactory.CreateConnection("TEST", SocialNetwork.AT, credentials));
         Assert.Contains("PrintPrefix", ex.Message);

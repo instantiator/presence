@@ -1,63 +1,49 @@
 using System.Collections.Frozen;
-using System.Reflection;
 using Presence.SocialFormat.Lib.Thread.Composition;
 
 namespace Presence.SocialFormat.Lib.Networks;
 
 /// <summary>
-/// Discovers and creates <see cref="IThreadComposer"/> instances for supported social networks.
+/// Creates the <see cref="IThreadComposer"/> for a social network.
+///
+/// Composers are found by reflection, so this doesn't need to change when a network is added.
 /// </summary>
 public class ComposerFactory
 {
-    private static readonly FrozenDictionary<SocialNetwork, Func<IThreadComposer>> Composers = DiscoverComposers();
+    private static readonly FrozenDictionary<SocialNetwork, Type> ComposerTypes = typeof(ComposerFactory).Assembly
+        .GetTypes()
+        .Where(IsNetworkComposer)
+        .ToFrozenDictionary(type => Create(type).Identity.Network);
 
     /// <summary>
-    /// Social networks with a discovered <see cref="IThreadComposer"/> implementation.
+    /// The social networks that threads can be composed for.
     /// </summary>
-    public static IReadOnlyCollection<SocialNetwork> SupportedNetworks => Composers.Keys;
+    public static IReadOnlyCollection<SocialNetwork> SupportedNetworks => ComposerTypes.Keys;
 
     /// <summary>
-    /// Creates a new <see cref="IThreadComposer"/> for <paramref name="network"/>.
+    /// Creates a new composer for a network, with its default rules.
     /// </summary>
+    /// <exception cref="NotSupportedException">There is no composer for the network.</exception>
     public static IThreadComposer ForNetwork(SocialNetwork network)
-        => Composers.TryGetValue(network, out var create)
-            ? create()
+        => ComposerTypes.TryGetValue(network, out var type)
+            ? Create(type)
             : throw new NotSupportedException($"No composer implemented for network: {network}");
 
-    private static FrozenDictionary<SocialNetwork, Func<IThreadComposer>> DiscoverComposers()
+    /// <summary>
+    /// Whether a type composes threads for one particular network.
+    ///
+    /// NB. <see cref="SimpleThreadComposer"/> doesn't: it's the base for those that do, and works with any network.
+    /// </summary>
+    private static bool IsNetworkComposer(Type type)
+        => type.IsAssignableTo(typeof(IThreadComposer)) && !type.IsAbstract && type != typeof(SimpleThreadComposer);
+
+    /// <summary>
+    /// Creates a composer, using the default value of each constructor parameter.
+    /// </summary>
+    private static IThreadComposer Create(Type composerType)
     {
-        var factories = new Dictionary<SocialNetwork, Func<IThreadComposer>>();
-
-        foreach (var type in typeof(ComposerFactory).Assembly.GetTypes())
-        {
-            if (type.IsAbstract || type.IsInterface || type == typeof(SimpleThreadComposer))
-            {
-                continue;
-            }
-
-            if (!typeof(IThreadComposer).IsAssignableFrom(type))
-            {
-                continue;
-            }
-
-            var ctor = type
-                .GetConstructors(BindingFlags.Public | BindingFlags.Instance)
-                .FirstOrDefault(c => c.GetParameters().All(p => p.IsOptional));
-
-            if (ctor is null)
-            {
-                continue;
-            }
-
-            var defaultArgs = ctor
-                .GetParameters()
-                .Select(p => p.HasDefaultValue ? p.DefaultValue : null)
-                .ToArray();
-
-            var probe = (IThreadComposer)ctor.Invoke(defaultArgs);
-            factories[probe.Identity.Network] = () => (IThreadComposer)ctor.Invoke(defaultArgs);
-        }
-
-        return factories.ToFrozenDictionary();
+        var constructor = composerType.GetConstructors().Single();
+        var defaults = constructor.GetParameters().Select(parameter => parameter.DefaultValue).ToArray();
+        return (IThreadComposer)constructor.Invoke(defaults);
     }
 }

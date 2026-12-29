@@ -11,16 +11,23 @@ using Presence.SocialFormat.Lib.Networks;
 namespace Presence.Posting.Lib.Connections;
 
 /// <summary>
-/// Discovers and creates <see cref="INetworkConnection"/> instances for supported social networks.
+/// Creates the <see cref="INetworkConnection"/> for an account on a social network.
+///
+/// Connections are found by reflection, so this doesn't need to change when a network is added.
+/// Each connection class needs one public constructor, which accepts its own type of account.
 /// </summary>
 public class ConnectionFactory
 {
-    private static readonly FrozenDictionary<SocialNetwork, Func<string, IDictionary<NetworkCredentialType, string?>, INetworkConnection>> Connections = DiscoverConnections();
+    private static readonly FrozenDictionary<SocialNetwork, NetworkTypes> Networks = typeof(ConnectionFactory).Assembly
+        .GetTypes()
+        .Where(type => type.IsAssignableTo(typeof(INetworkConnection)) && !type.IsAbstract)
+        .Select(connectionType => new NetworkTypes(AccountTypeFor(connectionType), connectionType))
+        .ToFrozenDictionary(types => NetworkOf(types.Account));
 
     /// <summary>
-    /// Social networks with discovered <see cref="INetworkAccount"/> and <see cref="INetworkConnection"/> implementations.
+    /// The social networks that can be connected to.
     /// </summary>
-    public static IReadOnlyCollection<SocialNetwork> SupportedNetworks => Connections.Keys;
+    public static IReadOnlyCollection<SocialNetwork> SupportedNetworks => Networks.Keys;
 
     public static IEnumerable<INetworkConnection> CreateConnections(IDictionary env)
     {
@@ -28,10 +35,21 @@ public class ConnectionFactory
         return environment.Keys.SelectMany((prefix) => environment[prefix].Keys.Select((network) => CreateConnection(prefix, network, environment[prefix][network])));
     }
 
+    /// <summary>
+    /// Creates a connection for one account. It isn't connected yet.
+    /// </summary>
+    /// <exception cref="NotSupportedException">There is no connection for the network.</exception>
+    /// <exception cref="ArgumentException">A credential doesn't belong to the network.</exception>
     public static INetworkConnection CreateConnection(string prefix, SocialNetwork network, IDictionary<NetworkCredentialType, string?> credentials)
-        => Connections.TryGetValue(network, out var create)
-            ? create(prefix, credentials)
-            : throw new NotSupportedException($"Network {network} is not supported.");
+    {
+        if (!Networks.TryGetValue(network, out var types))
+        {
+            throw new NotSupportedException($"Network {network} is not supported.");
+        }
+
+        var account = Create<INetworkAccount>(types.Account, prefix, credentials);
+        return Create<INetworkConnection>(types.Connection, account);
+    }
 
     public static ConsoleConnection CreateConsole(string prefix, IDictionary<NetworkCredentialType, string?> credentials)
         => new ConsoleConnection(new ConsoleAccount(prefix, credentials));
@@ -42,59 +60,26 @@ public class ConnectionFactory
     public static SlackWebhookConnection CreateSlackWebhook(string prefix, IDictionary<NetworkCredentialType, string?> credentials)
         => new SlackWebhookConnection(new SlackWebhookAccount(prefix, credentials));
 
-    private static FrozenDictionary<SocialNetwork, Func<string, IDictionary<NetworkCredentialType, string?>, INetworkConnection>> DiscoverConnections()
-    {
-        var assemblyTypes = typeof(ConnectionFactory).Assembly.GetTypes();
-        var emptyCredentials = new Dictionary<NetworkCredentialType, string?>();
+    /// <summary>
+    /// The type of account that a connection's constructor accepts.
+    /// </summary>
+    private static Type AccountTypeFor(Type connectionType)
+        => connectionType.GetConstructors().Single().GetParameters().Single().ParameterType;
 
-        var connectionConstructors = assemblyTypes
-            .Where(t => !t.IsAbstract && !t.IsInterface && typeof(INetworkConnection).IsAssignableFrom(t))
-            .SelectMany(t => t.GetConstructors(BindingFlags.Public | BindingFlags.Instance)
-                .Where(c => c.GetParameters().Length == 1 && typeof(INetworkAccount).IsAssignableFrom(c.GetParameters()[0].ParameterType)))
-            .ToList();
+    /// <summary>
+    /// The network that a type of account belongs to. Only an instance can say, so this creates an empty one.
+    /// </summary>
+    private static SocialNetwork NetworkOf(Type accountType)
+        => Create<INetworkAccount>(accountType, string.Empty, new Dictionary<NetworkCredentialType, string?>()).SocialNetwork;
 
-        var factories = new Dictionary<SocialNetwork, Func<string, IDictionary<NetworkCredentialType, string?>, INetworkConnection>>();
+    /// <summary>
+    /// Calls a type's only public constructor. Errors it throws reach the caller unchanged.
+    /// </summary>
+    private static T Create<T>(Type type, params object[] arguments)
+        => (T)type.GetConstructors().Single().Invoke(BindingFlags.DoNotWrapExceptions, null, arguments, null);
 
-        foreach (var accountType in assemblyTypes)
-        {
-            if (accountType.IsAbstract || accountType.IsInterface || !typeof(INetworkAccount).IsAssignableFrom(accountType))
-            {
-                continue;
-            }
-
-            var accountCtor = accountType
-                .GetConstructors(BindingFlags.Public | BindingFlags.Instance)
-                .FirstOrDefault(c =>
-                {
-                    var parameters = c.GetParameters();
-                    return parameters.Length == 2
-                        && parameters[0].ParameterType == typeof(string)
-                        && parameters[1].ParameterType.IsAssignableFrom(typeof(Dictionary<NetworkCredentialType, string?>));
-                });
-
-            if (accountCtor is null)
-            {
-                continue;
-            }
-
-            var probeAccount = (INetworkAccount)accountCtor.Invoke([string.Empty, emptyCredentials]);
-            var network = probeAccount.SocialNetwork;
-
-            var connectionCtor = connectionConstructors.FirstOrDefault(c => c.GetParameters()[0].ParameterType == accountType);
-
-            if (connectionCtor is null)
-            {
-                continue;
-            }
-
-            factories[network] = (prefix, credentials) =>
-            {
-                // Let errors about bad credentials reach the user as they were thrown
-                var account = (INetworkAccount)accountCtor.Invoke(BindingFlags.DoNotWrapExceptions, null, [prefix, credentials], null);
-                return (INetworkConnection)connectionCtor.Invoke(BindingFlags.DoNotWrapExceptions, null, [account], null);
-            };
-        }
-
-        return factories.ToFrozenDictionary();
-    }
+    /// <summary>
+    /// The types that represent an account on a network, and a connection to it.
+    /// </summary>
+    private sealed record NetworkTypes(Type Account, Type Connection);
 }

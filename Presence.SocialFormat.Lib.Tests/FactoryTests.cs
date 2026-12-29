@@ -17,22 +17,19 @@ public class FactoryTests
     }
 
     [TestMethod]
-    public void ComposerFactory_CanCreate_AllThreadComposers()
+    [DataRow(SocialNetwork.Console, typeof(ConsoleThreadComposer))]
+    [DataRow(SocialNetwork.AT, typeof(ATThreadComposer))]
+    [DataRow(SocialNetwork.SlackWebhook, typeof(SlackThreadComposer))]
+    public void ComposerFactory_CanCreate_ThreadComposer(SocialNetwork network, Type expectedType)
     {
-        foreach (var network in Enum.GetValues<SocialNetwork>())
-        {
-            var first = ComposerFactory.ForNetwork(network);
-            var second = ComposerFactory.ForNetwork(network);
-
-            Assert.IsNotNull(first, $"ComposerFactory could not create an IThreadComposer for: {network}");
-            Assert.AreEqual(network, first.Identity.Network);
-            Assert.AreNotSame(first, second);
-        }
-
-        Assert.IsInstanceOfType<ConsoleThreadComposer>(ComposerFactory.ForNetwork(SocialNetwork.Console));
-        Assert.IsInstanceOfType<ATThreadComposer>(ComposerFactory.ForNetwork(SocialNetwork.AT));
-        Assert.IsInstanceOfType<SlackThreadComposer>(ComposerFactory.ForNetwork(SocialNetwork.SlackWebhook));
+        var composer = ComposerFactory.ForNetwork(network);
+        Assert.IsInstanceOfType(composer, expectedType);
+        Assert.AreEqual(network, composer.Identity.Network);
     }
+
+    [TestMethod]
+    public void ComposerFactory_CreatesNewComposer_EachTime()
+        => Assert.AreNotSame(ComposerFactory.ForNetwork(SocialNetwork.Console), ComposerFactory.ForNetwork(SocialNetwork.Console));
 
     [TestMethod]
     public void ComposerFactory_UnsupportedNetwork_ThrowsNotSupportedException()
