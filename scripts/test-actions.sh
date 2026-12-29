@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Tests the shell code of the format-thread and post-thread actions, with stand-ins for the tools they run.
+# Tests the shell code of the format-thread and post-thread actions, and the script that downloads their tools.
+# Stand-ins replace the tools, the system and the internet.
 # Usage: scripts/test-actions.sh
 set -euo pipefail
 
@@ -105,3 +106,91 @@ run post-thread "" 1 THREAD="$THREAD"
 expect "post-thread fails, if the tool prints nothing" 1 "$STATUS"
 
 expect "nothing in a post was run as a command" "missing" "$([ -e hacked ] && echo found || echo missing)"
+
+# The download script's stand-ins are kept apart, so that nothing else uses them.
+# curl keeps the address it's asked for, and gives the list of releases or a small zip.
+mkdir -p fakes "release/linux-x64/self-contained" "release/win-x64/self-contained"
+cat > fakes/uname << 'FAKE'
+#!/usr/bin/env bash
+case $1 in
+-s) echo "$FAKE_OS" ;;
+-m) echo "$FAKE_ARCH" ;;
+-sm) echo "$FAKE_OS $FAKE_ARCH" ;;
+esac
+FAKE
+cat > fakes/curl << 'FAKE'
+#!/usr/bin/env bash
+if [ "$2" != -o ]; then
+  cat releases.json
+elif [[ $4 == */0.3.4/* ]]; then
+  echo "$4" > downloaded
+  cp old.zip "$3"
+else
+  echo "$4" > downloaded
+  cp new.zip "$3"
+fi
+FAKE
+chmod +x fakes/*
+for tool in Presence.SocialFormat.Console Presence.Posting.Console; do
+  echo new | tee "$tool" > "$tool.exe"
+  echo old | tee "release/linux-x64/self-contained/$tool" > "release/win-x64/self-contained/$tool.exe"
+done
+zip -q new.zip Presence.*
+zip -qr old.zip release
+
+# Lists releases, newest first: releases <version>:<asset>[,<asset>...]...
+releases() {
+  printf '%s\n' "$@" | jq -nR '[inputs | split(":") | .[0] as $tag | {tag_name: $tag, assets: (.[1] | split(",")
+    | map({name: ., browser_download_url: "https://example.com/\($tag)/\(.)"}))}]' > releases.json
+}
+
+# Runs the download script: download <os> <architecture> [parameters...]
+download() {
+  local os=$1 arch=$2
+  shift 2
+  rm -rf downloaded target
+  STATUS=0
+  FAKE_OS=$os FAKE_ARCH=$arch PATH="$PWD/fakes:$PATH" \
+    "$ROOT/download-latest-binaries.sh" --target-directory target "$@" > log 2>&1 || STATUS=$?
+}
+
+# The systems in a release from 0.4.0
+ALL=Presence.zip,Presence-linux-x64.zip,Presence-linux-arm64.zip,Presence-osx-x64.zip,Presence-osx-arm64.zip,Presence-win-x64.zip
+
+releases "0.4.0:$ALL"
+while read -r os arch system; do
+  download "$os" "$arch"
+  expect "the script picks $system on $os $arch" "0 https://example.com/0.4.0/Presence-$system.zip" "$STATUS $(cat downloaded)"
+done << 'SYSTEMS'
+Linux x86_64 linux-x64
+Linux aarch64 linux-arm64
+Darwin x86_64 osx-x64
+Darwin arm64 osx-arm64
+MINGW64_NT-10.0 x86_64 win-x64
+SYSTEMS
+expect "the script extracts only the two tools" "Presence.Posting.Console.exe Presence.SocialFormat.Console.exe" "$(cd target && echo *)"
+
+download Linux x86_64 --system osx-arm64
+expect "the script uses --system instead, if given" "https://example.com/0.4.0/Presence-osx-arm64.zip" "$(cat downloaded)"
+expect "the script makes the tools executable" yes "$([ -x target/Presence.Posting.Console ] && echo yes)"
+
+releases "0.11.0-rc.1:$ALL" "0.9.0:$ALL" "0.10.0:$ALL"
+download Linux aarch64
+expect "the script picks the highest version, and ignores release candidates" "https://example.com/0.10.0/Presence-linux-arm64.zip" "$(cat downloaded)"
+
+releases "0.5.0:Presence.zip" "0.4.0:$ALL"
+download Linux aarch64
+expect "the script skips a release that has no zip for the system yet" "https://example.com/0.4.0/Presence-linux-arm64.zip" "$(cat downloaded)"
+
+releases "0.4.0:Presence.zip" "0.3.4:Presence.zip"
+for os in Linux MINGW64_NT-10.0; do
+  download "$os" x86_64
+  expect "the script uses 0.3.4 for x64 on $os, if no release has a zip per system" \
+    "0 https://github.com/instantiator/presence/releases/download/0.3.4/Presence.zip old" "$STATUS $(cat downloaded) $(cat target/Presence.Posting.Console*)"
+done
+
+download Darwin arm64
+expect "the script explains that there are no binaries for the system" "1 No release has binaries for osx-arm64 yet." "$STATUS $(cat log)"
+
+download FreeBSD amd64
+expect "the script refuses a system it doesn't know" "1 There are no binaries for this system: FreeBSD amd64" "$STATUS $(head -1 log)"
