@@ -56,7 +56,7 @@ Presence.SocialFormat.Console -f thread.md -n Slack | Presence.Posting.Console -
 
 Images are shown below the text of a post. Each must be a PNG, JPEG or GIF, on your computer or on the web, with up to 2,000 characters of alt text. Presence uploads them to Slack, which takes a second or two to process them, so these posts are a little slower.
 
-If you delete a post, its images stay in Slack's storage, where only the app can see them.
+If you delete a post, its images stay in Slack's storage, and other people may still be able to see them.
 
 ## Set up `SlackWebhook`
 
