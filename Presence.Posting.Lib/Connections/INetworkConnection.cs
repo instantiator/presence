@@ -12,7 +12,7 @@ namespace Presence.Posting.Lib.Connections;
 /// </summary>
 public interface INetworkConnection : IAsyncDisposable
 {
-    /// <summary>The network that the account is on.</summary>
+    /// <summary>Where the account is, eg. <see cref="SocialNetwork.AT"/> for Bluesky.</summary>
     public SocialNetwork Network { get; }
 
     /// <summary>Your own name for the account, eg. <c>TEST1</c>.</summary>

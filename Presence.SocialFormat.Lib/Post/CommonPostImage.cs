@@ -1,6 +1,6 @@
 namespace Presence.SocialFormat.Lib.Post;
 
-/// <summary>An image attached to a post.</summary>
+/// <summary>A picture to upload with a post, and its description.</summary>
 public class CommonPostImage
 {
     /// <summary>The address of the image: <c>https://</c> for the web, or <c>file:</c> for a file on this computer.</summary>

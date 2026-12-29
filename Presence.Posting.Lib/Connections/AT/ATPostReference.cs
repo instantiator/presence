@@ -36,7 +36,7 @@ public partial class ATPostReference : INetworkPostReference
     [GeneratedRegex(@"^at://(?<did>did:[^/\s]+)/[^/\s]+/(?<rkey>[^/\s]+)\z")]
     private static partial Regex PostUriRegex();
 
-    /// <summary>The server the post was sent to.</summary>
+    /// <summary>Where the post was sent, eg. <c>bsky.social</c>.</summary>
     public string Server { get; }
 
     /// <summary>The handle of the post's author, eg. <c>someone.bsky.social</c>.</summary>

@@ -9,7 +9,7 @@ public class ThreadPostSummary
     /// <summary>Your own name for the account, eg. <c>TEST1</c>.</summary>
     public required string AccountPrefix { get; init; }
 
-    /// <summary>The network that the account is on.</summary>
+    /// <summary>Where the account is, eg. <see cref="SocialNetwork.AT"/> for Bluesky.</summary>
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public required SocialNetwork Network { get; init; }
 
@@ -19,7 +19,7 @@ public class ThreadPostSummary
     /// <summary>What the network calls each post that was sent, in order. If posting failed part way, these are the posts before the problem.</summary>
     public IEnumerable<IDictionary<string, string?>>? PostReferences { get; init; }
 
-    /// <summary>The number of posts that were sent.</summary>
+    /// <summary>How many were sent, even if the thread then failed. Null if posting never began.</summary>
     public int? Posts { get; init; }
 
     /// <summary>Why posting failed. Null if it succeeded.</summary>

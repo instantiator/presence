@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace Presence.SocialFormat.Lib.IO;
 
-/// <summary>The JSON that the tools read and write.</summary>
+/// <summary>Shared by everything that reads or writes requests and threads, so that one tool understands another.</summary>
 internal static class JsonFormat
 {
     /// <summary>

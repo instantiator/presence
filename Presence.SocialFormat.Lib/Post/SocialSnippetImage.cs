@@ -1,6 +1,6 @@
 namespace Presence.SocialFormat.Lib.Post
 {
-    /// <summary>An image that belongs with a snippet.</summary>
+    /// <summary>A picture to upload with whichever post its snippet ends up in, and its description.</summary>
     public class SocialSnippetImage
     {
         /// <summary>The address of the image: <c>https://</c> for the web, or <c>file:</c> for a file on this computer.</summary>

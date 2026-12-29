@@ -1,6 +1,6 @@
 namespace Presence.SocialFormat.Lib.Networks;
 
-/// <summary>The kinds of social network that Presence knows about.</summary>
+/// <summary>Where threads can be posted.</summary>
 public enum SocialNetwork
 {
     // Each needs a composer in this project, and an account and a connection in Presence.Posting.Lib. Tests check for them.

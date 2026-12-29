@@ -31,7 +31,7 @@ public class CommonPost
     /// <summary>What comes after the message, such as tags.</summary>
     public IEnumerable<SocialSnippet> Suffix { get; set; } = new List<SocialSnippet>();
 
-    /// <summary>The images to attach.</summary>
+    /// <summary>Attached alongside the text, in this order. The network's rules limit how many there can be.</summary>
     public IList<CommonPostImage> Images { get; set; } = new List<CommonPostImage>();
 
     /// <summary>The number of characters in the composed text, as <see cref="string.Length"/> counts them.</summary>

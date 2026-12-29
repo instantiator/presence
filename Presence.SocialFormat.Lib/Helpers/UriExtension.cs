@@ -7,7 +7,7 @@ namespace Presence.SocialFormat.Lib.Helpers;
 /// <summary>What a file or web address leads to.</summary>
 public struct UriMetadata
 {
-    /// <summary>The address that was looked up.</summary>
+    /// <summary>What was looked up. If a site redirects, this is still the original address.</summary>
     public required Uri Uri { get; init; }
     /// <summary>Whether it leads to an image, going by its type or its file extension.</summary>
     public required bool IsImage { get; init; }

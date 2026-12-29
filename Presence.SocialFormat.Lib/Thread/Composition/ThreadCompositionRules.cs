@@ -35,12 +35,12 @@ public readonly record struct ThreadCompositionRules
     /// <summary>Whether to leave out the number if there is only one post.</summary>
     public required bool OnlyCountThreads { get; init; }
 
-    /// <summary>The most images a post can have.</summary>
+    /// <summary>The limit for each post. <see cref="ImageOverflowRule"/> says what happens to the rest.</summary>
     public required int MaxImagesPerPost { get; init; }
 
-    /// <summary>What to do with any more images than that.</summary>
+    /// <summary>What to do with images over the limit.</summary>
     public required ImageOverflowRule ImageOverflowRule { get; init; }
 
-    /// <summary>The message of a post that was added only to hold images.</summary>
+    /// <summary>What to say in a post that was added only for images, eg. <c>(continued...)</c>.</summary>
     public required string ImageOverflowText { get; init; }
 }
