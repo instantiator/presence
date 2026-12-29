@@ -22,8 +22,14 @@ public class DiscordMarkdownTests
     }
 
     [TestMethod]
-    public void LinkText_CannotEndTheLink()
-        => Assert.AreEqual(@"[a \[b\] \\ c](https://example.com)", Compose(Link(@"a [b] \ c", "https://example.com")));
+    [DataRow(@"a [b] \ c", @"[a [b] \ c](https://example.com/1)")]
+    [DataRow("https://example.com", "https://example.com/1")]
+    [DataRow("HTTPS://example.com", "https://example.com/1")]
+    [DataRow("as on https://example.com today", "as on https://example.com today (https://example.com/1)")]
+    [DataRow("a ] b", "a ] b (https://example.com/1)")]
+    [DataRow("a [ b", "a [ b (https://example.com/1)")]
+    public void LinkText_IsLinked_OnlyIfDiscordCan(string text, string expected)
+        => Assert.AreEqual(expected, Compose(Link(text, "https://example.com/1")));
 
     [TestMethod]
     public void Address_CannotEndTheLink()

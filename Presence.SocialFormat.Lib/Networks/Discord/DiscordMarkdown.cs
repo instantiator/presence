@@ -25,19 +25,29 @@ public static partial class DiscordMarkdown
     /// <summary>The length of one part of a post as it's sent, for <see cref="PostRenderRules.CountLength"/>.</summary>
     internal static int CountLength(SocialSnippet? snippet, string text) => Write(snippet, text).Length;
 
-    /// <summary>
-    /// Writes one part of the post; <paramref name="snippet"/> is null for the space joining two snippets.
-    ///
-    /// Discord makes a link of an address by itself, so that is left as it is.
-    /// </summary>
+    /// <summary>Writes one part of the post; <paramref name="snippet"/> is null for the space joining two snippets.</summary>
     private static string Write(SocialSnippet? snippet, string text)
-        => snippet?.SnippetType == SnippetType.Link && text != snippet.Reference
-            ? $"[{LinkControls().Replace(text, @"\$0")}]({EscapeUrl(snippet.Reference ?? string.Empty)})"
-            : text;
+        => snippet?.SnippetType == SnippetType.Link ? WriteLink(text, snippet.Reference ?? string.Empty) : text;
 
-    /// <summary>What would end a link's text early.</summary>
-    [GeneratedRegex(@"[\\\[\]]")]
-    private static partial Regex LinkControls();
+    /// <summary>
+    /// Writes a link, showing its text if Discord can.
+    ///
+    /// Discord makes a link of any address by itself, so an address needs nothing around it.
+    /// </summary>
+    private static string WriteLink(string text, string address)
+    {
+        if (text == address) { return address; }
+        if (LinkableText().IsMatch(text)) { return $"[{text}]({EscapeUrl(address)})"; }
+        return text.ToUri()?.UriIsHttp() == true ? address : $"{text} ({EscapeUrl(address)})";
+    }
+
+    /// <summary>
+    /// Text that can be a link: it holds no web address, and any square brackets are in pairs. Discord shows the markdown of any other.
+    ///
+    /// NB. Escaping the brackets doesn't help, as Discord shows the backslashes.
+    /// </summary>
+    [GeneratedRegex(@"^(?!.*https?://)([^\[\]]|\[[^\[\]]*\])+$", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    private static partial Regex LinkableText();
 
     /// <summary>Percent-encodes whatever would end or break the link.</summary>
     private static string EscapeUrl(string url)

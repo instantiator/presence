@@ -37,7 +37,7 @@ For more examples, see: [Network specific configuration](../network-specifics.md
 
 ## How your posts look
 
-- **Links and formatting** work as in Discord: `[the guide](https://example.com)` is a link, and `**bold**` is bold.
+- **Links and formatting** work as in Discord: `[the guide](https://example.com)` is a link, and `**bold**` is bold. If a link's text is itself a web address, Discord can't link it, so your post shows the address that it leads to instead.
 - **Hashtags** are ordinary text, as Discord doesn't have them.
 - **Mentions** never notify anyone. `@everyone` is only text.
 - **Images** are attached with their descriptions, up to 10 in each post. They can be files on your computer, or on the web.
