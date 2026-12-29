@@ -2,8 +2,10 @@ using Presence.SocialFormat.Lib.DTO;
 
 namespace Presence.SocialFormat.Lib.IO.Text;
 
+/// <summary>Writes composed threads as a plain text summary, for a person to check.</summary>
 public class HumanReadableWriter : IFormatWriter
 {
+    /// <inheritdoc/>
     public string ToString(ThreadCompositionResponse response)
     {
         var separator = "---";

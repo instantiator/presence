@@ -4,21 +4,35 @@ using Presence.SocialFormat.Lib.Constants;
 
 namespace Presence.SocialFormat.Lib.Helpers;
 
+/// <summary>What a file or web address leads to.</summary>
 public struct UriMetadata
 {
+    /// <summary>The address that was looked up.</summary>
     public required Uri Uri { get; init; }
+    /// <summary>Whether it leads to an image, going by its type or its file extension.</summary>
     public required bool IsImage { get; init; }
+    /// <summary>Whether it is a web address: http or https.</summary>
     public required bool IsHttp { get; init; }
+    /// <summary>Whether it is the address of a file on this computer.</summary>
     public required bool IsFile { get; init; }
+    /// <summary>False if the file is missing, or the site says that the page is. Other errors from a site count as true.</summary>
     public required bool Exists { get; init; }
+    /// <summary>The type of content, eg. <c>image/png</c>. This is what the site says, or a guess from the file extension.</summary>
     public required string? MimeType { get; init; }
 }
 
+/// <summary>Reads and looks up the addresses of links and images.</summary>
 public static class UriExtension
 {
     /// <summary>Shared, as a client for each request can exhaust connections. Renewing them notices when a site moves.</summary>
     private static readonly HttpClient Http = new(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) });
 
+    /// <summary>
+    /// Reads a complete address, such as <c>https://example.com</c>.
+    ///
+    /// The address of a file may be relative to the current folder, eg. <c>file:images/icon.png</c>, if the file exists.
+    /// </summary>
+    /// <returns>The address, or null if it isn't valid.</returns>
     public static Uri? ToUri(this string? str)
     {
         if (string.IsNullOrWhiteSpace(str)) { return null; }
@@ -85,12 +99,17 @@ public static class UriExtension
         }
     }
 
+    /// <summary>Whether this is a web address: http or https.</summary>
     public static bool UriIsHttp(this Uri uri) => uri.Scheme == "http" || uri.Scheme == "https";
+
+    /// <summary>Whether this is the address of a file on this computer.</summary>
     public static bool UriIsFile(this Uri uri) => uri.IsFile || uri.Scheme == "file";
 
     /// <summary>
-    /// Opens a file, or the content of a web address.
+    /// Opens a file, or the content of a web address. Dispose the stream when you've read it.
     /// </summary>
+    /// <exception cref="IOException">The file couldn't be opened.</exception>
+    /// <exception cref="HttpRequestException">The site didn't answer, or refused.</exception>
     public static async Task<Stream> GetStreamAsync(this Uri uri, CancellationToken cancellationToken = default)
         => uri.UriIsFile() ? File.OpenRead(uri.LocalPath) : await Http.GetStreamAsync(uri, cancellationToken);
 }

@@ -19,6 +19,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Presence.SocialFormat.Lib.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="icon.png" Pack="true" PackagePath="" />
     <None Include="README.md" Pack="true" PackagePath="" />
   </ItemGroup>
@@ -42,10 +46,5 @@
 
   <PropertyGroup>
     <EnablePackageValidation>true</EnablePackageValidation>
-  </PropertyGroup>
-
-  <PropertyGroup>
-    <!-- If all members are not documented, you can disable the compiler warnings -->
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 </Project>

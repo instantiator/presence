@@ -5,8 +5,10 @@ using Presence.SocialFormat.Lib.IO.Text;
 
 namespace Presence.SocialFormat.Lib.IO;
 
+/// <summary>Writes composed threads as text.</summary>
 public class ThreadCompositionResponseOutputWriter
 {
+    /// <summary>Writes the thread for each network. Use <see cref="OutputFormat.JSON"/> if they will be read back.</summary>
     public static string Encode(OutputFormat format, ThreadCompositionResponse response)
     {
         return format switch

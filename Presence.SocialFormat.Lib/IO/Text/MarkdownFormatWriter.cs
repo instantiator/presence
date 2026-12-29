@@ -2,8 +2,10 @@ using Presence.SocialFormat.Lib.DTO;
 
 namespace Presence.SocialFormat.Lib.IO.Text;
 
+/// <summary>Writes composed threads as markdown, with a heading for each network and a table for each post's images.</summary>
 public class MarkdownFormatWriter : IFormatWriter
 {
+    /// <inheritdoc/>
     public string ToString(ThreadCompositionResponse response)
     {
         var lines = new List<string>();

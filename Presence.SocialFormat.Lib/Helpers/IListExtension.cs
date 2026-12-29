@@ -1,6 +1,7 @@
 namespace Presence.SocialFormat.Lib.Helpers;
 
-public static class IListExtension
+/// <summary>Gives any list the <c>AddRange</c> that <see cref="List{T}"/> has.</summary>
+internal static class IListExtension
 {
     public static void AddRange<T>(this IList<T> list, IEnumerable<T> items)
     {

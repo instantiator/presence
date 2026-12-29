@@ -5,12 +5,23 @@ using Presence.SocialFormat.Lib.Post;
 
 namespace Presence.SocialFormat.Lib.Thread.Composition;
 
+/// <summary>
+/// Divides a message into posts, and adds the numbers, tags and images.
+///
+/// To support a network, extend <see cref="SimpleThreadComposer"/> instead, which adds numbers in the usual style.
+/// </summary>
 public abstract class AbstractThreadComposer : IThreadComposer
 {
-    public ThreadComposerIdentity Identity { get; protected set; }
-    public PostRenderRules PostRules { get; protected set; }
-    public ThreadCompositionRules ThreadRules { get; protected set; }
+    /// <inheritdoc/>
+    public ThreadComposerIdentity Identity { get; }
 
+    /// <inheritdoc/>
+    public PostRenderRules PostRules { get; }
+
+    /// <inheritdoc/>
+    public ThreadCompositionRules ThreadRules { get; }
+
+    /// <summary>Creates a composer for a network, with the rules it keeps to.</summary>
     protected AbstractThreadComposer(SocialNetwork network, ThreadCompositionRules threadRules, PostRenderRules postRules)
     {
         ThreadRules = threadRules;
@@ -18,7 +29,11 @@ public abstract class AbstractThreadComposer : IThreadComposer
         Identity = new ThreadComposerIdentity() { Network = network };
     }
 
-    public abstract SocialSnippet CreatePostCounter(int index);
+    /// <summary>Creates the snippet that numbers a post.</summary>
+    /// <param name="index">The post's position in the thread, from 0.</param>
+    protected abstract SocialSnippet CreatePostCounter(int index);
+
+    /// <inheritdoc/>
     public ComposedThread Compose(ThreadCompositionRequest request)
     {
         var success = false;
@@ -82,7 +97,7 @@ public abstract class AbstractThreadComposer : IThreadComposer
         }
     }
 
-    protected static void UpliftPostImages(IEnumerable<CommonPost> posts)
+    private static void UpliftPostImages(IEnumerable<CommonPost> posts)
     {
         foreach (var post in posts)
         {
@@ -101,7 +116,7 @@ public abstract class AbstractThreadComposer : IThreadComposer
         }
     }
 
-    protected void ArrangePostImages(List<CommonPost> posts, IEnumerable<SocialSnippet> tags)
+    private void ArrangePostImages(List<CommonPost> posts, IEnumerable<SocialSnippet> tags)
     {
         // a post given surplus images is checked in its turn
         for (var index = 0; index < posts.Count; index++)
@@ -149,7 +164,7 @@ public abstract class AbstractThreadComposer : IThreadComposer
     ///
     /// NB. A new post joins <paramref name="posts"/> only once it has content, so the thread never holds a blank one.
     /// </summary>
-    protected void AddSnippet(List<CommonPost> posts, SocialSnippet snippet, IEnumerable<SocialSnippet> tags)
+    private void AddSnippet(List<CommonPost> posts, SocialSnippet snippet, IEnumerable<SocialSnippet> tags)
     {
         var remaining = posts.LastOrDefault() is { MarkedComplete: false } current
             ? AddToStartedPost(current, snippet)
@@ -231,7 +246,7 @@ public abstract class AbstractThreadComposer : IThreadComposer
     private SocialSnippet ShortenLink(SocialSnippet link, int space) =>
         PostRules.ShowLinkUrls ? throw SocialSnippet.TooLarge() : link.Truncate(space, PostRules);
 
-    protected CommonPost CreateNewPost(int index, IEnumerable<SocialSnippet> tags)
+    private CommonPost CreateNewPost(int index, IEnumerable<SocialSnippet> tags)
     {
         var prefixSnippets = new IEnumerable<SocialSnippet>[] {
             ThreadRules.PostCounterPrefix ? new[] { CreatePostCounter(index) } : []

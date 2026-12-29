@@ -3,22 +3,52 @@ using System.Text.Json.Serialization;
 
 namespace Presence.SocialFormat.Lib.Post;
 
+/// <summary>What a <see cref="SocialSnippet"/> is, which decides how its <see cref="SocialSnippet.Text"/> and <see cref="SocialSnippet.Reference"/> are used.</summary>
 public enum SnippetType
 {
+    /// <summary>The number of a post. Composers add these, so you don't need to.</summary>
     Counter,
+
+    /// <summary>Plain text of any length. It's divided between posts if it doesn't fit in one.</summary>
     Text,
+
+    /// <summary>A link: the text to show, with the address as the reference.</summary>
     Link,
+
+    /// <summary>A hashtag. The <c>#</c> is optional.</summary>
     Tag,
+
+    /// <summary>Starts a new post. It has no text.</summary>
     Break,
-    Image, // reserved
+
+    /// <summary>An image to attach to the post: a description as the text, with the address as the reference.</summary>
+    Image,
 }
 
+/// <summary>
+/// A piece of a thread, such as some text, a link or a tag.
+///
+/// Snippets are joined with a space between them. See <see cref="NoSpaceBefore"/> for the exception.
+/// </summary>
+/// <example>
+/// <code>
+/// new SocialSnippet("Read the")
+/// new SocialSnippet("guide", SnippetType.Link, "https://instantiator.dev/presence")
+/// new SocialSnippet(".") { NoSpaceBefore = true }
+/// </code>
+/// </example>
 public class SocialSnippet
 {
+    /// <summary>Creates a text snippet, for you to set the properties of.</summary>
     public SocialSnippet()
     {
     }
 
+    /// <summary>Creates a snippet.</summary>
+    /// <param name="text">The text to show, or a description if it's an image.</param>
+    /// <param name="snippetType">What the snippet is.</param>
+    /// <param name="reference">The address of a link or image. Leave out for anything else.</param>
+    /// <param name="images">Images to attach to the post that this snippet goes into.</param>
     public SocialSnippet(string text, SnippetType snippetType = SnippetType.Text, string? reference = null, IEnumerable<SocialSnippetImage>? images = null)
     {
         Text = text;
@@ -27,9 +57,16 @@ public class SocialSnippet
         if (images != null) { Images.AddRange(images); }
     }
 
+    /// <summary>The text to show, or a description if it's an image.</summary>
     public string? Text { get; init; }
+
+    /// <summary>What the snippet is. Text, unless you say otherwise.</summary>
     public SnippetType SnippetType { get; set; } = SnippetType.Text;
+
+    /// <summary>Images to attach to the post that this snippet goes into. If it's divided, they go with the first part.</summary>
     public List<SocialSnippetImage> Images { get; set; } = new List<SocialSnippetImage>();
+
+    /// <summary>Where a link leads, or where an image is. An image can be a file, eg. <c>file:images/icon.png</c>.</summary>
     public string? Reference { get; set; }
 
     /// <summary>
@@ -38,10 +75,17 @@ public class SocialSnippet
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool NoSpaceBefore { get; set; }
 
-    public bool MayDivide => SnippetType == SnippetType.Text;
-    public bool MayTruncate => SnippetType is SnippetType.Text or SnippetType.Link;
+    /// <summary>Whether this can be shared between posts. Only text can: half a link or tag would mean something else.</summary>
+    internal bool MayDivide => SnippetType == SnippetType.Text;
 
-    public (SocialSnippet? First, SocialSnippet? Leftover) Divide(int space, PostRenderRules rules)
+    /// <summary>Whether this still makes sense with its text cut short.</summary>
+    internal bool MayTruncate => SnippetType is SnippetType.Text or SnippetType.Link;
+
+    /// <summary>
+    /// Divides the text between words, so that the first part is shorter than the space.
+    /// </summary>
+    /// <returns>The first part, which keeps any images, or null if not even a word fits. Then what's left, or null if it all fits.</returns>
+    internal (SocialSnippet? First, SocialSnippet? Leftover) Divide(int space, PostRenderRules rules)
     {
         if (!MayDivide) { throw new InvalidOperationException($"Cannot divide a {SnippetType} snippet"); }
 
@@ -75,7 +119,7 @@ public class SocialSnippet
     /// <param name="rules">Say which characters divide words.</param>
     /// <returns>The first part, which keeps any images, and what's left after it.</returns>
     /// <exception cref="InvalidOperationException">Not even the first visible character fits.</exception>
-    public (SocialSnippet First, SocialSnippet? Leftover) SplitWord(int space, PostRenderRules rules)
+    internal (SocialSnippet First, SocialSnippet? Leftover) SplitWord(int space, PostRenderRules rules)
     {
         if (!MayDivide) { throw new InvalidOperationException($"Cannot divide a {SnippetType} snippet"); }
 
@@ -99,7 +143,7 @@ public class SocialSnippet
     /// Whole words are kept, unless the first word is too long by itself.
     /// </summary>
     /// <exception cref="InvalidOperationException">The truncation mark doesn't fit.</exception>
-    public SocialSnippet Truncate(int space, PostRenderRules rules)
+    internal SocialSnippet Truncate(int space, PostRenderRules rules)
     {
         if (!MayTruncate) { throw new InvalidOperationException($"Cannot truncate a {SnippetType} snippet"); }
         if (string.IsNullOrWhiteSpace(Text) || Text.Length <= space)
@@ -155,7 +199,8 @@ public class SocialSnippet
     private static int LengthThatFits(string text, int space) =>
         StringInfo.ParseCombiningCharacters(text).Append(text.Length).LastOrDefault(end => end <= space);
 
-    public string Compose(PostRenderRules rules)
+    /// <summary>The text to show in a post. Empty for a break or an image.</summary>
+    internal string Compose(PostRenderRules rules)
     {
         var output = SnippetType switch
         {
@@ -171,7 +216,7 @@ public class SocialSnippet
         return output ?? string.Empty;
     }
 
-    public static string? ComposeTag(string? tag)
+    private static string? ComposeTag(string? tag)
     {
         if (string.IsNullOrWhiteSpace(tag)) { return tag; }
         if (tag.StartsWith('#')) { return tag; }

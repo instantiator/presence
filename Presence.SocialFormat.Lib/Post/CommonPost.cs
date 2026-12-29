@@ -1,24 +1,47 @@
 ﻿namespace Presence.SocialFormat.Lib.Post;
 
+/// <summary>
+/// A post, as the snippets it's made from: a prefix, then the message, then a suffix.
+///
+/// <see cref="Thread.Builder.ThreadBuilder"/> creates these for you. Create one yourself to send a single post, exactly as you wrote it.
+/// </summary>
 public class CommonPost
 {
+    /// <summary>Creates an empty post.</summary>
+    /// <param name="index">Its position in the thread, from 0.</param>
+    /// <param name="rules">How to write it for a network, eg. <see cref="Networks.AT.ATThreadComposer.AtPostRenderRules"/>.</param>
     public CommonPost(int index, PostRenderRules rules)
     {
         Index = index;
         Rules = rules;
     }
 
+    /// <summary>The post's position in the thread, from 0.</summary>
     public int Index { get; set; }
+
+    /// <summary>How the post is written for its network.</summary>
     public PostRenderRules Rules { get; private set; }
 
+    /// <summary>What comes before the message, such as the post's number.</summary>
     public IEnumerable<SocialSnippet> Prefix { get; set; } = new List<SocialSnippet>();
-    public IEnumerable<SocialSnippet> Message { get; set; } = new List<SocialSnippet>();
-    public IEnumerable<SocialSnippet> Suffix { get; set; } = new List<SocialSnippet>();
-    public IList<CommonPostImage> Images { get; set; } = new List<CommonPostImage>();
-    public int Length => ComposeText(Rules, Prefix, Message, Suffix).Length;
-    public bool MarkedComplete { get; set; }
 
-    public int MessageSpace =>
+    /// <summary>What the post says.</summary>
+    public IEnumerable<SocialSnippet> Message { get; set; } = new List<SocialSnippet>();
+
+    /// <summary>What comes after the message, such as tags.</summary>
+    public IEnumerable<SocialSnippet> Suffix { get; set; } = new List<SocialSnippet>();
+
+    /// <summary>The images to attach.</summary>
+    public IList<CommonPostImage> Images { get; set; } = new List<CommonPostImage>();
+
+    /// <summary>The number of characters in the composed text, as <see cref="string.Length"/> counts them.</summary>
+    public int Length => ComposeText().Length;
+
+    /// <summary>Whether the composer has finished with this post, so that whatever comes next goes into another.</summary>
+    internal bool MarkedComplete { get; set; }
+
+    /// <summary>How many more characters fit in the message.</summary>
+    internal int MessageSpace =>
         MarkedComplete ? 0 :
             Rules.MaxLength -
             Length -
@@ -47,16 +70,26 @@ public class CommonPost
             ? length + snippets.Sum(snippet => (snippet.NoSpaceBefore ? 0 : Rules.WordSpace.Length) + snippet.Compose(Rules).Length)
             : ComposeText(Rules, Prefix, Message.Concat(snippets), Suffix).Length;
 
+    /// <summary>
+    /// The whole post as plain text.
+    ///
+    /// NB. Unless its rules show addresses, this doesn't say where links lead. Use <see cref="Compose()"/> to add them in the network's own way.
+    /// </summary>
     public string ComposeText() => ComposeText(Rules, Prefix, Message, Suffix);
 
-    public static string ComposeText(PostRenderRules rules, IEnumerable<SocialSnippet> prefix, IEnumerable<SocialSnippet> message, IEnumerable<SocialSnippet> suffix)
+    private static string ComposeText(PostRenderRules rules, IEnumerable<SocialSnippet> prefix, IEnumerable<SocialSnippet> message, IEnumerable<SocialSnippet> suffix)
     {
         return string.Join(string.Empty, Compose(rules, prefix, message, suffix).Select(part => part.Text));
     }
 
+    /// <summary>
+    /// The text of the post in parts, each with the snippet it came from.
+    ///
+    /// The snippet is null for a space or line break between snippets. A part's text can be empty.
+    /// </summary>
     public IEnumerable<(SocialSnippet? Snippet, string Text)> Compose() => Compose(Rules, Prefix, Message, Suffix);
 
-    public static IEnumerable<(SocialSnippet? Snippet, string Text)> Compose(PostRenderRules rules, IEnumerable<SocialSnippet> prefix, IEnumerable<SocialSnippet> message, IEnumerable<SocialSnippet> suffix)
+    private static IEnumerable<(SocialSnippet? Snippet, string Text)> Compose(PostRenderRules rules, IEnumerable<SocialSnippet> prefix, IEnumerable<SocialSnippet> message, IEnumerable<SocialSnippet> suffix)
     {
         return Join(rules, prefix)
             .Append((null, prefix.Any() && message.Any() ? rules.PrefixToMainJoin : string.Empty))

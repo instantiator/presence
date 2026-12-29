@@ -1,7 +1,7 @@
 namespace Presence.SocialFormat.Lib.Constants;
 
 /// <summary>Regular expression patterns for the markdown and tag syntax Presence understands.</summary>
-public static class RegexConstants
+internal static class RegexConstants
 {
     /// <summary>An address up to the first space or unmatched closing bracket, as in <c>(see https://example.com/a_(b))</c>.</summary>
     private const string Address = @"(?:[^\s()]|\([^\s()]*\)?)+";

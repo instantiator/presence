@@ -2,7 +2,8 @@ using System.Text.Json;
 
 namespace Presence.SocialFormat.Lib.IO;
 
-public class InputReader
+/// <summary>Reads JSON, with errors that say where it came from.</summary>
+internal static class InputReader
 {
     public static T ReadInputFileJson<T>(string path)
     {

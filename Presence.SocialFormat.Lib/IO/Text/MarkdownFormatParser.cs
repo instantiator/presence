@@ -19,8 +19,16 @@ public class MarkdownFormatParser : IFormatParser
     private static readonly Regex Word = new($@"{RegexConstants.TagRegex}|{RegexConstants.WebAddressRegex}|[(\[<'""‘“*]+(?=(?i:https?)://)|\S[^ ]*");
 
     /// <summary>
-    /// Reads a thread's message and its tags. A blank line starts a new post.
+    /// Reads a thread's message and its tags.
+    /// <list type="bullet">
+    /// <item>A blank line starts a new post.</item>
+    /// <item><c>#tag</c> adds a tag to the thread, wherever it's written.</item>
+    /// <item><c>[text](address)</c> is a link, and so is a web address by itself.</item>
+    /// <item><c>![description](address)</c> is an image. The address can be a file, eg. <c>file:images/icon.png</c>.</item>
+    /// <item>Anything else is text, including markdown such as <c>**bold**</c>.</item>
+    /// </list>
     /// </summary>
+    /// <param name="text">The markdown. If it's empty, so is the request.</param>
     public ThreadCompositionRequest ToRequest(string text)
     {
         var snippets = text.Split('\n').SelectMany(ToSnippets).ToList();

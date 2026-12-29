@@ -3,9 +3,13 @@ using Presence.SocialFormat.Lib.Post;
 
 namespace Presence.SocialFormat.Lib.DTO;
 
+/// <summary>What to say in a thread, before it is composed for any social network.</summary>
 public class ThreadCompositionRequest
 {
+    /// <summary>The text, links and images of the thread, in order. A <see cref="SnippetType.Break"/> starts a new post.</summary>
     public IEnumerable<SocialSnippet> Message { get; set; } = new List<SocialSnippet>();
+
+    /// <summary>Hashtags for the thread. Each network's rules decide which posts they are added to.</summary>
     public IEnumerable<SocialSnippet> Tags { get; set; } = new List<SocialSnippet>();
 
     /// <summary>
