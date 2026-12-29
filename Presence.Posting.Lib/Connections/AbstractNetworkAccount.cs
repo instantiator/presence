@@ -16,15 +16,24 @@ public abstract class AbstractNetworkAccount : Dictionary<NetworkCredentialType,
     public abstract IEnumerable<NetworkCredentialType> AcceptedCredentials { get; }
     public abstract IEnumerable<NetworkCredentialType> RequiredCredentials { get; }
 
+    /// <summary>
+    /// Checks that the account has every credential it needs, and no others.
+    /// </summary>
+    /// <returns>Whether the account is valid, and a message about each problem.</returns>
     public (bool, IEnumerable<string>) Validate()
     {
         var unexpected = Keys.Except(AcceptedCredentials);
-        var missing = RequiredCredentials.Except(Keys);
+        var missing = RequiredCredentials.Where(type => string.IsNullOrWhiteSpace(this.GetValueOrDefault(type)));
         var errors = new List<string>();
-        errors.AddRange(unexpected.Select(k => $"Unexpected credential: {k}"));
-        errors.AddRange(missing.Select(k => $"Missing credential: {k}"));
+        errors.AddRange(unexpected.Select(k => $"Unexpected credential: {SettingName(k)}"));
+        errors.AddRange(missing.Select(k => $"Missing credential: {SettingName(k)}"));
         return (errors.Count == 0, errors);
     }
+
+    /// <summary>
+    /// The name of the setting that provides a credential for this account, eg. <c>TEST1_AT_AccountName</c>.
+    /// </summary>
+    private string SettingName(NetworkCredentialType type) => $"{AccountPrefix}_{SocialNetwork}_{type}";
 
     private void SetCredentials(IDictionary<NetworkCredentialType, string?> credentials)
     {
@@ -36,7 +45,7 @@ public abstract class AbstractNetworkAccount : Dictionary<NetworkCredentialType,
             }
             else
             {
-                throw new ArgumentException($"Unsupported environment variable: {key}");
+                throw new ArgumentException($"Unexpected credential: {SettingName(key)}. {SocialNetwork} accounts accept: {string.Join(", ", AcceptedCredentials)}");
             }
         }
     }

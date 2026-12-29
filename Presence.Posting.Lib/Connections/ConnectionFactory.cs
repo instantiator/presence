@@ -29,17 +29,21 @@ public class ConnectionFactory
     /// </summary>
     public static IReadOnlyCollection<SocialNetwork> SupportedNetworks => Networks.Keys;
 
-    public static IEnumerable<INetworkConnection> CreateConnections(IDictionary env)
-    {
-        var environment = new EnvironmentConfigReader(env);
-        return environment.Keys.SelectMany((prefix) => environment[prefix].Keys.Select((network) => CreateConnection(prefix, network, environment[prefix][network])));
-    }
+    /// <summary>
+    /// Creates a connection for every account in the settings. None are connected yet.
+    /// </summary>
+    /// <param name="env">Settings, as described by <see cref="EnvironmentConfigReader"/>.</param>
+    /// <exception cref="ArgumentException">An account isn't set up correctly.</exception>
+    public static IReadOnlyList<INetworkConnection> CreateConnections(IDictionary env)
+        => new EnvironmentConfigReader(env)
+            .SelectMany(account => account.Value.Select(network => CreateConnection(account.Key, network.Key, network.Value)))
+            .ToList();
 
     /// <summary>
     /// Creates a connection for one account. It isn't connected yet.
     /// </summary>
     /// <exception cref="NotSupportedException">There is no connection for the network.</exception>
-    /// <exception cref="ArgumentException">A credential doesn't belong to the network.</exception>
+    /// <exception cref="ArgumentException">A credential is missing, or doesn't belong to the network.</exception>
     public static INetworkConnection CreateConnection(string prefix, SocialNetwork network, IDictionary<NetworkCredentialType, string?> credentials)
     {
         if (!Networks.TryGetValue(network, out var types))
@@ -48,6 +52,9 @@ public class ConnectionFactory
         }
 
         var account = Create<INetworkAccount>(types.Account, prefix, credentials);
+        var (valid, errors) = account.Validate();
+        if (!valid) { throw new ArgumentException(string.Join(", ", errors)); }
+
         return Create<INetworkConnection>(types.Connection, account);
     }
 

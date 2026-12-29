@@ -51,7 +51,7 @@ public class SlackWebhookConnection : AbstractNetworkConnection
 
     protected override async Task<bool> ConnectImplementationAsync(INetworkAccount account)
     {
-        Webhook = account.TryGetValue(NetworkCredentialType.IncomingWebhookUrl, out var url) && Uri.TryCreate(url, UriKind.Absolute, out var webhook)
+        Webhook = account.TryGetValue(NetworkCredentialType.IncomingWebhookUrl, out var url) && Uri.TryCreate(url, UriKind.Absolute, out var webhook) && webhook.UriIsHttp()
             ? webhook
             : throw new ArgumentException($"Missing or invalid credential: {NetworkCredentialType.IncomingWebhookUrl}", nameof(account));
         return Connected;

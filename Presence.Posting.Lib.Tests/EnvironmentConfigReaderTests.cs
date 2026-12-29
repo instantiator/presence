@@ -116,4 +116,68 @@ public class EnvironmentConfigReaderTests
         Assert.AreEqual("json:password:test1", reader["TEST1"][SocialNetwork.AT][NetworkCredentialType.AppPassword]);
     }
 
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void Prefixes_MayHaveSpacesAndATrailingComma()
+    {
+        var reader = new EnvironmentConfigReader(new Dictionary<string, string>
+        {
+            [ConfigKeys.AccountsEnvKey] = " A, B ,",
+            ["A_Console_PrintPrefix"] = "a>",
+            ["B_Console_PrintPrefix"] = "b>"
+        });
+
+        Assert.AreEqual("A,B", string.Join(",", reader.Keys));
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void Prefix_MayMatchTheStartOfOtherSettings()
+    {
+        var reader = new EnvironmentConfigReader(new Dictionary<string, string>
+        {
+            [ConfigKeys.AccountsEnvKey] = "HOME",
+            ["HOME"] = "/home/someone",
+            ["HOME_"] = "blank",
+            ["HOME_DIR"] = "/home",
+            ["HOMEBREW_AT_SCHOOL"] = "yes",
+            ["HOME_Console_PrintPrefix"] = "home>"
+        });
+
+        Assert.AreEqual("home>", reader["HOME"].Single().Value.Single().Value);
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    [DataRow("A,a", "A_Console_PrintPrefix", "lists an account more than once: A")]
+    [DataRow("A,B", "A_Console_PrintPrefix", "No credentials found for account: B")]
+    [DataRow("A", "A_Slack_IncomingWebhookUrl", "No credentials found for account: A")]
+    [DataRow("A", "A_Console_Prefix", "Credential not recognised: A_Console_Prefix")]
+    [DataRow(" , ", "A_Console_PrintPrefix", ConfigKeys.AccountsEnvKey)]
+    public void Mistakes_AreExplained_WithoutTheValue(string accounts, string name, string expected)
+    {
+        var env = new Dictionary<string, string> { [ConfigKeys.AccountsEnvKey] = accounts, [name] = "SECRET" };
+
+        var error = Assert.ThrowsExactly<ArgumentException>(() => new EnvironmentConfigReader(env));
+
+        Assert.Contains(expected, error.Message);
+        Assert.DoesNotContain("SECRET", error.Message);
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void CredentialGivenTwice_IsExplained()
+    {
+        var env = new Dictionary<string, string>
+        {
+            [ConfigKeys.AccountsEnvKey] = "A",
+            ["A_Console_PrintPrefix"] = "SECRET",
+            ["A_CONSOLE_PRINTPREFIX"] = "SECRET"
+        };
+
+        var error = Assert.ThrowsExactly<ArgumentException>(() => new EnvironmentConfigReader(env));
+
+        Assert.Contains("given more than once", error.Message);
+        Assert.DoesNotContain("SECRET", error.Message);
+    }
 }
