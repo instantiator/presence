@@ -7,8 +7,6 @@ namespace Presence.SocialFormat.Lib.Thread.Composition;
 
 public abstract class AbstractThreadComposer : IThreadComposer
 {
-    private static Dictionary<SocialNetwork, int> _counters = new Dictionary<SocialNetwork, int>();
-
     public ThreadComposerIdentity Identity { get; protected set; }
     public PostRenderRules PostRules { get; protected set; }
     public ThreadCompositionRules ThreadRules { get; protected set; }
@@ -17,16 +15,7 @@ public abstract class AbstractThreadComposer : IThreadComposer
     {
         ThreadRules = threadRules;
         PostRules = postRules;
-        Identity = new ThreadComposerIdentity() { Network = network, Index = GetCounter(network) };
-    }
-
-    public static int GetCounter(SocialNetwork network)
-    {
-        if (!_counters.ContainsKey(network))
-        {
-            _counters[network] = 0;
-        }
-        return _counters[network]++;
+        Identity = new ThreadComposerIdentity() { Network = network };
     }
 
     public abstract SocialSnippet CreatePostCounter(int index);

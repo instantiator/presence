@@ -7,12 +7,12 @@ public class MarkdownFormatWriter : IFormatWriter
     public string ToString(ThreadCompositionResponse response)
     {
         var lines = new List<string>();
-        foreach (var thread in response.Threads)
+        foreach (var (network, thread) in response.Threads)
         {
-            lines.Add($"## {thread.Value.Identity.Ident}");
+            lines.Add($"## {network}");
             lines.Add(string.Empty);
 
-            foreach (var post in thread.Value.Posts)
+            foreach (var post in thread.Posts)
             {
                 lines.Add($"{post.ComposeText()}");
                 lines.Add(string.Empty);
@@ -26,9 +26,9 @@ public class MarkdownFormatWriter : IFormatWriter
                 }
             }
 
-            if (thread.Value.ExceptionType != null)
+            if (thread.ExceptionType != null)
             {
-                lines.Add($"❌ {thread.Value.ExceptionType}: {thread.Value.ExceptionMessage}");
+                lines.Add($"❌ {thread.ExceptionType}: {thread.ExceptionMessage}");
                 lines.Add(string.Empty);
             }
         }

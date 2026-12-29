@@ -75,11 +75,9 @@ public class OutputTests
     [TestMethod]
     public void MarkdownThread_ShowsPostsImagesAndErrors()
     {
-        var sample = Sample();
-
         Assert.AreEqual(
-            $"""
-            ## {sample.Threads[SocialNetwork.AT].Identity.Ident}
+            """
+            ## AT
 
             1. Read the guide. #Presence
 
@@ -89,12 +87,12 @@ public class OutputTests
 
             2. Goodbye
 
-            ## {sample.Threads[SocialNetwork.Console].Identity.Ident}
+            ## Console
 
             ❌ InvalidOperationException: Too long
 
             """,
-            ThreadCompositionResponseOutputWriter.Encode(OutputFormat.MD, sample));
+            ThreadCompositionResponseOutputWriter.Encode(OutputFormat.MD, Sample()));
     }
 
     private static ThreadCompositionResponse Read(string json)
