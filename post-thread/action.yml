@@ -14,17 +14,12 @@ inputs:
 runs:
   using: "composite"
   steps:
-    # The downloaded binaries are framework-dependent, so they need the .NET runtime they target
-    - name: Setup .NET
-      uses: actions/setup-dotnet@v6
-      with:
-        dotnet-version: 10.0.x
     - name: Download latest binaries
       shell: bash
       run: |
         # if the post binary is not found, download the latest binaries
         if [[ ! -x "./bin/Presence.Posting.Console" ]]; then
-          "$GITHUB_ACTION_PATH/../download-latest-binaries.sh" --system linux-x64 --target-directory ./bin
+          "$GITHUB_ACTION_PATH/../download-latest-binaries.sh" --target-directory ./bin
         fi
     - name: Post thread
       id: post-thread

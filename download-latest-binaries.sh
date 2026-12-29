@@ -9,19 +9,19 @@ usage() {
 Downloads the latest Presence binaries for your system.
 
 Options:
-    -s <system>      --system <system>                   Which system binaries to retrieve, from: linux-x64, osx-x64, win-x64
+    -s <system>      --system <system>                   Which system's binaries to retrieve, from: linux-x64, linux-arm64, osx-x64, osx-arm64, win-x64
     -t <path>        --target-directory <path>           The directory to download the binaries to (optional)
     -h               --help                              Prints this help message and exits
 
 Defaults:
-    -s linux-x64
+    -s your own system
     -t /usr/local/bin
 
 USAGE
 }
 
 TARGET_DIRECTORY=/usr/local/bin
-SYSTEM=linux-x64
+SYSTEM=
 RELEASES_URL=https://api.github.com/repos/instantiator/presence/releases
 
 while [ $# -gt 0 ]; do
@@ -47,12 +47,27 @@ while [ $# -gt 0 ]; do
   shift
 done
 
+# Prints the system this is running on
+detect_system() {
+  case "$(uname -s) $(uname -m)" in
+  "Linux x86_64") echo linux-x64 ;;
+  "Linux aarch64" | "Linux arm64") echo linux-arm64 ;;
+  "Darwin x86_64") echo osx-x64 ;;
+  "Darwin arm64") echo osx-arm64 ;;
+  # Windows on ARM64 runs x64 tools
+  MINGW* | MSYS*) echo win-x64 ;;
+  *) uname -sm ;;
+  esac
+}
+
+SYSTEM=${SYSTEM:-$(detect_system)}
+
 # Windows binaries have an extension
 case $SYSTEM in
-linux-x64 | osx-x64) EXTENSION="" ;;
+linux-x64 | linux-arm64 | osx-x64 | osx-arm64) EXTENSION="" ;;
 win-x64) EXTENSION=".exe" ;;
 *)
-  echo "Invalid system: $SYSTEM" >&2
+  echo "There are no binaries for this system: $SYSTEM" >&2
   usage >&2
   exit 1
   ;;
@@ -69,23 +84,28 @@ TMP_DIR=$(mktemp -d)
 trap 'rm -rf "$TMP_DIR"' EXIT
 
 # Find the highest version that has binaries, ignoring release candidates such as 0.4.0-rc.1
-DOWNLOAD_URL=$(curl -fsSL "$RELEASES_URL" | jq -r '
+DOWNLOAD_URL=$(curl -fsSL "$RELEASES_URL" | jq -r --arg name "Presence-$SYSTEM.zip" '
   map(select(.tag_name | test("^[0-9]+(\\.[0-9]+)*$")))
   | sort_by(.tag_name | split(".") | map(tonumber))
-  | map(.assets[] | select(.name == "Presence.zip") | .browser_download_url)
+  | map(.assets[] | select(.name == $name) | .browser_download_url)
   | last // empty')
+FOLDER=""
+# Until 0.4.0 is released, x64 binaries are only in 0.3.4, which has one zip for every system. Remove this once it is.
+if [ -z "$DOWNLOAD_URL" ] && [[ $SYSTEM == *-x64 ]]; then
+  DOWNLOAD_URL=https://github.com/instantiator/presence/releases/download/0.3.4/Presence.zip
+  FOLDER="release/$SYSTEM/self-contained/"
+fi
 if [ -z "$DOWNLOAD_URL" ]; then
-  echo "No release with binaries was found at: $RELEASES_URL" >&2
+  echo "No release has binaries for $SYSTEM yet." >&2
   exit 1
 fi
 
 echo "Downloading latest release from: $DOWNLOAD_URL"
 curl -fsSL -o "$TMP_DIR/Presence.zip" "$DOWNLOAD_URL"
-unzip -q "$TMP_DIR/Presence.zip" -d "$TMP_DIR"
 
+echo "Extracting the binaries to: $TARGET_DIRECTORY"
 mkdir -p "$TARGET_DIRECTORY"
 for BINARY in Presence.SocialFormat.Console Presence.Posting.Console; do
-  echo "Copying $BINARY$EXTENSION to: $TARGET_DIRECTORY"
-  cp -f "$TMP_DIR/release/$SYSTEM/$BINARY$EXTENSION" "$TARGET_DIRECTORY/"
+  unzip -qjo "$TMP_DIR/Presence.zip" "$FOLDER$BINARY$EXTENSION" -d "$TARGET_DIRECTORY"
   chmod +x "$TARGET_DIRECTORY/$BINARY$EXTENSION"
 done
