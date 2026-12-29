@@ -6,14 +6,6 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
-  <PropertyGroup>
-    <NoWarn>$(NoWarn);CS1998</NoWarn>
-  </PropertyGroup>
-
-  <ItemGroup>
-    <PackageReference Include="RestSharp" Version="114.1.0" />
-  </ItemGroup>
-
   <ItemGroup>
     <InternalsVisibleTo Include="Presence.Posting.Lib.Tests" />
   </ItemGroup>

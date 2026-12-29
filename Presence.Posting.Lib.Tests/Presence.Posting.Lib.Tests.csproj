@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <Compile Include="..\Presence.SocialFormat.Lib.Tests\LocalServer.cs" Link="LocalServer.cs" />
+    <Compile Include="..\Presence.SocialFormat.Lib.Tests\OnlineTestAttribute.cs" Link="OnlineTestAttribute.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -113,7 +113,7 @@ public class PostToolTests
         var result = await Tool.PostAsync(await Format("Console,SlackWebhook"), settings);
 
         AssertNothingPosted(result, "Nothing was posted, because not every account could connect. Use --allow-partial");
-        Assert.Contains("invalid credential: IncomingWebhookUrl", Summary(result, "TEST1", "SlackWebhook").GetProperty("ExceptionMessage").GetString()!);
+        Assert.Contains("Invalid credential: IncomingWebhookUrl", Summary(result, "TEST1", "SlackWebhook").GetProperty("ExceptionMessage").GetString()!);
     }
 
     [TestMethod]
@@ -132,7 +132,7 @@ public class PostToolTests
         Assert.AreEqual(1, result.ExitCode);
         Assert.Contains(Posted, result.Errors);
         Assert.IsTrue(Summary(result, "TEST0", "Console").GetProperty("Success").GetBoolean());
-        Assert.Contains("invalid credential: IncomingWebhookUrl", Summary(result, "TEST1", "SlackWebhook").GetProperty("ExceptionMessage").GetString()!);
+        Assert.Contains("Invalid credential: IncomingWebhookUrl", Summary(result, "TEST1", "SlackWebhook").GetProperty("ExceptionMessage").GetString()!);
     }
 
     [TestMethod]
@@ -141,6 +141,27 @@ public class PostToolTests
         var settings = new Dictionary<string, string>(OneAccount) { ["PRESENCE_ACCOUNTS"] = "TEST0,TEST1" };
 
         AssertNothingPosted(await Tool.PostAsync(await Format("Console"), settings, "-p"), "No credentials found for account: TEST1");
+    }
+
+    [TestMethod]
+    public async Task ThreadThatStopsPartWay_ListsThePostsThatWereSent()
+    {
+        using var server = new LocalServer();
+        var settings = new Dictionary<string, string>
+        {
+            ["PRESENCE_ACCOUNTS"] = "TEST0",
+            ["TEST0_SlackWebhook_IncomingWebhookUrl"] = $"{server.Url}/webhook-that-breaks"
+        };
+        var thread = await Tool.FormatAsync("One\n\nTwo\n\nThree", "-i", "MD", "-n", "SlackWebhook");
+
+        var result = await Tool.PostAsync(thread.Output, settings);
+
+        Assert.AreEqual(1, result.ExitCode);
+        var summary = Summary(result, "TEST0", "SlackWebhook");
+        Assert.IsFalse(summary.GetProperty("Success").GetBoolean());
+        Assert.AreEqual(1, summary.GetProperty("Posts").GetInt32());
+        Assert.AreEqual(1, summary.GetProperty("PostReferences").GetArrayLength());
+        Assert.StartsWith("Posting stopped after 1 of 3 posts: ", summary.GetProperty("ExceptionMessage").GetString());
     }
 
     [TestMethod]

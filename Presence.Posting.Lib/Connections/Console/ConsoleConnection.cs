@@ -14,7 +14,7 @@ public class ConsoleConnection : AbstractNetworkConnection
     private bool connected;
     public override bool Connected => connected;
 
-    public override async Task<INetworkPostReference> PostAsync(CommonPost post, INetworkPostReference? replyTo = default)
+    public override async Task<INetworkPostReference> PostAsync(CommonPost post, INetworkPostReference? replyTo = default, CancellationToken cancellationToken = default)
     {
         var key = Guid.NewGuid().ToString();
         System.Console.Error.WriteLine($"{Account[NetworkCredentialType.PrintPrefix]} ({key}): {(replyTo != null ? $"(reply to: {replyTo.NetworkReferences["guid"]}) " : "")}{post.ComposeText()}");
@@ -28,13 +28,13 @@ public class ConsoleConnection : AbstractNetworkConnection
         };
     }
 
-    public override async Task<bool> DeletePostAsync(INetworkPostReference reference)
+    public override async Task<bool> DeletePostAsync(INetworkPostReference reference, CancellationToken cancellationToken = default)
     {
         System.Console.Error.WriteLine($"{Account[NetworkCredentialType.PrintPrefix]} Deletion ({reference.NetworkReferences["guid"]})");
         return true;
     }
 
-    protected override async Task<bool> ConnectImplementationAsync(INetworkAccount account)
+    protected override async Task<bool> ConnectImplementationAsync(INetworkAccount account, CancellationToken cancellationToken)
     {
         connected = true;
         System.Console.Error.WriteLine($"{Account[NetworkCredentialType.PrintPrefix]} Connected: {account.AccountPrefix}");

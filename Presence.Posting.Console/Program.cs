@@ -117,10 +117,18 @@ internal sealed class Program
     /// </summary>
     private static async Task<ThreadPostingResponse> PostThreads(Dictionary<SocialNetwork, ComposedThread> threads, bool allowPartial)
     {
+        using var cancellation = new CancellationTokenSource();
+        System.Console.CancelKeyPress += (_, pressed) =>
+        {
+            // The first Ctrl+C stops posting, and still prints the summary. A second one ends the program.
+            pressed.Cancel = !cancellation.IsCancellationRequested;
+            cancellation.Cancel();
+        };
+
         var connections = ConnectionFactory.CreateConnections(Environment.GetEnvironmentVariables());
         try
         {
-            var response = Summarise(await ThreadPoster.PostToAllAsync(connections, threads, allowPartial));
+            var response = Summarise(await ThreadPoster.PostToAllAsync(connections, threads, allowPartial, cancellation.Token));
             System.Console.WriteLine(JsonSerializer.Serialize(response, Indented));
             return response;
         }

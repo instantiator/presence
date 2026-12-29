@@ -16,9 +16,9 @@ internal static class ThreadPoster
     /// Unless <paramref name="allowPartial"/> is set, nothing is posted if any can't. It's then safe to fix the problem and try again.
     /// </summary>
     /// <returns>The result for each account, or only for those that couldn't connect if nothing was posted.</returns>
-    public static async Task<List<ThreadPostSummary>> PostToAllAsync(IReadOnlyList<INetworkConnection> connections, Dictionary<SocialNetwork, ComposedThread> threads, bool allowPartial)
+    public static async Task<List<ThreadPostSummary>> PostToAllAsync(IReadOnlyList<INetworkConnection> connections, Dictionary<SocialNetwork, ComposedThread> threads, bool allowPartial, CancellationToken cancellationToken)
     {
-        var failures = await ConnectAsync(connections.Where(connection => threads.ContainsKey(connection.Network)));
+        var failures = await ConnectAsync(connections.Where(connection => threads.ContainsKey(connection.Network)), cancellationToken);
         if (failures.Count > 0 && !allowPartial)
         {
             System.Console.Error.WriteLine("Error: Nothing was posted, because not every account could connect. Use --allow-partial to post to those that can.");
@@ -28,20 +28,20 @@ internal static class ThreadPoster
         var summaries = new List<ThreadPostSummary>();
         foreach (var connection in connections)
         {
-            summaries.Add(failures.GetValueOrDefault(connection) ?? await PostAsync(connection, threads));
+            summaries.Add(failures.GetValueOrDefault(connection) ?? await PostAsync(connection, threads, cancellationToken));
         }
         return summaries;
     }
 
     /// <returns>A summary for each account that couldn't connect.</returns>
-    private static async Task<Dictionary<INetworkConnection, ThreadPostSummary>> ConnectAsync(IEnumerable<INetworkConnection> connections)
+    private static async Task<Dictionary<INetworkConnection, ThreadPostSummary>> ConnectAsync(IEnumerable<INetworkConnection> connections, CancellationToken cancellationToken)
     {
         var failures = new Dictionary<INetworkConnection, ThreadPostSummary>();
         foreach (var connection in connections)
         {
             try
             {
-                if (!await connection.ConnectAsync()) { throw new InvalidOperationException("The account could not connect."); }
+                if (!await connection.ConnectAsync(cancellationToken)) { throw new InvalidOperationException("The account could not connect."); }
             }
             catch (Exception e)
             {
@@ -51,7 +51,7 @@ internal static class ThreadPoster
         return failures;
     }
 
-    private static async Task<ThreadPostSummary> PostAsync(INetworkConnection connection, Dictionary<SocialNetwork, ComposedThread> threads)
+    private static async Task<ThreadPostSummary> PostAsync(INetworkConnection connection, Dictionary<SocialNetwork, ComposedThread> threads, CancellationToken cancellationToken)
     {
         try
         {
@@ -59,7 +59,7 @@ internal static class ThreadPoster
             {
                 throw new KeyNotFoundException($"No thread was formatted for {connection.Network}. Add it to --networks when formatting, or remove this account.");
             }
-            var references = await connection.PostAsync(thread.Posts);
+            var references = await connection.PostAsync(thread.Posts, cancellationToken);
             return new ThreadPostSummary
             {
                 AccountPrefix = connection.Prefix,
@@ -75,11 +75,20 @@ internal static class ThreadPoster
         }
     }
 
-    private static ThreadPostSummary Failure(INetworkConnection connection, Exception e) => new()
+    /// <summary>
+    /// Describes an error, and any posts that were sent before it.
+    /// </summary>
+    private static ThreadPostSummary Failure(INetworkConnection connection, Exception e)
     {
-        AccountPrefix = connection.Prefix,
-        Network = connection.Network,
-        Success = false,
-        Exception = e
-    };
+        var posted = (e as ThreadPostingException)?.Posted;
+        return new()
+        {
+            AccountPrefix = connection.Prefix,
+            Network = connection.Network,
+            PostReferences = posted?.Select(r => r.NetworkReferences),
+            Posts = posted?.Count,
+            Success = false,
+            Exception = e
+        };
+    }
 }

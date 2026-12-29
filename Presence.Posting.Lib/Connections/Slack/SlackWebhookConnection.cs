@@ -1,81 +1,69 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Net.Mime;
+using System.Text;
 using System.Text.Json;
 using Presence.Posting.Lib.Constants;
 using Presence.SocialFormat.Lib.Helpers;
 using Presence.SocialFormat.Lib.Post;
-using RestSharp;
 
 namespace Presence.Posting.Lib.Connections.Slack;
 
+/// <summary>
+/// Posts to a Slack channel through an incoming webhook.
+///
+/// NB. Anyone with the webhook's address can post to it, so it mustn't appear in errors.
+/// </summary>
 public class SlackWebhookConnection : AbstractNetworkConnection
 {
-    private const int RATE_ms = 1000;
-    private Uri? Webhook;
+    private Uri? webhook;
+    private HttpClient? client;
 
     [SetsRequiredMembers]
     public SlackWebhookConnection(SlackWebhookAccount account) : base(account)
     {
     }
 
-    public override bool Connected => Webhook != null && Webhook.UriIsHttp();
+    public override bool Connected => client != null;
 
-    [MemberNotNull(nameof(Webhook))]
-    private void RequireAuthenticated()
+    protected override TimeSpan MinInterval => TimeSpan.FromSeconds(1);
+
+    protected override async Task<bool> ConnectImplementationAsync(INetworkAccount account, CancellationToken cancellationToken)
     {
-        if (!Connected || Webhook == null) throw new InvalidOperationException("Not connected: call ConnectAsync first");
+        webhook = RequireCredential(NetworkCredentialType.IncomingWebhookUrl).ToUri();
+        if (webhook?.UriIsHttp() != true) { throw new ArgumentException($"Invalid credential: {NetworkCredentialType.IncomingWebhookUrl}. It should be a web address."); }
+
+        client?.Dispose();
+        client = new HttpClient();
+        return Connected;
     }
 
-    public override async Task<INetworkPostReference> PostAsync(CommonPost post, INetworkPostReference? replyTo = null)
+    protected override async Task DisconnectImplementationAsync()
     {
-        RequireAuthenticated();
+        client?.Dispose();
+        client = null;
+    }
+
+    public override async Task<INetworkPostReference> PostAsync(CommonPost post, INetworkPostReference? replyTo = null, CancellationToken cancellationToken = default)
+    {
+        if (client == null || webhook == null) { throw NotConnected(); }
 
         // Images aren't posted to Slack yet (see #35)
-        var slackPost = new SlackWebhookPost { Text = SlackMrkdwn.Compose(post) };
+        var json = JsonSerializer.Serialize(new SlackWebhookPost { Text = SlackMrkdwn.Compose(post) });
+        using var content = new StringContent(json, Encoding.UTF8, MediaTypeNames.Application.Json);
 
-        var json = JsonSerializer.Serialize(slackPost);
-        var request = new RestRequest().AddJsonBody(json);
-        using var client = new RestClient(Webhook);
-
-        await RateLimitAsync();
-        var response = await client.PostAsync(request);
-
-        if (!response.IsSuccessful)
+        await RateLimitAsync(cancellationToken);
+        using var response = await client.PostAsync(webhook, content, CancellationToken.None);
+        if (!response.IsSuccessStatusCode)
         {
-            // Anyone with the webhook's address can post to it, so it mustn't appear in errors
-            throw new HttpRequestException($"Posting to Slack failed: {response.StatusCode} {response.Content}".TrimEnd(), response.ErrorException, response.StatusCode);
+            // An error page can quote the address that was asked for
+            var reason = (await response.Content.ReadAsStringAsync(CancellationToken.None)).Replace(webhook.AbsolutePath, "(webhook)");
+            throw new HttpRequestException($"Posting to Slack failed: {response.StatusCode} {reason}".TrimEnd(), null, response.StatusCode);
         }
 
         // Incoming webhooks don't return the post's ts, so the reference can't identify it (see #37)
         return new SlackWebhookPostReference(null, post);
     }
 
-    protected override async Task<bool> ConnectImplementationAsync(INetworkAccount account)
-    {
-        Webhook = account.TryGetValue(NetworkCredentialType.IncomingWebhookUrl, out var url) && Uri.TryCreate(url, UriKind.Absolute, out var webhook) && webhook.UriIsHttp()
-            ? webhook
-            : throw new ArgumentException($"Missing or invalid credential: {NetworkCredentialType.IncomingWebhookUrl}", nameof(account));
-        return Connected;
-    }
-
-    public override Task<bool> DeletePostAsync(INetworkPostReference reference)
-    {
-        throw new NotSupportedException("Incoming webhooks do not support post deletion");
-    }
-
-    protected override async Task RateLimitImplementationAsync(DateTime? lastAction)
-    {
-        if (lastAction == null) { return; }
-        var now = DateTime.Now;
-        var elapsed = now - lastAction.Value;
-        if (elapsed.TotalMilliseconds < RATE_ms)
-        {
-            var delay = RATE_ms - elapsed.TotalMilliseconds;
-            await Task.Delay((int)delay);
-        }
-    }
-
-    protected override async Task DisconnectImplementationAsync()
-    {
-        Webhook = null;
-    }
+    public override Task<bool> DeletePostAsync(INetworkPostReference reference, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException("Incoming webhooks do not support post deletion");
 }
