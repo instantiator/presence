@@ -1,64 +1,70 @@
 # Installing the Presence CLI tools
 
-The CLI tools are available as binaries attached to each release and available through Homebrew on Mac OS and Linux. Either:
+The two tools, `Presence.SocialFormat.Console` and `Presence.Posting.Console`, run on Linux, macOS and Windows. They don't need .NET to be installed.
 
-1. Tap and install `presence-cli` through Homebrew, or
-2. Download the binaries directly, and put them in your path
+Choose one way to install them:
 
-## Option 1: Install with Homebrew
+1. [Homebrew](#option-1-homebrew), for macOS and Linux
+2. [The download script](#option-2-the-download-script), for any system with `bash`
+3. [By hand](#option-3-by-hand)
 
-- If you haven't already, install [Homebrew](https://brew.sh/)
+Then check that they work:
 
-- Tap `instantiator/presence`
+```bash
+Presence.SocialFormat.Console --version
+Presence.Posting.Console --version
+```
 
-  ```bash
-  brew tap instantiator/presence
-  ```
+## Option 1: Homebrew
 
-- Install the `presence-cli` formula
+If you haven't already, install [Homebrew](https://brew.sh/). Then:
 
-  ```bash
-  brew install instantiator/presence/presence-cli
-  ```
+```bash
+brew install instantiator/presence/presence-cli
+```
 
-- Test each binary has installed successfully
+Use the full name, as shown. Homebrew only installs from taps you trust, and this tells it to trust this formula.
 
-  ```bash
-  Presence.SocialFormat.Console --version
-  Presence.Posting.Console --version
-  ```
+## Option 2: The download script
 
-The homebrew formula will install standalone binaries that do not have a dependency on the .NET 10 runtime.
+[`download-latest-binaries.sh`](https://github.com/instantiator/presence/blob/main/download-latest-binaries.sh) finds the latest tools for your system. It needs `curl`, `jq` and `unzip`.
 
-## Option 2: Download binaries directly
+```bash
+curl -fsSLO https://raw.githubusercontent.com/instantiator/presence/main/download-latest-binaries.sh
+bash download-latest-binaries.sh --target-directory ./bin
+```
 
-Download and extract the appropriate binary for your system.
+Without `--target-directory`, it puts them in `/usr/local/bin`. For its other options, use `--help`.
 
-- Visit: [latest release](https://github.com/instantiator/presence/releases/latest)
-- Download the `Presence.zip` - containing all binaries
-- Unzip and locate your binaries
-- Place those binaries in your path, or in the directory you wish to use them from
+## Option 3: By hand
 
-### Choosing a binary
+Find the newest version in the [list of releases](https://github.com/instantiator/presence/releases), and download the file for your computer:
 
-Pick a binary for your operating system.
+| Computer | File |
+| -------- | ---- |
+| Mac with Apple silicon | `Presence-osx-arm64.zip` |
+| Mac with an Intel processor | `Presence-osx-x64.zip` |
+| Linux on ARM64, eg. a Raspberry Pi with a 64-bit system | `Presence-linux-arm64.zip` |
+| Linux on x64 | `Presence-linux-x64.zip` |
+| Windows | `Presence-win-x64.zip` |
 
-| System  | Directory   | Binary                              | Stand-alone binary                                 |
-| ------- | ----------- | ----------------------------------- | -------------------------------------------------- |
-| Linux   | `linux-x64` | `Presence.SocialFormat.Console`     | `self-contained/Presence.SocialFormat.Console`     |
-| Linux   | `linux-x64` | `Presence.Posting.Console`          | `self-contained/Presence.Posting.Console`          |
-| Mac OS  | `osx-x64`   | `Presence.SocialFormat.Console`     | `self-contained/Presence.SocialFormat.Console`     |
-| Mac OS  | `osx-x64`   | `Presence.Posting.Console`          | `self-contained/Presence.Posting.Console`          |
-| Windows | `win-x64`   | `Presence.SocialFormat.Console.exe` | `self-contained/Presence.SocialFormat.Console.exe` |
-| Windows | `win-x64`   | `Presence.Posting.Console.exe`      | `self-contained/Presence.Posting.Console.exe`      |
+Unzip it, and put the two tools in your path, or in the directory you wish to use them from.
 
-NB. Each binary comes in 2 versions:
+> [!NOTE]
+> Releases up to 0.3.4 have a single `Presence.zip`, with x64 tools only. Use those in the `self-contained` folder for your system.
 
-- **Dependent:** Smaller binary, requires an installation of the .NET 10 runtime
-- **Self-contained:** Larger, has no dependency on .NET 10
+If you already have the .NET 10 runtime, `Presence.zip` has much smaller tools for every system, which use it.
 
-### Debugging information
+### If macOS blocks the tools
 
-If you encounter any unexpected behaviour while using the tools, please report this by [creating an issue](https://github.com/instantiator/presence/issues/new).
+macOS blocks tools downloaded with a browser if it doesn't know the developer. Homebrew and the download script avoid this. If you trust the tools, you can allow them:
 
-The `.pdb` and `.xml` files present contain debugging information which will generate helpful stack traces should the application fail when using it. Provided these are found in the same directory as the binary they're related to, you should be able to generate some additional, helpful information to add to your report.
+```bash
+xattr -d com.apple.quarantine Presence.SocialFormat.Console Presence.Posting.Console
+```
+
+Or try to run each one, then go to **System Settings > Privacy & Security**, and choose [**Open Anyway**](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
+
+## Problems
+
+If a tool does something you don't expect, please [create an issue](https://github.com/instantiator/presence/issues/new), with anything it printed.
