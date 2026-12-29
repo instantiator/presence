@@ -16,6 +16,7 @@ Use the test scripts to run tests locally.
 | `scripts/run-all-tests.sh`         | Run everything below, except the integration tests.            |
 | `scripts/run-unit-tests.sh`        | Run all unit tests across the solution.                        |
 | `scripts/run-integration-tests.sh` | Run all integration tests across the solution.                 |
+| `scripts/test-actions.sh`          | Test the shell code of the two GitHub Actions.                 |
 | `scripts/test-watch-prs.sh`        | Test the script that watches pull requests.                    |
 
 `dev-qual/scripts/check.sh --comprehensive` uses `scripts/run-all-tests.sh`, so it never posts to real accounts.

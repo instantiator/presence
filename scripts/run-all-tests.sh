@@ -9,3 +9,4 @@ cd "$(dirname "$0")/.."
 
 scripts/run-unit-tests.sh
 scripts/test-watch-prs.sh
+scripts/test-actions.sh

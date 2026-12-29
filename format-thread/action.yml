@@ -28,10 +28,8 @@ runs:
       shell: bash
       run: |
         # if the format binary is not found, download the latest binaries
-        if [[ ! -x "./bin/Presence.Posting.Console" ]]; then
-          wget https://raw.githubusercontent.com/instantiator/presence/refs/heads/main/download-latest-binaries.sh && \
-          chmod +x download-latest-binaries.sh && \
-          ./download-latest-binaries.sh --system linux-x64 --target-directory ./bin
+        if [[ ! -x "./bin/Presence.SocialFormat.Console" ]]; then
+          "$GITHUB_ACTION_PATH/../download-latest-binaries.sh" --system linux-x64 --target-directory ./bin
         fi
     - name: Format thread
       id: format-thread
@@ -42,42 +40,7 @@ runs:
         INPUT_CONTENT: ${{ inputs.input-content }}
         INPUT_FORMAT: ${{ inputs.input-format }}
         OUTPUT_FORMAT: ${{ inputs.output-format }}
-      run: |
-        # validate inputs
-        
-        if [[ -z "$INPUT_FILE" && -z "$INPUT_CONTENT" ]]; then
-          echo "Either input-file or input-content must be provided"
-          exit 1
-        fi
-        if [[ -n "$INPUT_FILE" && -n "$INPUT_CONTENT" ]]; then
-          echo "Only one of input-file or input-content can be provided"
-          exit 1
-        fi
-        if [[ -n "$INPUT_CONTENT" && -z "$INPUT_FORMAT" ]]; then
-          echo "input-format must be provided if input-content is provided"
-          exit 1
-        fi
-        if [[ -n "$INPUT_FILE" && -n "$INPUT_FORMAT" ]]; then
-          echo "input-format is ignored when input-file is provided"
-        fi
-
-        # if input content is provided, push it into a temporary file and update INPUT_FILE
-        if [[ -n "$INPUT_CONTENT" ]]; then
-          export TMP_CONTENT_PATH=$(mktemp)
-          echo "$INPUT_CONTENT" > $TMP_CONTENT_PATH
-          export INPUT_FILE=$TMP_CONTENT_PATH
-        fi
-
-        export THREAD=$(./bin/Presence.SocialFormat.Console \
-          --networks $NETWORKS \
-          ${INPUT_FILE:+"--input-file" "$INPUT_FILE" } \
-          ${INPUT_FORMAT:+"--input-format" "$INPUT_FORMAT" } \
-          ${OUTPUT_FORMAT:+"--output-format" "$OUTPUT_FORMAT" })
-        echo "format-response=$(echo $THREAD)" >> "$GITHUB_OUTPUT"
-        if [[ $(echo $THREAD | jq -r '.fullSuccess') != "true" ]]; then
-          echo $THREAD
-          exit 1
-        fi
+      run: '"$GITHUB_ACTION_PATH/format-thread.sh"'
 outputs:
   format-response:
     description: "A formatted thread"
