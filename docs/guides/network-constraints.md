@@ -1,6 +1,6 @@
 # Network constraints
 
-Handling for the constraints described below are built into the library and tools. Under most circumstances, you won't need to worry about the character and image limits, or API rate limits. Content will be automatically split into threads. Posting will be rate limited to meet each network's requirements.
+Handling for the constraints described below are built into the library and tools. Under most circumstances, you won't need to worry about the character and image limits, or API rate limits. Content will be automatically split into threads, and [words, links and images](create-with-markdown.md) that don't fit a post are handled. Posting will be rate limited to meet each network's requirements.
 
 Network constraints may change at any time. The values below reflect knowledge encoded into Presence libraries and tools.
 

@@ -135,13 +135,17 @@ public class SocialSnippet
         };
     }
 
-    /// <summary>A copy of the snippet with no images of its own.</summary>
+    /// <summary>
+    /// For a post, which holds images apart from its text, without changing the caller's snippet.
+    /// </summary>
     internal SocialSnippet WithoutImages() => new() { Text = Text, SnippetType = SnippetType, Reference = Reference };
 
-    /// <summary>The error for a snippet that can't be made to fit even an empty post.</summary>
+    /// <summary>
+    /// Raised when no part of a snippet can go into even an empty post.
+    /// </summary>
     internal static InvalidOperationException TooLarge() => new("Snippet too large for blank post, cannot resize");
 
-    /// <summary>A snippet for the text left over after a split, or null if it would be blank.</summary>
+    /// <summary>Null if only spaces are left, so that a split can never produce a blank post.</summary>
     private SocialSnippet? Remainder(string text) =>
         string.IsNullOrWhiteSpace(text) ? null : new SocialSnippet(text, SnippetType, Reference);
 
