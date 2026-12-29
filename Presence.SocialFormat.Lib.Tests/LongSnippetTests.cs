@@ -104,11 +104,11 @@ public class LongSnippetTests
     [TestMethod]
     public void Compose_GivenAWordLongerThanASlackPost_SplitsIt()
     {
-        var thread = new SlackThreadComposer().Compose(new ThreadCompositionRequest { Message = [new SocialSnippet(new string('a', 40001))] });
+        var thread = new SlackThreadComposer().Compose(new ThreadCompositionRequest { Message = [new SocialSnippet(new string('a', 4001))] });
 
         Assert.IsTrue(thread.Success);
         Assert.HasCount(2, thread.Posts);
-        Assert.IsTrue(thread.Posts.All(p => p.ComposeText().Length <= 40000));
+        Assert.IsTrue(thread.Posts.All(p => p.ComposeText().Length <= 4000));
     }
 
     [TestMethod]

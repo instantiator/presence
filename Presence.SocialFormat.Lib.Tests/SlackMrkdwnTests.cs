@@ -1,10 +1,9 @@
-using Presence.Posting.Lib.Connections.Slack;
-using Presence.SocialFormat.Lib.Networks.Slack;
 using Presence.SocialFormat.Lib.DTO;
 using Presence.SocialFormat.Lib.IO.Text;
+using Presence.SocialFormat.Lib.Networks.Slack;
 using Presence.SocialFormat.Lib.Post;
 
-namespace Presence.Posting.Lib.Tests;
+namespace Presence.SocialFormat.Lib.Tests;
 
 [TestClass]
 [TestCategory("Unit")]
@@ -80,18 +79,32 @@ public class SlackMrkdwnTests
     public void Link_WithoutUrlOrText_IsRejected(string text, string? url)
         => Assert.Throws<Exception>(() => SlackMrkdwn.Compose(CreatePost(Link(text, url))));
 
+    /// <summary>Composes a single link or address, for posts of up to 200 characters.</summary>
+    private static ComposedThread Compose(SnippetType type, string address) =>
+        new SlackThreadComposer(postRules: SlackThreadComposer.SlackPostRenderRules with { MaxLength = 200 })
+            .Compose(new ThreadCompositionRequest { Message = [new SocialSnippet(address, type, address)] });
+
     [TestMethod]
-    [DataRow(SnippetType.Link)]
-    [DataRow(SnippetType.Text)]
-    public void ComposedThread_WithATooLongLinkOrAddress_SendsAShortenedLink(SnippetType type)
+    public void ComposedThread_WithATooLongLink_SendsAShortenedLink()
     {
         var address = "https://example.com/" + new string('a', 100);
-        var composer = new SlackThreadComposer(postRules: SlackThreadComposer.SlackPostRenderRules with { MaxLength = 50 });
 
-        var thread = composer.Compose(new ThreadCompositionRequest { Message = [new SocialSnippet(address, type, address)] });
+        var thread = Compose(SnippetType.Link, address);
 
         var sent = SlackMrkdwn.Compose(thread.Posts.Single());
         Assert.StartsWith($"<{address}|https://example.com/", sent);
         Assert.EndsWith("…>", sent);
+        Assert.AreEqual(200, sent.Length);
+    }
+
+    [TestMethod]
+    [DataRow(SnippetType.Link)]
+    [DataRow(SnippetType.Text)]
+    public void ComposedThread_WithAnAddressOverTheLimit_ReportsAnError(SnippetType type)
+    {
+        var thread = Compose(type, "https://example.com/" + new string('a', 200));
+
+        Assert.IsFalse(thread.Success);
+        Assert.Contains("too large", thread.ExceptionMessage!);
     }
 }

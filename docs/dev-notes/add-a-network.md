@@ -16,6 +16,8 @@ In `Presence.SocialFormat.Lib/Networks/<network>/`:
 | --------------- | ------- | ------------ |
 | The composer | [`SlackThreadComposer`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Networks/Slack/SlackThreadComposer.cs) | Extends `SimpleThreadComposer` with the network's rules, eg. the longest post, and where tags go. |
 
+If the network counts anything besides the characters a post shows, eg. the address of each link, set `CountLength` in the composer's `PostRenderRules`. For an example, see how Slack's uses [`SlackMrkdwn`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Networks/Slack/SlackMrkdwn.cs).
+
 Give every parameter of its constructor a default value.
 
 ## 3. Post to it

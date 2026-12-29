@@ -56,7 +56,7 @@ You can:
     </li>
     <li><b><code>SlackWebhook</code> does not yet support posting of threads.</b>
       <ul>
-        <li>In practice this is almost irrelevant - Slack permits posts of up to 40,000 characters, which is significantly larger than many other social networks. If a post exceeds this limit, it will be continued in a subsequent top-level post.</li>
+        <li>Posts hold up to 4,000 characters, so most messages fit in one. A longer message continues in more posts, each a separate numbered message in the channel.</li>
         <li><i>The intended behavior, however, is to send subsequent posts as replies to the original message.</i></li>
       </ul>
     </li>
