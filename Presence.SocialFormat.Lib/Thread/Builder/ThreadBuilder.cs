@@ -86,7 +86,10 @@ public class ThreadBuilder
 
     public ThreadCompositionResponse Build()
     {
-        if (Composers.Count == 0) { throw new ArgumentException("No composers specified.", "Composers"); }
+        if (Composers.Count == 0) { throw new ArgumentException("No composers specified."); }
+        var repeated = Composers.CountBy(composer => composer.Identity.Network).Where(count => count.Value > 1).Select(count => count.Key).ToList();
+        if (repeated.Count > 0) { throw new ArgumentException($"Each network can be given only once, but these are repeated: {string.Join(", ", repeated)}"); }
+
         return new ThreadCompositionResponse
         {
             Threads = Composers.ToDictionary(

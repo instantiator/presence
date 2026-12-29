@@ -22,6 +22,7 @@ public class FormatToolTests
     [DataRow("Please specify the input format with -i", "-n", "AT")]
     [DataRow("Standard input isn't the JSON expected", "-n", "AT", "-i", "JSON")]
     [DataRow("Supported constants", "-n", "NotANetwork")]
+    [DataRow("Error: Each network can be given only once, but these are repeated: AT", "-n", "AT,Console,AT", "-i", "MD")]
     [DataRow("Required option 'n, networks' is missing")]
     public async Task Failure_IsExplainedInErrors_WithoutAStackTrace(string expected, params string[] arguments)
     {
