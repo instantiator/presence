@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Presence.SocialFormat.Lib.IO.Text;
+using Presence.SocialFormat.Lib.Networks.Slack;
 using Presence.SocialFormat.Lib.Post;
 
 namespace Presence.SocialFormat.Lib.Tests;
@@ -88,6 +89,17 @@ Another break, and now another link [ICGames](https://icgames.net/)";
         var shown = post.Compose().Select(part => part.Snippet?.SnippetType == SnippetType.Link ? $"<{part.Text}|{part.Snippet.Reference}>" : part.Text);
 
         Assert.AreEqual(expected, string.Concat(shown));
+    }
+
+    [TestMethod]
+    [DataRow("Read [a](http://x.test/1)#one and [b](http://x.test/2)#two")]
+    [DataRow("Read [a](http://x.test/1) and [b](http://x.test/2)#one#two")]
+    [DataRow("#one Read [a](http://x.test/1) and [b](http://x.test/2)#two")]
+    public void Tags_AlwaysHaveASpaceBetweenThem(string markdown)
+    {
+        var thread = new SlackThreadComposer().Compose(new MarkdownFormatParser().ToRequest(markdown));
+
+        Assert.AreEqual("Read a and b #one #two", thread.Posts.Single().ComposeText());
     }
 
     [TestMethod]
