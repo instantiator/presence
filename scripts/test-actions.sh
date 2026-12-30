@@ -74,6 +74,12 @@ expect "format-thread leaves out a title that isn't given" 0 "$(grep -c title pa
 run format-thread "$THREAD" 0 INPUT_FILE=post.md TITLE='- "Six" * \n'
 expect "format-thread passes on a title unchanged" '--title=- "Six" * \n' "$(tail -1 parameters)"
 
+run format-thread "$THREAD" 0 INPUT_FILE=post.md TITLE=$' Version 2\r\nis out\n'
+expect "format-thread puts a title on one line" '--title=Version 2 is out' "$(tail -1 parameters)"
+
+run format-thread "$THREAD" 0 INPUT_FILE=post.md TITLE=$' \n'
+expect "format-thread leaves out a blank title" 0 "$(grep -c title parameters || true)"
+
 FAILED='{"fullSuccess":false}'
 for code in 0 1; do
   run format-thread "$FAILED" "$code" INPUT_FILE=post.md

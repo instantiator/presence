@@ -86,6 +86,6 @@ If the setting is wrong, nothing is posted, and the error names the setting.
 
 ### Delete a forum post
 
-Presence can delete the messages in a forum post. A webhook can't delete the forum post itself, so do that in Discord.
+Presence can delete the messages in a forum post. To delete one later, keep its `thread_id` as well as its `id`. Both are in the posting tool's summary. A webhook can't delete the forum post itself, so do that in Discord.
 
 For limits, see: [Network constraints](../network-constraints.md)

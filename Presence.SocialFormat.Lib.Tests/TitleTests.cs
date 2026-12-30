@@ -46,6 +46,7 @@ public class TitleTests
     [DataRow(FrontMatter + "\nHello there.")]
     [DataRow("---\r\ndate: 2026-12-30\r\n\r\ntags: x\r\n---\r\nHello there.")]
     [DataRow("---\n---\nHello there.")]
+    [DataRow("\uFEFF" + FrontMatter + "Hello there.")]
     public void FrontMatter_IsNotPosted(string markdown)
         => Assert.AreEqual("Hello there.", Format(markdown).Single().ComposeText());
 

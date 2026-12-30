@@ -42,6 +42,8 @@ public class MarkdownFormatParser : IFormatParser
     /// <param name="text">The markdown. If it's empty, so is the request.</param>
     public ThreadCompositionRequest ToRequest(string text)
     {
+        // standard input can begin with a byte order mark, which would hide the front matter
+        text = text.TrimStart('\uFEFF');
         var frontMatter = FrontMatter.Match(text).Value;
         var content = text[frontMatter.Length..];
         var snippets = content.Split('\n').SelectMany(ToSnippets).ToList();

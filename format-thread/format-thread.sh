@@ -16,6 +16,8 @@ OPTIONS=(--networks "$NETWORKS")
 if [ -n "$INPUT_FILE" ]; then OPTIONS+=(--input-file "$INPUT_FILE"); fi
 if [ -n "$INPUT_FORMAT" ]; then OPTIONS+=(--input-format "$INPUT_FORMAT"); fi
 if [ -n "$OUTPUT_FORMAT" ]; then OPTIONS+=(--output-format "$OUTPUT_FORMAT"); fi
+# The tool refuses a title that has line breaks, or begins with a space
+TITLE="$(tr -s '[:space:]' ' ' <<<"$TITLE" | sed 's/^ //; s/ $//')"
 # Versions before 0.4.0 refuse this option, so only pass it when asked. With =, a title can begin with a dash.
 if [ -n "$TITLE" ]; then OPTIONS+=("--title=$TITLE"); fi
 
