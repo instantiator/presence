@@ -1,4 +1,4 @@
-# Presence.SocialFormat.Lib
+# Instantiator.Presence.SocialFormat.Lib
 
 This library will format a thread of posts for a given social network from a set of snippets (text, links, hashtags, breaks).
 

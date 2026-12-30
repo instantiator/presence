@@ -51,4 +51,6 @@ There's no stored key. `on-release-publish-nuget` asks Nuget for a temporary one
   | Workflow File    | `on-release-publish-nuget.yaml`. If you rename the workflow, change it here |
   | Environment      | empty                                                                       |
 
-- a repository secret, `NUGET_USER`: the account's username, not its email address
+  Its scopes must allow new packages as well as new versions, and cover both packages' names.
+
+- a repository secret, `NUGET_USER`: the username of whoever created the policy, not their email address
