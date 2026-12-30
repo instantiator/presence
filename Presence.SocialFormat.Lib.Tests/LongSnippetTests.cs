@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Presence.SocialFormat.Lib.DTO;
 using Presence.SocialFormat.Lib.Networks.AT;
 using Presence.SocialFormat.Lib.Networks.Slack;
@@ -252,20 +253,41 @@ public class LongSnippetTests
     }
 
     /// <summary>
-    /// Each takes well under a second, unless the time grows with the square of the number of words. It would then take from 7 seconds to a minute.
+    /// Compares two sizes, as the speed of the machine then doesn't matter. With 10 times the words, the time grows about 10 times,
+    /// or about 100 times if it grows with the square of the number of words.
     /// </summary>
     [TestMethod]
-    [DataRow(100_000, 1, DisplayName = "A snippet for each word")]
-    [DataRow(1, 100_000, DisplayName = "One long snippet")]
-    [Timeout(3_000, CooperativeCancellation = false)]
-    public void Compose_GivenManyWords_IsQuick(int snippets, int wordsInEach)
+    [DataRow(true, DisplayName = "A snippet for each word")]
+    [DataRow(false, DisplayName = "One long snippet")]
+    [Timeout(60_000, CooperativeCancellation = false)] // usually takes well under a second, but this stops a fault from taking minutes
+    public void Compose_GivenMoreWords_TakesTimeInProportion(bool snippetForEachWord)
     {
-        var text = string.Join(' ', Enumerable.Repeat("word", wordsInEach));
+        ComposeWords(1_000, snippetForEachWord); // the first run is slower, as the code is compiled
 
-        var thread = new SlackThreadComposer().Compose(new ThreadCompositionRequest { Message = Enumerable.Repeat(new SocialSnippet(text), snippets) });
+        // the quickest of a few runs is the one that other work on the machine disturbed least
+        var few = Enumerable.Range(0, 5).Min(_ => ComposeWords(1_000, snippetForEachWord));
+        var many = Enumerable.Range(0, 5).Min(_ => ComposeWords(10_000, snippetForEachWord));
+
+        Assert.IsLessThan(25, many / few);
+    }
+
+    /// <summary>Composes the words into two posts, however many there are, so that long posts are tested too.</summary>
+    /// <returns>The time it took.</returns>
+    private static TimeSpan ComposeWords(int words, bool snippetForEachWord)
+    {
+        var text = Enumerable.Repeat("word", words).ToList();
+        var message = snippetForEachWord ? text.Select(word => new SocialSnippet(word)).ToList() : [new SocialSnippet(string.Join(' ', text))];
+        var rules = SlackThreadComposer.SlackPostRenderRules with { MaxLength = words * 3 };
+        var composer = new SlackThreadComposer(postRules: rules);
+
+        var timer = Stopwatch.StartNew();
+        var thread = composer.Compose(new ThreadCompositionRequest { Message = message });
+        timer.Stop();
 
         Assert.IsTrue(thread.Success, thread.ExceptionMessage);
-        Assert.AreEqual(100_000, thread.Posts.Sum(p => Words(p).Split(' ').Length));
+        Assert.HasCount(2, thread.Posts);
+        Assert.AreEqual(words, thread.Posts.Sum(p => Words(p).Split(' ').Length));
+        return timer.Elapsed;
     }
 
     private static List<CommonPost> Compose(params SocialSnippet[] message)
