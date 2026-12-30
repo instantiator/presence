@@ -253,8 +253,10 @@ public class LongSnippetTests
     }
 
     /// <summary>
-    /// Compares two sizes, as the speed of the machine then doesn't matter. With 10 times the words, the time grows about 10 times,
-    /// or about 100 times if it grows with the square of the number of words.
+    /// Compares composing 1,000 words 10 times with composing 10,000 words once, as the speed of the machine then doesn't matter.
+    /// They take about as long as each other, but the second takes up to 10 times longer if the time grows with the square of the number of words.
+    ///
+    /// NB. This doesn't test how the time grows with the number of posts, as there are always two.
     /// </summary>
     [TestMethod]
     [DataRow(true, DisplayName = "A snippet for each word")]
@@ -262,18 +264,18 @@ public class LongSnippetTests
     [Timeout(60_000, CooperativeCancellation = false)] // usually takes well under a second, but this stops a fault from taking minutes
     public void Compose_GivenMoreWords_TakesTimeInProportion(bool snippetForEachWord)
     {
-        ComposeWords(1_000, snippetForEachWord); // the first run is slower, as the code is compiled
+        // a busy machine interrupts longer work more often, so what's compared should take about as long, and at about the same time
+        var runs = Enumerable.Range(0, 5)
+            .Select(_ => (Few: ComposeWords(1_000, snippetForEachWord, times: 10), Many: ComposeWords(10_000, snippetForEachWord)))
+            .ToList();
 
         // the quickest of a few runs is the one that other work on the machine disturbed least
-        var few = Enumerable.Range(0, 5).Min(_ => ComposeWords(1_000, snippetForEachWord));
-        var many = Enumerable.Range(0, 5).Min(_ => ComposeWords(10_000, snippetForEachWord));
-
-        Assert.IsLessThan(25, many / few);
+        Assert.IsLessThan(4, runs.Min(run => run.Many) / runs.Min(run => run.Few));
     }
 
     /// <summary>Composes the words into two posts, however many there are, so that long posts are tested too.</summary>
-    /// <returns>The time it took.</returns>
-    private static TimeSpan ComposeWords(int words, bool snippetForEachWord)
+    /// <returns>The time it took, for all the times it was done.</returns>
+    private static TimeSpan ComposeWords(int words, bool snippetForEachWord, int times = 1)
     {
         var text = Enumerable.Repeat("word", words).ToList();
         var message = snippetForEachWord ? text.Select(word => new SocialSnippet(word)).ToList() : [new SocialSnippet(string.Join(' ', text))];
@@ -281,12 +283,15 @@ public class LongSnippetTests
         var composer = new SlackThreadComposer(postRules: rules);
 
         var timer = Stopwatch.StartNew();
-        var thread = composer.Compose(new ThreadCompositionRequest { Message = message });
+        var threads = Enumerable.Range(0, times).Select(_ => composer.Compose(new ThreadCompositionRequest { Message = message })).ToList();
         timer.Stop();
 
-        Assert.IsTrue(thread.Success, thread.ExceptionMessage);
-        Assert.HasCount(2, thread.Posts);
-        Assert.AreEqual(words, thread.Posts.Sum(p => Words(p).Split(' ').Length));
+        foreach (var thread in threads)
+        {
+            Assert.IsTrue(thread.Success, thread.ExceptionMessage);
+            Assert.HasCount(2, thread.Posts);
+            Assert.AreEqual(words, thread.Posts.Sum(p => Words(p).Split(' ').Length));
+        }
         return timer.Elapsed;
     }
 
