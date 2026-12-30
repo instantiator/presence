@@ -14,9 +14,11 @@
   </ItemGroup>
 
   <PropertyGroup>
+    <!-- nobody can publish to Presence.Posting.Lib any more, as the account that owned it is gone -->
+    <PackageId>Instantiator.Presence.Posting.Lib</PackageId>
     <Authors>Lewis Westbury</Authors>
     <Description>
-      Presence is a set of .NET libraries and tools for social sharing. Presence.Posting.Lib
+      Presence is a set of .NET libraries and tools for social sharing. Instantiator.Presence.Posting.Lib
       submits posts and threads to social networks.
     </Description>
     <PackageProjectUrl>https://instantiator.dev/presence/</PackageProjectUrl>

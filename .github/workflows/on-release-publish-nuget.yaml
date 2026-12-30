@@ -64,6 +64,8 @@ jobs:
     if: github.event_name == 'release'
     runs-on: ubuntu-latest
     needs: [validate_nuget]
+    permissions:
+      id-token: write # proves to NuGet which repository and workflow this is
     steps:
       - name: Get packages artifact
         uses: actions/download-artifact@v8
@@ -74,14 +76,21 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x # no checkout in this job, so no global.json to read
+      # NuGet trusts this workflow, so there's no stored key. See: docs/dev-notes/package-versioning.md
+      # The key only lasts an hour, so get it just before it's needed.
+      - name: Get a temporary NuGet key
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
       # Publish all NuGet packages to NuGet.org
       # Use --skip-duplicate to prevent errors if a package with the same version already exists.
       # If you retry a failed workflow, already published packages will be skipped without error.
       - name: Publish NuGet package
         env:
-          NUGET_APIKEY: ${{ secrets.NUGET_APIKEY }}
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: |
           foreach($file in (Get-ChildItem "${{ env.NuGetDirectory }}" -Recurse -Include *.nupkg)) {
-              dotnet nuget push $file --api-key $env:NUGET_APIKEY --source https://api.nuget.org/v3/index.json --skip-duplicate
+              dotnet nuget push $file --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json --skip-duplicate
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }

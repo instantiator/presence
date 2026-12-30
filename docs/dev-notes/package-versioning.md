@@ -14,10 +14,10 @@ git push --tags
 
 Test the binary build process with provided scripts:
 
-| Script                      | Purpose                                                                                    | Output directory |
-| --------------------------- | ------------------------------------------------------------------------------------------ | ---------------- |
-| `prepare-cli-binaries.sh`   | Build the CLI tools: `Presence.SocialFormat.Console` and `Presence.Posting.Console`        | `release`        |
-| `prepare-nuget-packages.sh` | Build the Nuget packages: `Presence.SocialFormat.Lib` and `Presence.Posting.Lib`           | `nuget`          |
+| Script                      | Purpose                                                                                                    | Output directory |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------- |
+| `prepare-cli-binaries.sh`   | Build the CLI tools: `Presence.SocialFormat.Console` and `Presence.Posting.Console`                        | `release`        |
+| `prepare-nuget-packages.sh` | Build the Nuget packages: `Instantiator.Presence.SocialFormat.Lib` and `Instantiator.Presence.Posting.Lib` | `nuget`          |
 
 `release` then holds:
 
@@ -34,6 +34,21 @@ Once a release has its binaries, update the formula in [homebrew-presence](https
 
 ## Publication to Nuget
 
-Library packages are published to Nuget.
+Library packages are published to Nuget. Up to 0.3.4, their names didn't start with `Instantiator`.
 
 Create a [release](https://github.com/instantiator/presence/releases) from the main branch, specifying the latest tag you have applied, to trigger build and publication of packages to Nuget.
+
+### How Nuget trusts the release
+
+There's no stored key. `on-release-publish-nuget` asks Nuget for a temporary one, through [trusted publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing). That needs:
+
+- a policy on nuget.org, under **Trusted Publishing** in the menu of the account that owns the packages:
+
+  | Field            | Value                                                                       |
+  | ---------------- | --------------------------------------------------------------------------- |
+  | Repository Owner | `instantiator`                                                              |
+  | Repository       | `presence`                                                                  |
+  | Workflow File    | `on-release-publish-nuget.yaml`. If you rename the workflow, change it here |
+  | Environment      | empty                                                                       |
+
+- a repository secret, `NUGET_USER`: the account's username, not its email address
