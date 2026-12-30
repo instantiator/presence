@@ -13,7 +13,8 @@ Use `SlackWebhook` if you only post text, or images that are already on the web.
 | Images on the web | Yes | Yes |
 | Images on your computer | No | **Yes** |
 | Later posts in a thread | Separate messages in the channel | **Replies to the first** |
-| Delete a post | No | **Yes** (from the library) |
+| A link to each post | No | **Yes** |
+| Delete a post, and its images | No | **Yes** (from the library) |
 | A wrong credential is found | When posting | **When connecting**, before anything is posted |
 
 ## Set up `Slack`
@@ -56,7 +57,17 @@ Presence.SocialFormat.Console -f thread.md -n Slack | Presence.Posting.Console -
 
 Images are shown below the text of a post. Each must be a PNG, JPEG or GIF, on your computer or on the web, with up to 2,000 characters of alt text. Presence uploads them to Slack, which takes a second or two to process them, so these posts are a little slower.
 
-If you delete a post, its images stay in Slack's storage, and other people may still be able to see them.
+If you delete a post from the library, Presence also deletes its images from Slack's storage. If it can't delete them all, you'll get an error that says so. Delete the post again to try them again.
+
+To delete a post later, keep the `channel`, `ts` and `files` values from its `NetworkReferences`. `files` has the IDs of its images:
+
+```csharp
+await connection.DeletePostAsync(new SlackPostReference(channel, ts, files: files));
+```
+
+Without `files`, only the message is deleted, and its images stay in Slack's storage.
+
+Keep each post's values together. If Slack can't find the message, Presence still deletes the images in `files`, as an earlier try may have left them.
 
 ## Set up `SlackWebhook`
 

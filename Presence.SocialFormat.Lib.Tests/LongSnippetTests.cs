@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Presence.SocialFormat.Lib.DTO;
 using Presence.SocialFormat.Lib.Networks.AT;
 using Presence.SocialFormat.Lib.Networks.Slack;
@@ -252,20 +253,46 @@ public class LongSnippetTests
     }
 
     /// <summary>
-    /// Each takes well under a second, unless the time grows with the square of the number of words. It would then take from 7 seconds to a minute.
+    /// Compares composing 1,000 words 10 times with composing 10,000 words once, as the speed of the machine then doesn't matter.
+    /// They take about as long as each other, but the second takes up to 10 times longer if the time grows with the square of the number of words.
+    ///
+    /// NB. This doesn't test how the time grows with the number of posts, as there are always two.
     /// </summary>
     [TestMethod]
-    [DataRow(100_000, 1, DisplayName = "A snippet for each word")]
-    [DataRow(1, 100_000, DisplayName = "One long snippet")]
-    [Timeout(3_000, CooperativeCancellation = false)]
-    public void Compose_GivenManyWords_IsQuick(int snippets, int wordsInEach)
+    [DataRow(true, DisplayName = "A snippet for each word")]
+    [DataRow(false, DisplayName = "One long snippet")]
+    [Timeout(60_000, CooperativeCancellation = false)] // usually takes well under a second, but this stops a fault from taking minutes
+    public void Compose_GivenMoreWords_TakesTimeInProportion(bool snippetForEachWord)
     {
-        var text = string.Join(' ', Enumerable.Repeat("word", wordsInEach));
+        // a busy machine interrupts longer work more often, so what's compared should take about as long, and at about the same time
+        var runs = Enumerable.Range(0, 5)
+            .Select(_ => (Few: ComposeWords(1_000, snippetForEachWord, times: 10), Many: ComposeWords(10_000, snippetForEachWord)))
+            .ToList();
 
-        var thread = new SlackThreadComposer().Compose(new ThreadCompositionRequest { Message = Enumerable.Repeat(new SocialSnippet(text), snippets) });
+        // the quickest of a few runs is the one that other work on the machine disturbed least
+        Assert.IsLessThan(4, runs.Min(run => run.Many) / runs.Min(run => run.Few));
+    }
 
-        Assert.IsTrue(thread.Success, thread.ExceptionMessage);
-        Assert.AreEqual(100_000, thread.Posts.Sum(p => Words(p).Split(' ').Length));
+    /// <summary>Composes the words into two posts, however many there are, so that long posts are tested too.</summary>
+    /// <returns>The time it took, for all the times it was done.</returns>
+    private static TimeSpan ComposeWords(int words, bool snippetForEachWord, int times = 1)
+    {
+        var text = Enumerable.Repeat("word", words).ToList();
+        var message = snippetForEachWord ? text.Select(word => new SocialSnippet(word)).ToList() : [new SocialSnippet(string.Join(' ', text))];
+        var rules = SlackThreadComposer.SlackPostRenderRules with { MaxLength = words * 3 };
+        var composer = new SlackThreadComposer(postRules: rules);
+
+        var timer = Stopwatch.StartNew();
+        var threads = Enumerable.Range(0, times).Select(_ => composer.Compose(new ThreadCompositionRequest { Message = message })).ToList();
+        timer.Stop();
+
+        foreach (var thread in threads)
+        {
+            Assert.IsTrue(thread.Success, thread.ExceptionMessage);
+            Assert.HasCount(2, thread.Posts);
+            Assert.AreEqual(words, thread.Posts.Sum(p => Words(p).Split(' ').Length));
+        }
+        return timer.Elapsed;
     }
 
     private static List<CommonPost> Compose(params SocialSnippet[] message)

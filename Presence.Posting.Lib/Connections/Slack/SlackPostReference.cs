@@ -16,13 +16,17 @@ public class SlackPostReference : INetworkPostReference
     /// <param name="threadTs">The first message of its thread, if this one is a reply.</param>
     /// <param name="origin">The post, as given to Presence.</param>
     /// <param name="notifications">Anything the caller should know about how the post was sent.</param>
-    public SlackPostReference(string channel, string ts, string? threadTs = null, CommonPost? origin = null, IEnumerable<NetworkPostNotification>? notifications = null)
+    /// <param name="link">The message's address, for people who can see the channel.</param>
+    /// <param name="files">The IDs of its images, separated by commas. Without them, deleting the message leaves its images in Slack's storage.</param>
+    public SlackPostReference(string channel, string ts, string? threadTs = null, CommonPost? origin = null, IEnumerable<NetworkPostNotification>? notifications = null, string? link = null, string? files = null)
     {
         Channel = channel;
         Ts = ts;
         ThreadTs = threadTs;
         Origin = origin;
         Notifications = notifications ?? [];
+        Link = link;
+        Files = files;
     }
 
     /// <summary>The ID of the message's channel.</summary>
@@ -34,6 +38,12 @@ public class SlackPostReference : INetworkPostReference
     /// <summary>The first message of the thread, or null if this isn't a reply.</summary>
     public string? ThreadTs { get; }
 
+    /// <summary>The IDs of the message's images in Slack's storage, separated by commas. Null if there are none.</summary>
+    public string? Files { get; }
+
+    /// <summary>Each of the <see cref="Files"/>.</summary>
+    internal string[] FileIds => Files?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
+
     /// <inheritdoc/>
     public CommonPost? Origin { get; }
 
@@ -42,14 +52,16 @@ public class SlackPostReference : INetworkPostReference
     {
         { "channel", Channel },
         { "ts", Ts },
-        { "thread_ts", ThreadTs }
+        { "thread_ts", ThreadTs },
+        { "link", Link },
+        { "files", Files }
     };
 
     /// <inheritdoc/>
     public SocialNetwork Network => SocialNetwork.Slack;
 
-    /// <inheritdoc/>
-    public string? Link => null;
+    /// <summary>The web address of the message. Null if Slack didn't give one, which doesn't mean that the message wasn't sent.</summary>
+    public string? Link { get; }
 
     /// <inheritdoc/>
     public IEnumerable<NetworkPostNotification> Notifications { get; }

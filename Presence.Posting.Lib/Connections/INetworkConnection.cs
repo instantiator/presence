@@ -35,6 +35,7 @@ public interface INetworkConnection : IAsyncDisposable
     /// Sends one post.
     ///
     /// NB. Cancelling has no effect once the post itself is being sent, as it would be unclear whether it had arrived.
+    /// Some networks wait to send a post again after a failure. Cancelling stops that wait, and the error says that the post may have arrived.
     /// </summary>
     /// <param name="post">The post, composed with the rules for this network.</param>
     /// <param name="replyTo">A post on the same network to reply to. Leave out to start a new thread. Webhooks ignore this.</param>
