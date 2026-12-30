@@ -66,6 +66,15 @@ var response = new ThreadBuilder(SocialNetwork.AT)
     .Build();
 ```
 
+Some networks need a title, such as a [Discord forum](networks/setup-discord.md#post-to-a-forum). Set it with `WithTitle`. Without it, the title is the first sentence:
+
+```csharp
+var response = new ThreadBuilder(SocialNetwork.DiscordWebhook)
+    .WithTitle("Version 2 is out")
+    .WithMessages(messageSnippets)
+    .Build();
+```
+
 ## Starting from markdown
 
 `MarkdownFormatParser` reads [simplified markdown](create-with-markdown.md) into a request that you can give to the `ThreadBuilder`:

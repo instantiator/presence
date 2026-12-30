@@ -29,7 +29,7 @@ run() {
   shift 3
   : > output
   STATUS=0
-  env NETWORKS=Console INPUT_FILE= INPUT_CONTENT= INPUT_FORMAT= OUTPUT_FORMAT= THREAD= CONFIG= ALLOW_PARTIAL=false \
+  env NETWORKS=Console INPUT_FILE= INPUT_CONTENT= INPUT_FORMAT= OUTPUT_FORMAT= TITLE= THREAD= CONFIG= ALLOW_PARTIAL=false \
     GITHUB_OUTPUT=output FAKE_RESPONSE="$response" FAKE_EXIT="$code" "$@" \
     "$ROOT/$action/$action.sh" > log 2>&1 || STATUS=$?
 }
@@ -68,6 +68,11 @@ run format-thread "$POST" 0 INPUT_FILE="my  post.md" OUTPUT_FORMAT=HR
 expect "format-thread accepts formats other than JSON" 0 "$STATUS"
 expect "format-thread keeps the lines of other formats" "$POST" "$(format_response)"
 expect "format-thread passes on a file name with spaces" "my  post.md" "$(sed -n 4p parameters)"
+
+expect "format-thread leaves out a title that isn't given" 0 "$(grep -c title parameters || true)"
+
+run format-thread "$THREAD" 0 INPUT_FILE=post.md TITLE='- "Six" * \n'
+expect "format-thread passes on a title unchanged" '--title=- "Six" * \n' "$(tail -1 parameters)"
 
 FAILED='{"fullSuccess":false}'
 for code in 0 1; do

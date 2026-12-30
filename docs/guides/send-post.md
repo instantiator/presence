@@ -55,6 +55,8 @@ var thread = new ThreadBuilder(connection.Network)
 var results = await connection.PostAsync(thread);
 ```
 
+A [Discord forum](networks/setup-discord.md#post-to-a-forum) needs a title for each thread. `ThreadBuilder` gives the first post one. If you create that post yourself, set its `Title`.
+
 ### If a thread stops part way
 
 If a post can't be sent, `PostAsync` throws a `ThreadPostingException`. Its `Posted` property lists the posts that were sent before that. Sending the whole thread again would repeat them, so you could delete them:

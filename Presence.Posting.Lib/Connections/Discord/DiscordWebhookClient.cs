@@ -21,6 +21,9 @@ internal sealed class DiscordWebhookClient : IDisposable
     /// <summary>The longest that Discord can ask us to wait, in seconds, before we give up instead.</summary>
     private const int MaxWait = 60;
 
+    /// <summary>What Discord's error codes are kept as, in <see cref="Exception.Data"/>.</summary>
+    private const string CodeKey = "code";
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
@@ -63,19 +66,38 @@ internal sealed class DiscordWebhookClient : IDisposable
     ///
     /// NB. Cancelling only stops the wait to try again. Once the message is being sent, it would be unclear whether it had arrived.
     /// </summary>
-    public async Task<DiscordSentMessage> PostAsync(DiscordMessage message, IReadOnlyList<(byte[] Data, string MimeType)> images, CancellationToken cancellationToken)
+    /// <param name="message">The message.</param>
+    /// <param name="images">The files that its attachments describe.</param>
+    /// <param name="threadId">The forum post to send it to, or null for the webhook's own channel.</param>
+    /// <param name="cancellationToken">Stops waiting.</param>
+    public async Task<DiscordSentMessage> PostAsync(DiscordMessage message, IReadOnlyList<(byte[] Data, string MimeType)> images, string? threadId, CancellationToken cancellationToken)
     {
         // without wait=true, Discord doesn't say if it couldn't save the message
+        var url = $"{address}?wait=true" + (threadId == null ? "" : $"&{ThreadParameter(threadId)}");
         return Read<DiscordSentMessage>(await SendAsync(
-            () => new HttpRequestMessage(HttpMethod.Post, $"{address}?wait=true") { Content = CreateContent(message, images) },
+            () => new HttpRequestMessage(HttpMethod.Post, url) { Content = CreateContent(message, images) },
             sending: CancellationToken.None,
             waiting: cancellationToken));
     }
 
-    public Task DeleteAsync(string id, CancellationToken cancellationToken)
-        => SendAsync(() => new HttpRequestMessage(HttpMethod.Delete, $"{address}/messages/{Uri.EscapeDataString(id)}"), cancellationToken, cancellationToken);
+    /// <param name="id">The message.</param>
+    /// <param name="threadId">The forum post that it's in, or null if it's in the webhook's own channel.</param>
+    /// <param name="cancellationToken">Stops the request.</param>
+    public Task DeleteAsync(string id, string? threadId, CancellationToken cancellationToken)
+    {
+        var url = $"{address}/messages/{Uri.EscapeDataString(id)}" + (threadId == null ? "" : $"?{ThreadParameter(threadId)}");
+        return SendAsync(() => new HttpRequestMessage(HttpMethod.Delete, url), cancellationToken, cancellationToken);
+    }
+
+    /// <summary>Whether Discord refused a message because the webhook belongs to a forum, and it had no title.</summary>
+    public static bool IsForum(HttpRequestException refusal) => refusal.Data[CodeKey] is 220001;
+
+    /// <summary>Whether Discord refused a message because it had a title, and the webhook doesn't belong to a forum.</summary>
+    public static bool IsNotForum(HttpRequestException refusal) => refusal.Data[CodeKey] is 220003;
 
     public void Dispose() => http.Dispose();
+
+    private static string ThreadParameter(string threadId) => $"thread_id={Uri.EscapeDataString(threadId)}";
 
     private static HttpContent CreateContent(DiscordMessage message, IReadOnlyList<(byte[] Data, string MimeType)> images)
     {
@@ -124,7 +146,10 @@ internal sealed class DiscordWebhookClient : IDisposable
     {
         var reason = $"{error?.Message ?? response.ReasonPhrase} {error?.Errors}".TrimEnd();
         var token = address.Split('/')[^1];
-        return new HttpRequestException($"Discord refused: {(int)response.StatusCode} {reason.Replace(token, "(webhook)")}", null, response.StatusCode);
+        return new HttpRequestException($"Discord refused: {(int)response.StatusCode} {reason.Replace(token, "(webhook)")}", null, response.StatusCode)
+        {
+            Data = { [CodeKey] = error?.Code }
+        };
     }
 
     /// <summary>What Discord says is wrong, or null if something else answered, such as a proxy.</summary>

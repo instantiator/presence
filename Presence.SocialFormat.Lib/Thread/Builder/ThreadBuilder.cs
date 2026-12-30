@@ -34,6 +34,9 @@ public class ThreadBuilder
     /// <summary>Hashtags for the thread. Usually added with <see cref="WithTag"/>.</summary>
     public List<SocialSnippet> Tags { get; set; } = new List<SocialSnippet>();
 
+    /// <summary>A title for the thread, or null to use its first sentence. Usually set with <see cref="WithTitle"/>.</summary>
+    public string? Title { get; set; }
+
     /// <summary>Creates a builder with no networks. Add at least one before you call <see cref="Build"/>.</summary>
     public ThreadBuilder()
     {
@@ -122,13 +125,21 @@ public class ThreadBuilder
         return this;
     }
 
+    /// <summary>Sets the title, for networks that need one, such as a Discord forum.</summary>
+    public ThreadBuilder WithTitle(string title)
+    {
+        Title = title;
+        return this;
+    }
+
     /// <summary>
-    /// Uses the message and tags from a request, such as one read from markdown.
+    /// Uses the title, message and tags from a request, such as one read from markdown.
     ///
-    /// NB. This replaces any message and tags already added.
+    /// NB. This replaces any that you already gave.
     /// </summary>
     public ThreadBuilder WithRequest(ThreadCompositionRequest request)
     {
+        Title = request.Title;
         Message = request.Message.ToList();
         Tags = request.Tags.ToList();
         return this;
@@ -151,7 +162,7 @@ public class ThreadBuilder
         {
             Threads = Composers.ToDictionary(
                 composer => composer.Identity.Network,
-                composer => composer.Compose(new ThreadCompositionRequest() { Message = Message, Tags = Tags }))
+                composer => composer.Compose(new ThreadCompositionRequest() { Title = Title, Message = Message, Tags = Tags }))
         };
     }
 }

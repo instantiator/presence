@@ -9,24 +9,26 @@ using Presence.SocialFormat.Lib.Tests;
 
 namespace Presence.Posting.Lib.Tests;
 
-/// <summary>Posts to a real channel on Discord.</summary>
+/// <summary>Posts to a real channel (TEST4) and a real forum (TEST5) on Discord.</summary>
 [TestClass]
 [TestCategory("Integration")]
 public class DiscordIntegrationTests
 {
-    private static async Task<INetworkConnection> ConnectAsync()
+    private static async Task<INetworkConnection> ConnectAsync(string account = "TEST4")
     {
-        var credentials = new EnvironmentConfigReader(Environment.GetEnvironmentVariables())["TEST4"][SocialNetwork.DiscordWebhook];
-        var connection = ConnectionFactory.CreateConnection("TEST4", SocialNetwork.DiscordWebhook, credentials);
+        var credentials = new EnvironmentConfigReader(Environment.GetEnvironmentVariables())[account][SocialNetwork.DiscordWebhook];
+        var connection = ConnectionFactory.CreateConnection(account, SocialNetwork.DiscordWebhook, credentials);
         Assert.IsTrue(await connection.ConnectAsync());
         return connection;
     }
 
-    private static CommonPost Compose(string markdown)
+    private static CommonPost Compose(string markdown) => ComposeThread(markdown).Single();
+
+    private static IEnumerable<CommonPost> ComposeThread(string markdown)
     {
         var thread = new DiscordThreadComposer().Compose(new MarkdownFormatParser().ToRequest(markdown));
         Assert.IsTrue(thread.Success, thread.ExceptionMessage);
-        return thread.Posts.Single();
+        return thread.Posts;
     }
 
     [OnlineTest(OnlineTestAttribute.Discord)]
@@ -54,5 +56,22 @@ public class DiscordIntegrationTests
 
         Assert.IsNotNull(posted.Link);
         Assert.IsTrue(post.Images.Single().Uploaded);
+    }
+
+    /// <summary>
+    /// Leaves a forum post in place, for a person to check: it has the title, and the first message is inside it. The second is deleted.
+    /// </summary>
+    [OnlineTest(OnlineTestAttribute.Discord)]
+    public async Task Discord_PostsAThreadInAForum_AndDeletesFromIt()
+    {
+        await using var connection = await ConnectAsync("TEST5");
+        var title = $"Discord_PostsAThreadInAForum: {DateTime.Now:O}";
+
+        var posted = (await connection.PostAsync(ComposeThread($"---\ntitle: {title}\n---\nThe first message.\n\nThe second message."))).ToList();
+
+        Assert.HasCount(2, posted);
+        Assert.IsNotNull(posted[0].NetworkReferences["thread_id"]);
+        Assert.AreEqual(posted[0].NetworkReferences["thread_id"], posted[1].NetworkReferences["thread_id"]);
+        Assert.IsTrue(await connection.DeletePostAsync(posted[1]));
     }
 }

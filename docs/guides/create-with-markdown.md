@@ -18,6 +18,33 @@ Several blank lines in a row count as one break, and blank lines at the start or
 
 A word too long to fit a post by itself (including a long passage written without spaces) is split across posts, without breaking up a visible character such as an emoji.
 
+## Titles
+
+Some networks need a title for each thread, such as a [Discord forum](networks/setup-discord.md#post-to-a-forum). Others ignore it.
+
+Give it in a block at the very start of the file, between two lines of `---`:
+
+```markdown
+---
+title: Version 2 is out
+---
+
+We've been working on this for months.
+```
+
+This block is called front matter. It's never posted, and only `title` is used. The title has to fit on one line, and can be in quotes.
+
+Presence uses the first of these that it finds:
+
+1. The `--title` option of [`Presence.SocialFormat.Console`](../cli/presence-social-format-console.md), or the `title` input of the [`format-thread` action](../gha/format-and-post-with-gha.md)
+2. The `title` in the front matter
+3. A `# heading`, if it's the first thing in the text
+4. The first sentence, or the description of the image if the first post is only an image
+
+A heading that's used as the title is still posted as text, on every network. If you also post to networks without titles, use front matter instead.
+
+The first sentence can end too early, eg. after `Dr.`, so give a title if yours has an abbreviation like that.
+
 ## Links
 
 You can post links in markdown format. Where a network can link text, your text becomes the link. Otherwise, eg. on Mastodon, the address follows your text: `Presence (https://instantiator.dev/presence)`.
@@ -74,4 +101,4 @@ Note that the text for a graphic (ie. in the example above, `Presence icon`) is 
 
 ## Headings and other formatting
 
-Other forms of formatting (headings, bold, italics, underline, strikethrough...) are not supported, and are posted just as you typed them - these are not well supported across social networks.
+Other forms of formatting (headings, bold, italics, underline, strikethrough...) are not supported, and are posted just as you typed them (though a `# heading` at the top can also be [the title](#titles)) - these are not well supported across social networks.

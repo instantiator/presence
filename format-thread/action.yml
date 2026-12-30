@@ -16,6 +16,9 @@ inputs:
   output-format:
     description: 'The format of the output content (default: JSON - as required by the instantiator/presence/post-thread action)'
     required: false
+  title:
+    description: 'A title, for networks that need one, such as a Discord forum (needs version 0.4.0 or later of the tools)'
+    required: false
 runs:
   using: "composite"
   steps:
@@ -35,6 +38,7 @@ runs:
         INPUT_CONTENT: ${{ inputs.input-content }}
         INPUT_FORMAT: ${{ inputs.input-format }}
         OUTPUT_FORMAT: ${{ inputs.output-format }}
+        TITLE: ${{ inputs.title }}
       run: '"$GITHUB_ACTION_PATH/format-thread.sh"'
 outputs:
   format-response:

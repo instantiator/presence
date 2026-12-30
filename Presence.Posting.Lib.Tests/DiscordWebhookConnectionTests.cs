@@ -19,8 +19,8 @@ public class DiscordWebhookConnectionTests
     private const string Webhook = $"https://discord.example/api/webhooks/123/{Token}";
     private const string Icon = "file:///SampleData/icon.png";
 
-    internal static DiscordWebhookAccount CreateFakeAccount(string webhook = Webhook)
-        => new("TEST4", new Dictionary<NetworkCredentialType, string?> { [NetworkCredentialType.IncomingWebhookUrl] = webhook });
+    internal static DiscordWebhookAccount CreateFakeAccount(string webhook = Webhook, string? forum = null)
+        => new("TEST4", new Dictionary<NetworkCredentialType, string?> { [NetworkCredentialType.IncomingWebhookUrl] = webhook, [NetworkCredentialType.Forum] = forum });
 
     /// <summary>A webhook that accepts everything, and numbers its messages from 1.</summary>
     internal static FakeServer CreateFakeServer()

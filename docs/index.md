@@ -66,6 +66,7 @@ You can:
     <li><b><code>DiscordWebhook</code> doesn't post threads as replies yet (<a href="https://github.com/instantiator/presence/issues/73">#73</a>).</b>
       <ul>
         <li>Posts hold up to 2,000 characters, so most messages fit in one. A longer message continues in more posts, each a separate numbered message in the channel.</li>
+        <li>In a forum, <a href="guides/networks/setup-discord.md#post-to-a-forum">each thread stays together in one forum post</a>.</li>
       </ul>
     </li>
     <li><b><code>SlackWebhook</code> can't post images from your computer.</b>

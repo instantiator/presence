@@ -19,6 +19,9 @@ internal sealed class Program
         [Option('i', "input-format", Required = false, Default = null, HelpText = $"Specify the input format. (Leave blank to detect from the input filename extension.)")]
         public ThreadCompositionRequestInputFormat? InputFormat { get; set; }
 
+        [Option('t', "title", Required = false, HelpText = "A title, for networks that need one, such as a Discord forum. (Leave blank to use the title or heading in the markdown, or else the first sentence.)")]
+        public string? Title { get; set; }
+
         [Option('o', "output-format", Required = false, Default = OutputFormat.JSON, HelpText = $"Set the output format.")]
         public OutputFormat OutputFormat { get; set; } = OutputFormat.JSON;
     }
@@ -55,6 +58,7 @@ internal sealed class Program
             var inputFormat = options.InputFormat ?? ThreadCompositionRequestInputReader.DetectFormat(options.InputPath);
             if (inputFormat == null) { throw new ArgumentException($"Please specify the input format with -i. Use one of: {Helpers.EnumAsCSV(typeof(ThreadCompositionRequestInputFormat))}"); }
             var request = ThreadCompositionRequestInputReader.Decode(inputFormat.Value, options.InputPath);
+            if (!string.IsNullOrWhiteSpace(options.Title)) { request.Title = options.Title; }
             if (inputFormat == ThreadCompositionRequestInputFormat.MD) { await request.CheckLinksAsync(); }
             var composers = options.Network.Select(ComposerFactory.ForNetwork);
             var response = new ThreadBuilder(composers).WithRequest(request).Build();

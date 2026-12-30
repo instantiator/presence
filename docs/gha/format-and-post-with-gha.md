@@ -50,6 +50,14 @@ Alternatively, provide content directly rather than from a file:
 
 `input-content` and `input-file` are mutually exclusive. `input-format` is required if `input-content` is provided.
 
+To give the thread a title, for networks that need one, such as a [Discord forum](../guides/networks/setup-discord.md#post-to-a-forum), set `title`:
+
+```yaml
+    title: 'Version 2 is out'
+```
+
+Without it, the title comes from [the content](../guides/create-with-markdown.md#titles). This input needs version 0.4.0 or later of the tools.
+
 For information about preparing content, see:
 
 * [Create threads with markdown](../guides/create-with-markdown.md)

@@ -1,11 +1,14 @@
-﻿namespace Presence.SocialFormat.Lib.Post;
+﻿using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+
+namespace Presence.SocialFormat.Lib.Post;
 
 /// <summary>
 /// A post, as the snippets it's made from: a prefix, then the message, then a suffix.
 ///
 /// <see cref="Thread.Builder.ThreadBuilder"/> creates these for you. Create one yourself to send a single post, exactly as you wrote it.
 /// </summary>
-public class CommonPost
+public partial class CommonPost
 {
     /// <summary>Creates an empty post.</summary>
     /// <param name="index">Its position in the thread, from 0.</param>
@@ -18,6 +21,14 @@ public class CommonPost
 
     /// <summary>The post's position in the thread, from 0.</summary>
     public int Index { get; set; }
+
+    /// <summary>
+    /// A title for the thread that this post starts. Only networks that need one use it, such as a Discord forum.
+    ///
+    /// NB. Only the first post of a thread has one.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Title { get; set; }
 
     /// <summary>How the post is written for its network.</summary>
     public PostRenderRules Rules { get; private set; }
@@ -89,6 +100,19 @@ public class CommonPost
     /// The snippet is null for a space or line break between snippets. A part's text can be empty.
     /// </summary>
     public IEnumerable<(SocialSnippet? Snippet, string Text)> Compose() => Compose(Rules, Prefix, Message, Suffix);
+
+    /// <summary>What to call the post if nobody gave it a title: its first sentence, or else the description of its first image, or else its tags.</summary>
+    internal string DefaultTitle()
+    {
+        var message = string.Concat(Join(Rules, Message).Select(part => part.Text)).Trim();
+        return message.Length > 0
+            ? FirstSentence().Match(message).Value
+            : Images.FirstOrDefault()?.AltText ?? ComposeText();
+    }
+
+    /// <summary>Text up to the end of a sentence or line. A full stop inside a word doesn't count, as in <c>0.4.0</c>.</summary>
+    [GeneratedRegex(@"^.+?([.!?…]+[""'”’)*_]*(?=\s|$)|[。！？]|(?=\n|$))")]
+    private static partial Regex FirstSentence();
 
     private static IEnumerable<(SocialSnippet? Snippet, string Text)> Compose(PostRenderRules rules, IEnumerable<SocialSnippet> prefix, IEnumerable<SocialSnippet> message, IEnumerable<SocialSnippet> suffix)
     {

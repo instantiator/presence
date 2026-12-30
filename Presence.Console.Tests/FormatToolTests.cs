@@ -18,6 +18,21 @@ public class FormatToolTests
     }
 
     [TestMethod]
+    [DataRow("From the option", "--title", "From the option")]
+    [DataRow("From the option", "-t", "From the option")]
+    [DataRow("From a heading", "--title", " ")]
+    [DataRow("From a heading")]
+    public async Task Title_ComesFromTheOption_ThenTheMarkdown(string expected, params string[] arguments)
+    {
+        var result = await Tool.FormatAsync("# From a heading\n\nText.", ["-i", "MD", "-n", "DiscordWebhook", .. arguments]);
+
+        Assert.AreEqual(0, result.ExitCode, result.Errors);
+        var posts = JsonDocument.Parse(result.Output).RootElement.GetProperty("threads").GetProperty("discordWebhook").GetProperty("posts");
+        Assert.AreEqual(expected, posts[0].GetProperty("title").GetString());
+        Assert.IsFalse(posts[1].TryGetProperty("title", out _));
+    }
+
+    [TestMethod]
     [DataRow("Input file not found: missing.md", "-n", "AT", "-i", "JSON", "-f", "missing.md")]
     [DataRow("Please specify the input format with -i", "-n", "AT")]
     [DataRow("Standard input isn't the JSON expected", "-n", "AT", "-i", "JSON")]

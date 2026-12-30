@@ -52,6 +52,7 @@ public abstract class AbstractThreadComposer : IThreadComposer
             }
             // rarely, a link shortened to make room for a number leaves enough space for one post after all
             if (posts.Count == 1 && ThreadRules.OnlyCountThreads) { RemoveNumber(posts[0]); }
+            if (posts.Count > 0) { posts[0].Title = string.IsNullOrWhiteSpace(request.Title) ? posts[0].DefaultTitle() : request.Title.Trim(); }
 
             return new ComposedThread(Identity, posts, success: true, e: null);
         }

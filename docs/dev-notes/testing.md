@@ -84,7 +84,10 @@ A number of accounts exist for integration testing across social networks.
 | Social network | Account                                                                                            |
 | -------------- | -------------------------------------------------------------------------------------------------- |
 | BlueSky        | [presence-lib-test.bsky.social](https://bsky.app/profile/presence-lib-test.bsky.social)            |
+| Discord        | A test server, with a text channel (`TEST4`) and a forum (`TEST5`)                                 |
 | Mastodon       | [@presence_integration_tests@mastodon.social](https://mastodon.social/@presence_integration_tests) |
+
+Each run leaves a forum post in the Discord forum, as a webhook can't delete one. Delete them by hand now and then.
 
 ## Continuous integration
 
