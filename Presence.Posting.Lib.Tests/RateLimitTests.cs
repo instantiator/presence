@@ -55,9 +55,10 @@ public class RateLimitTests
         await using var connection = new SlackConnection(SlackAppConnectionTests.CreateFakeAccount(), SlackAppConnectionTests.CreateFakeServer()) { Time = time };
 
         await connection.ConnectAsync();
-        await connection.PostAsync([CreatePost(), CreatePost()]);
+        var posted = await connection.PostAsync([CreatePost(), CreatePost()]);
 
-        Assert.AreSequenceEqual([Second], time.Waits);
+        Assert.IsTrue(posted.All(post => post.Link != null));
+        Assert.AreSequenceEqual([Second], time.Waits, "Finding each post's link shouldn't wait");
     }
 
     [TestMethod]

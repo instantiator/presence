@@ -37,6 +37,8 @@ internal sealed class FakeServer(Func<SentRequest, (HttpStatusCode, string)> res
             Requests.Add(sent);
             answer = respond(sent);
         }
+        // as on a real network, cancelling loses the answer, even though the request arrived
+        cancellationToken.ThrowIfCancellationRequested();
         return new HttpResponseMessage(answer.status) { Content = new StringContent(answer.body, Encoding.UTF8, "application/json") };
     }
 }
