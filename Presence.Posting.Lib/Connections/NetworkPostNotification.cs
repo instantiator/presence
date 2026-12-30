@@ -6,7 +6,10 @@ namespace Presence.Posting.Lib.Connections;
 public enum NetworkPostNotificationType
 {
     /// <summary>Uploading an image.</summary>
-    ImageUpload
+    ImageUpload,
+
+    /// <summary>A hashtag that the network won't show as you wrote it.</summary>
+    Hashtag
 }
 
 /// <summary>How much a notification matters.</summary>

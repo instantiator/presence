@@ -56,6 +56,12 @@ Read the guide (https://instantiator.dev/presence).
 
 - **Who sees them** is your account's own choice. To change it, open **Preferences > Posting defaults** on your server.
 - **Mentions are real.** If your text includes someone's account name, eg. `@someone@example.com`, Mastodon tells them.
-- **Hashtags** can hold letters, numbers and `_`, but not only numbers. Mastodon ends a hashtag at anything else, so `#my-tag` links to `#my`.
+- **Hashtags** can hold letters, numbers and `_`, but not only numbers. Mastodon ends a hashtag at anything else, so `#my-tag` links to `#my`. Presence still sends the post, but [warns you](../../cli/presence-posting-console.md#warnings). To keep the whole tag, write `#my_tag` or `#MyTag`.
 
 For limits, see: [Network constraints](../network-constraints.md)
+
+## If the connection fails
+
+If the connection drops while Presence is sending a post, or your server has a brief problem, Presence tries twice more, 5 seconds apart. Mastodon recognises a post that it already has, so it won't appear twice.
+
+If that doesn't work, the error says that it's unclear whether the post was sent. Check your account before you send it again.
