@@ -37,7 +37,7 @@ public class MastodonConnection : AbstractNetworkConnection
     {
         await DisconnectImplementationAsync();
         var server = RequireCredential(NetworkCredentialType.Server).ToServerUri(example: "mastodon.social");
-        client = new MastodonClient(server, RequireCredential(NetworkCredentialType.AccessToken), handler);
+        client = new MastodonClient(server, RequireCredential(NetworkCredentialType.AccessToken), Time, handler);
 
         await client.CheckAccountAsync(cancellationToken);
         accountChecked = true;
@@ -69,8 +69,8 @@ public class MastodonConnection : AbstractNetworkConnection
         var posted = await connected.PostAsync(new MastodonPost(
             post.ComposeText(),
             (replyTo as MastodonPostReference)?.Id,
-            mediaIds.Count > 0 ? mediaIds : null));
-        return new MastodonPostReference(posted.Id, posted.Url, post);
+            mediaIds.Count > 0 ? mediaIds : null), cancellationToken);
+        return new MastodonPostReference(posted.Id, posted.Url, post, MastodonHashtags.FindProblems(post));
     }
 
     /// <summary>Uploads an image, and waits until it can be posted.</summary>
