@@ -73,11 +73,12 @@ public class MarkdownFormatParser : IFormatParser
     /// <summary>
     /// Adds the snippet found at an index in a line, noting if it touches the one before.
     ///
-    /// NB. Tags and images are taken out of the text, so nothing is joined to them.
+    /// NB. Tags and images are taken out of the text, so nothing is joined to them, and a tag is joined to nothing.
     /// </summary>
     private static void Add(List<SocialSnippet> snippets, string line, int index, SocialSnippet snippet)
     {
-        snippet.NoSpaceBefore = snippets.LastOrDefault()?.SnippetType is SnippetType.Text or SnippetType.Link
+        snippet.NoSpaceBefore = snippet.SnippetType != SnippetType.Tag
+            && snippets.LastOrDefault()?.SnippetType is SnippetType.Text or SnippetType.Link
             && !char.IsWhiteSpace(line[index - 1]);
         snippets.Add(snippet);
     }
