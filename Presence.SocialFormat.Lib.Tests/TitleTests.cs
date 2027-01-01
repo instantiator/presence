@@ -37,10 +37,24 @@ public class TitleTests
     [DataRow("title: \"Version 2: it's out\"", "Version 2: it's out")]
     [DataRow("title: 'Version 2'", "Version 2")]
     [DataRow("title: 'Tis out", "'Tis out")]
+    [DataRow("title: > 100 downloads\ntags:\n  - news", "> 100 downloads")]
     [DataRow("Title: Version 2\r", "Version 2")]
     [DataRow("subtitle: Not this\nmeta:\n  title: Nor this\ntitle: Version 2\ndate: 2026-12-30", "Version 2")]
     public void FrontMatterTitle_IsRead(string frontMatter, string expected)
         => Assert.AreEqual(expected, new MarkdownFormatParser().ToRequest($"---\n{frontMatter}\n---\nText.").Title);
+
+    [TestMethod]
+    [DataRow("title: >\n  Version 2\n  is out")]
+    [DataRow("title: |-\r\n  Version 2\r")]
+    [DataRow("date: 2026-12-30\ntitle: >")]
+    [DataRow("title: Version 2\n  is out")]
+    [DataRow("title:\n  Version 2")]
+    public void FrontMatterTitle_OnSeveralLines_IsAnError(string frontMatter)
+    {
+        var error = Assert.ThrowsExactly<FormatException>(() => new MarkdownFormatParser().ToRequest($"---\n{frontMatter}\n---\nText."));
+
+        Assert.Contains("has to be on one line", error.Message);
+    }
 
     [TestMethod]
     [DataRow(FrontMatter + "\nHello there.")]

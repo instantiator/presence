@@ -24,6 +24,9 @@ public class MarkdownFormatParser : IFormatParser
     /// <summary>The title in front matter, with or without quotes.</summary>
     private static readonly Regex FrontMatterTitle = new(@"^title[ \t]*:[ \t]*(?<quote>[""']?)(?<title>.*?)\k<quote>[ \t]*\r?$", RegexOptions.Multiline | RegexOptions.IgnoreCase);
 
+    /// <summary>A title in front matter that continues on the next line, or uses YAML's <c>&gt;</c> or <c>|</c> to say that it will.</summary>
+    private static readonly Regex LongFrontMatterTitle = new(@"^title[ \t]*:[ \t]*([|>][-+\d]*[ \t]*\r?$|.*\n[ \t]+\S)", RegexOptions.Multiline | RegexOptions.IgnoreCase);
+
     /// <summary>A main heading, if nothing comes before it.</summary>
     private static readonly Regex OpeningHeading = new(@"^\s*#[ \t]+(?<title>.+)");
 
@@ -40,6 +43,7 @@ public class MarkdownFormatParser : IFormatParser
     /// </list>
     /// </summary>
     /// <param name="text">The markdown. If it's empty, so is the request.</param>
+    /// <exception cref="FormatException">The title in the front matter is on more than one line.</exception>
     public ThreadCompositionRequest ToRequest(string text)
     {
         // standard input can begin with a byte order mark, which would hide the front matter
@@ -58,6 +62,8 @@ public class MarkdownFormatParser : IFormatParser
     /// <returns>The title, or null if neither place has one.</returns>
     private static string? FindTitle(string frontMatter, string content)
     {
+        if (LongFrontMatterTitle.IsMatch(frontMatter)) { throw new FormatException("The title in the front matter has to be on one line, eg. title: Version 2 is out"); }
+
         var title = FrontMatterTitle.Match(frontMatter).Groups["title"].Value;
         if (!string.IsNullOrWhiteSpace(title)) { return title; }
 

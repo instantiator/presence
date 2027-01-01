@@ -32,7 +32,7 @@ title: Version 2 is out
 We've been working on this for months.
 ```
 
-This block is called front matter. It's never posted, and only `title` is used. The title has to fit on one line, and can be in quotes.
+This block is called front matter. It's never posted, and only `title` is used. The title has to be on one line, or nothing is formatted and you get an error. It can be in quotes.
 
 Presence uses the first of these that it finds:
 
