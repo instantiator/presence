@@ -87,6 +87,7 @@ public partial class DiscordWebhookConnection : AbstractNetworkConnection
 
         var threadId = (replyTo as DiscordWebhookPostReference)?.ThreadId;
         var needsTitle = forum == true && threadId == null;
+        var warnings = new List<NetworkPostNotification>();
         DiscordSentMessage sent;
         try
         {
@@ -103,11 +104,27 @@ public partial class DiscordWebhookConnection : AbstractNetworkConnection
             var problem = forum.Value ? "This webhook doesn't belong to a forum" : "This webhook belongs to a forum";
             throw new HttpRequestException($"{problem}. Change {ForumSetting} to {(forum.Value ? "false" : "true")}, or remove it.", e, e.StatusCode);
         }
-        foreach (var image in post.Images) { image.Uploaded = true; }
+        foreach (var image in post.Images) { image.Uploaded = images.Count > 0; }
 
-        return new DiscordWebhookPostReference(sent.Id, $"https://discord.com/channels/{webhook.GuildId}/{sent.ChannelId}/{sent.Id}", post, threadId: needsTitle ? sent.ChannelId : threadId);
+        return new DiscordWebhookPostReference(sent.Id, $"https://discord.com/channels/{webhook.GuildId}/{sent.ChannelId}/{sent.Id}", post, warnings, needsTitle ? sent.ChannelId : threadId);
 
         async Task<DiscordSentMessage> SendAsync(bool withTitle)
+        {
+            try
+            {
+                return await SendOnceAsync(withTitle);
+            }
+            catch (HttpRequestException e) when (images.Count > 0 && DiscordWebhookClient.RefusedImages(e) && MaySkipImages(post))
+            {
+                // Discord posts nothing when it refuses, so this doesn't post it twice. It doesn't reliably say which image was the problem
+                foreach (var image in post.Images) { SkipImage(post, image, $"Discord didn't accept this post's images. {e.Message}", warnings); }
+                images.Clear();
+                message = message with { Attachments = null };
+                return await SendOnceAsync(withTitle);
+            }
+        }
+
+        async Task<DiscordSentMessage> SendOnceAsync(bool withTitle)
         {
             var titled = message with { ThreadName = withTitle ? DiscordMarkdown.ComposeTitle(post) : null };
             await RateLimitAsync(cancellationToken);

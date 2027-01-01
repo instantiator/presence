@@ -209,6 +209,13 @@
                 "true",
                 "false"
               ]
+            },
+            "IfImageRefused": {
+              "description": "What to do if the network refuses an image. stop: an error, and the post isn't sent. skip: send the post without the image, and give a warning. Default: stop.",
+              "enum": [
+                "stop",
+                "skip"
+              ]
             }
           }
         },
