@@ -172,29 +172,55 @@ public class ConfigurationTests
         Assert.AreEqual(2, CountPosts(result, "TEST"));
         foreach (var name in new[] { SettingTypes.MaxLength, SettingTypes.TagsOnAllPosts })
         {
-            Assert.Contains($"Warning: TEST Console: {name} only affects formatting, and the thread wasn't formatted with this value. Give it to the formatting tool instead.", result.Errors);
+            Assert.Contains($"Warning: TEST Console: {name} only affects formatting, and the thread was formatted without it. Give it to the formatting tool instead.", result.Errors);
         }
         Assert.AreSequenceEqual(types.Where(type => type.IsForFormatting).Select(type => type.Name), UnusedSettings(result));
     }
 
-    /// <summary>The thread's own settings win, except over a parameter. That can't change one for formatting, as it's too late.</summary>
+    /// <summary>The thread is posted as it was formatted, wherever the posting tool's own value came from.</summary>
     [TestMethod]
-    [DataRow("300", false, "")]
-    [DataRow("60", false, "")]
-    [DataRow("60", true, "")]
-    [DataRow("300", true, "MaxLength")]
-    public async Task SettingForFormatting_ThatTheThreadHas_IsAWarningOnlyIfAParameterDiffers(string length, bool isParameter, string expected)
+    [DataRow("variable")]
+    [DataRow("--env-file")]
+    [DataRow("--json-path")]
+    [DataRow("--json-config")]
+    [DataRow("--json-parameter")]
+    public async Task SettingForFormatting_ThatDiffersFromTheThreads_IsAWarning(string source)
     {
-        // capital letters make no difference
-        var thread = await Format("--json-parameter", "$.test.console.maxlength: 60");
-        string[] options = isParameter
-            ? ["--json-parameter", $"$.TEST.Console.MaxLength: {length}"]
-            : ["-j", $$"""{ "TEST": { "Console": { "MaxLength": {{length}} } } }"""];
+        const string json = """{ "TEST": { "Console": { "MaxLength": 300 } } }""";
+        var thread = await Format("--json-parameter", "$.TEST.Console.MaxLength: 60");
+        var settings = new Dictionary<string, string> { ["PRESENCE_ACCOUNTS"] = "TEST", ["TEST_Console_PrintPrefix"] = ">" };
+        if (source == "variable") { settings["TEST_Console_MaxLength"] = "300"; }
+        string[] options = source switch
+        {
+            "--env-file" => [source, CreateFile("TEST_Console_MaxLength=300\n")],
+            "--json-path" => [source, CreateFile(json)],
+            "--json-config" => [source, json],
+            "--json-parameter" => [source, "$.TEST.Console.MaxLength: 300"],
+            _ => []
+        };
 
-        var result = await Tool.PostAsync(thread.Output, new() { ["PRESENCE_ACCOUNTS"] = "TEST", ["TEST_Console_PrintPrefix"] = ">" }, options);
+        var result = await Tool.PostAsync(thread.Output, settings, options);
 
         Assert.AreEqual(0, result.ExitCode, result.Errors);
-        Assert.AreEqual(expected, string.Join(',', UnusedSettings(result)));
+        Assert.AreEqual(4, CountPosts(result, "TEST"));
+        Assert.AreSequenceEqual(["MaxLength"], UnusedSettings(result));
+        Assert.Contains("Warning: TEST Console: MaxLength is 300 here, but the thread was formatted with 60. It only affects formatting, so to change it, give it to the formatting tool.", result.Errors);
+    }
+
+    [TestMethod]
+    [DataRow("60")]
+    [DataRow("060")]
+    [DataRow(" 60 ")]
+    [DataRow("")]
+    public async Task SettingForFormatting_ThatMatchesTheThreads_OrIsBlank_IsNotAWarning(string length)
+    {
+        // capital letters in the name make no difference
+        var thread = await Format("--json-parameter", "$.test.console.maxlength: 60");
+
+        var result = await Tool.PostAsync(thread.Output, new() { ["PRESENCE_ACCOUNTS"] = "TEST", ["TEST_Console_PrintPrefix"] = ">", ["TEST_Console_MaxLength"] = length });
+
+        Assert.AreEqual(0, result.ExitCode, result.Errors);
+        Assert.IsEmpty(UnusedSettings(result));
     }
 
     /// <summary>Only NEWS was listed when formatting, so CLUB was given the usual thread.</summary>
