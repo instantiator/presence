@@ -1,0 +1,12 @@
+{
+  "$schema": "https://instantiator.dev/presence/presence.schema.json",
+  "TEST": {
+    "Console": {
+      "PrintPrefix": "<what to print before each post>",
+      "MaxLength": 100,
+      "TagsOnAllPosts": true,
+      "PostNumbers": true,
+      "IfImageRefused": "stop"
+    }
+  }
+}

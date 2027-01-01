@@ -48,12 +48,28 @@ public class ConnectionFactory
     /// See <see cref="SocialNetwork"/> and <see cref="NetworkCredentialType"/> for the names, which can be in any case.
     /// They can also be given as JSON, in <c>PRESENCE_CONFIG_JSON</c>. Any given by name override those.
     /// </param>
-    /// <exception cref="ArgumentException">No accounts are listed, or one isn't set up correctly.</exception>
+    /// <exception cref="ArgumentException">No accounts are listed, or some aren't set up correctly. The message has a line for each problem.</exception>
     /// <exception cref="System.Text.Json.JsonException">The JSON isn't valid.</exception>
     public static IReadOnlyList<INetworkConnection> CreateConnections(IDictionary env)
-        => new EnvironmentConfigReader(env)
-            .SelectMany(account => account.Value.Select(network => CreateConnection(account.Key, network.Key, network.Value)))
-            .ToList();
+    {
+        var accounts = new EnvironmentConfigReader(env, out var problems);
+        var connections = new List<INetworkConnection>();
+        foreach (var (prefix, networks) in accounts)
+        {
+            foreach (var (network, credentials) in networks)
+            {
+                try
+                {
+                    connections.Add(CreateConnection(prefix, network, credentials));
+                }
+                catch (ArgumentException e)
+                {
+                    problems.Add(e.Message);
+                }
+            }
+        }
+        return problems.Count == 0 ? connections : throw new ArgumentException(string.Join('\n', problems));
+    }
 
     /// <summary>
     /// Creates a connection for one account. It isn't connected yet.
@@ -72,7 +88,7 @@ public class ConnectionFactory
 
         var account = Create<INetworkAccount>(types.Account, prefix, credentials);
         var (valid, errors) = account.Validate();
-        if (!valid) { throw new ArgumentException(string.Join(", ", errors)); }
+        if (!valid) { throw new ArgumentException(string.Join('\n', errors)); }
 
         return Create<INetworkConnection>(types.Connection, account);
     }

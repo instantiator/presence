@@ -12,6 +12,8 @@ namespace Presence.SocialFormat.Lib.Config;
 /// 3. variables
 /// 4. settings that came with a formatted thread
 /// 5. single values
+///
+/// A blank never overrides anything. A null does: it clears the setting, as if nothing before it had given it.
 /// </summary>
 public sealed class AccountSettings
 {
@@ -45,7 +47,7 @@ public sealed class AccountSettings
 
         All = Combine(fromJson, fromVariables, parameters);
         accountsInJson = Distinct(fromJson.Keys.Concat(parameters.Keys).Select(name => SettingName.Parse(name)?.Account).OfType<string>());
-        var accounts = Accounts.Count > 0 ? Find(AccountsName) : string.Join(',', accountsInJson);
+        var accounts = Accounts.Count > 0 ? Find(AccountsName) : accountsInJson.Count > 0 ? string.Join(',', accountsInJson) : null;
         All = Combine(All, new() { [AccountsName] = accounts });
     }
 
@@ -106,6 +108,35 @@ public sealed class AccountSettings
         return found;
     }
 
+    /// <summary>Describes each setting of the <see cref="Accounts"/> that isn't recognised or valid. NB. This never shows a value, as it may be secret.</summary>
+    public IReadOnlyList<string> FindProblems()
+    {
+        var problems = new List<string>();
+        foreach (var (name, parts, value) in FindUsed())
+        {
+            if (SettingTypes.Find(parts.Network, parts.Setting) is not { } type) { problems.Add(SettingTypes.NotRecognised(name, parts.Network)); }
+            else if (type.FindProblem(parts.Network, value) is { } problem) { problems.Add($"{name} isn't valid. {problem}"); }
+        }
+        return problems;
+    }
+
+    /// <summary>Describes each credential of the <see cref="Accounts"/> that's still a placeholder from an example, eg. <c>&lt;your access token&gt;</c>.</summary>
+    public IReadOnlyList<string> FindPlaceholders()
+        => FindUsed()
+            .Where(setting => SettingTypes.Find(setting.Parts.Network, setting.Parts.Setting) is { IsCredential: true })
+            .Where(setting => setting.Value?.Trim() is ['<', .., '>'])
+            .Select(setting => $"{setting.Name} is still a placeholder. Replace all of it, including the < and >.")
+            .ToList();
+
+    /// <summary>The settings of the <see cref="Accounts"/>, without any other variables.</summary>
+    private IEnumerable<(string Name, SettingName Parts, string? Value)> FindUsed()
+    {
+        foreach (var (name, value) in All)
+        {
+            if (SettingName.Parse(name.Trim()) is { } parts && Accounts.Contains(parts.Account, StringComparer.OrdinalIgnoreCase)) { yield return (name, parts, value); }
+        }
+    }
+
     private string? Find(string name) => All.LastOrDefault(setting => setting.Key.Trim().Equals(name, StringComparison.OrdinalIgnoreCase)).Value;
 
     private static List<string> Distinct(IEnumerable<string> accounts) => accounts.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -123,12 +154,16 @@ public sealed class AccountSettings
     /// <summary>
     /// Combines settings. Later sources win, whatever the case of the names.
     ///
+    /// A blank is only kept if nothing before it has the name, so that an error can still say that a credential is missing.
+    ///
     /// NB. If one source gives a name twice, in different cases, both are kept. That's only a mistake if an account uses it.
     /// </summary>
     private static Dictionary<string, string?> Combine(params IEnumerable<Dictionary<string, string?>> sources)
         => sources.Aggregate(new Dictionary<string, string?>(), (combined, source) =>
         {
-            var overridden = source.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
-            return combined.Where(setting => !overridden.Contains(setting.Key)).Concat(source).ToDictionary();
+            var known = combined.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var given = source.Where(setting => setting.Value == null || !string.IsNullOrWhiteSpace(setting.Value) || !known.Contains(setting.Key)).ToDictionary();
+            var overridden = given.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return combined.Where(setting => !overridden.Contains(setting.Key)).Concat(given).ToDictionary();
         });
 }

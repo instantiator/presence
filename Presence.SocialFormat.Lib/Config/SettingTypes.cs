@@ -5,7 +5,7 @@ namespace Presence.SocialFormat.Lib.Config;
 /// <summary>
 /// Every setting that an account can have, with its networks, values and description.
 ///
-/// To add a setting, add it here, and to <c>NetworkCredentialType</c> in Presence.Posting.Lib. A test checks that they agree.
+/// To add a setting, add it here, to <c>NetworkCredentialType</c> in Presence.Posting.Lib, and to the examples in <c>config/</c>. Tests check that they agree.
 /// The JSON schema is generated from this, by <c>scripts/update-schema.sh</c>.
 /// </summary>
 public static class SettingTypes
@@ -56,7 +56,7 @@ public static class SettingTypes
         new("Visibility", SocialNetwork.Mastodon)
         {
             Description = "Who can see posts. public: everyone. quiet-public: everyone, but it's left out of trends and public timelines. followers: only followers, and anyone mentioned.",
-            Default = _ => "the account's own preference",
+            Default = _ => "the account's own preference, which may be public",
             Values = ["public", "quiet-public", "followers"]
         },
         new("Silent", SocialNetwork.DiscordWebhook)

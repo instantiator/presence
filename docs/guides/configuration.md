@@ -5,6 +5,7 @@ Configuration tells Presence which accounts to post to, how to sign in to them, 
 New to Presence? [Post your first thread](getting-started.md) first. This guide is for version 0.4.0 or later of the tools.
 
 - [The simplest example](#the-simplest-example)
+- [Start from an example](#start-from-an-example)
 - [Keep settings and secrets apart](#keep-settings-and-secrets-apart)
 - [Which value wins](#which-value-wins)
 - [Settings](#settings)
@@ -41,6 +42,41 @@ It prints this, and then a summary:
 test> Connected: TEST
 test> (3f2b...): Hello
 ```
+
+## Start from an example
+
+There's an example for each network, with every setting that it has:
+
+| Network | Example |
+| ------- | ------- |
+| `AT` (Bluesky) | [`at.example.json`](https://github.com/instantiator/presence/blob/main/config/at.example.json) |
+| `Mastodon` | [`mastodon.example.json`](https://github.com/instantiator/presence/blob/main/config/mastodon.example.json) |
+| `DiscordWebhook` | [`discordwebhook.example.json`](https://github.com/instantiator/presence/blob/main/config/discordwebhook.example.json) |
+| `Slack` | [`slack.example.json`](https://github.com/instantiator/presence/blob/main/config/slack.example.json) |
+| `SlackWebhook` | [`slackwebhook.example.json`](https://github.com/instantiator/presence/blob/main/config/slackwebhook.example.json) |
+| `Console` | [`console.example.json`](https://github.com/instantiator/presence/blob/main/config/console.example.json) |
+
+1. Save a copy, eg. as `mastodon.json`. Open the link and download it, or use this:
+
+   ```bash
+   curl -fsSL -o mastodon.json https://raw.githubusercontent.com/instantiator/presence/main/config/mastodon.example.json
+   ```
+
+2. Replace each value in `<` and `>` with your own. [Credentials](#credentials) says what each one is, and how to get it.
+3. Give the file to both tools:
+
+   ```bash
+   Presence.SocialFormat.Console -f thread.md -n Mastodon --json-path mastodon.json \
+     | Presence.Posting.Console --json-path mastodon.json
+   ```
+
+   The formatting tool needs it for settings such as `MaxLength`. It never passes on your credentials.
+
+Your copy has secrets in it, so keep it out of Git. If you cloned the Presence repository, put it in `config/`, where Git ignores everything but the examples.
+
+The [other settings](#settings) already have their usual values, so you can change them, remove them or leave them alone. `Visibility` and `Forum` are [blank](#leave-a-value-blank-or-clear-it), which counts as not given.
+
+If you use your copy along with another file, first remove the settings that you don't need from it. Otherwise, its usual values can [override](#which-value-wins) those in the other file. Blanks never do.
 
 ## Keep settings and secrets apart
 
@@ -211,6 +247,33 @@ Warning: TEST Console: MaxLength is 300 here, but the thread was formatted with 
 ```
 
 The posting tool has only `long.json`, so its length isn't the one that the thread was formatted with. The thread is still posted as it was formatted. To avoid the warning, give the same `--json-parameter` to both tools.
+
+### Leave a value blank, or clear it
+
+**A blank is ignored,** wherever it is. That's `""`, or only spaces. So these leave `NEWS` with the `Visibility` that an earlier source gave it:
+
+- `{ "NEWS": { "Mastodon": { "Visibility": "" } } }` in a file
+- `NEWS_Mastodon_Visibility=""` as a variable, eg. from a GitHub secret that isn't set
+
+If every source leaves a required credential blank, there's an error that names it.
+
+**`null` clears a value** that an earlier source gave, as if nobody had given it. If `presence.json` has `"Visibility": "followers"`, this file clears it when you give it after `presence.json`:
+
+```json
+{ "NEWS": { "Mastodon": { "Visibility": null } } }
+```
+
+So does this, which also clears one from a variable, or from the formatted thread:
+
+```bash
+--json-parameter '$.NEWS.Mastodon.Visibility: null'
+```
+
+What happens next is in [Settings](#settings), under "If it's not given". **Without `Visibility`, Mastodon uses the account's own preference, which may be public.** A later source can still set the value again.
+
+Give the same `null` to both tools. Otherwise, the posting tool can still use a value from its own configuration.
+
+Variables have no `null`. There, it's just a word.
 
 ### Settings go with the thread
 
@@ -397,17 +460,25 @@ CLUB_Console_PrintPrefix="club>"
 
 - **`PRESENCE_ACCOUNTS`** lists the accounts to use, separated by commas. You need it unless the accounts are in JSON. If you give both, it decides.
 - **`PRESENCE_CONFIG_JSON`** can hold JSON, in the same form as a file. It can be in an `.env` file too.
-- A blank variable counts as not given. So `NEWS_Mastodon_Visibility=""` turns that setting off, even if it's in your JSON.
+- A blank variable [is ignored](#leave-a-value-blank-or-clear-it).
 
 JSON can also have long names, eg. `{ "NEWS_Mastodon_Server": "mastodon.social" }`. That's how it was written before version 0.4.0. It still works, but the schema below doesn't cover it.
 
 ## Check a file
 
-The tools check your configuration each time, and say what's wrong. To find mistakes as you type, use the [JSON schema](https://instantiator.dev/presence/presence.schema.json).
+The tools check your configuration each time, before they use it. You can also check it by itself, or as you type.
 
-It finds names and values that aren't allowed. It can't tell if something is missing, as that could be in another file. Only the tools can check that, once they've combined everything.
+### On the command line
 
-Unlike the tools, the schema needs capital letters to match, eg. `Mastodon` and not `mastodon`.
+Put [`validate`](../cli/command-line-tools.md#check-first-with-validate) before the posting tool's options:
+
+```bash
+Presence.Posting.Console validate --json-path presence.json --json-path secrets.json
+```
+
+This combines everything, as it would to post. Then it lists any mistakes, and anything that's missing or still a placeholder from an example. It doesn't use the network, so it can't tell if a network will accept your credentials.
+
+To check a file of settings without the credentials, use `Presence.SocialFormat.Console validate` in the same way.
 
 ### In VS Code
 
@@ -421,16 +492,7 @@ Put this line at the top of the file:
 
 VS Code then underlines mistakes, suggests names, and describes each setting when you point at it. It may ask first if it can download the schema. Many other editors do the same. The tools ignore this line.
 
-### On the command line
-
-You need [Node.js](https://nodejs.org).
-
-```bash
-curl -fsSO https://instantiator.dev/presence/presence.schema.json
-npx ajv-cli@5 validate -s presence.schema.json -d presence.json -d secrets.json
-```
-
-It prints `presence.json valid`, or what's wrong.
+The [JSON schema](https://instantiator.dev/presence/presence.schema.json) makes this work. It finds names and values that aren't allowed, but can't tell if something is missing, as that could be in another file. Unlike the tools, it needs capital letters to match, eg. `Mastodon` and not `mastodon`.
 
 ## What common errors mean
 

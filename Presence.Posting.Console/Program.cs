@@ -25,7 +25,7 @@ internal sealed class Program
     /// <returns>0 if every account was posted to, or 1 if anything failed.</returns>
     public static async Task<int> Main(string[] args)
     {
-        return await ConfigOptions.RunAsync<Options>([.. AddMissingTrue(args)], HandleOptions);
+        return await ConfigOptions.RunAsync<Options>([.. AddMissingTrue(args)], HandleOptions, Validate);
     }
 
     /// <summary>Adds <c>true</c> after <c>--allow-partial</c> if it's by itself, as the parser needs a value.</summary>
@@ -41,23 +41,55 @@ internal sealed class Program
 
     private static async Task<int> HandleOptions(Options options)
     {
-        try
+        var settings = options.ReadSettings();
+        var threads = ReadThreads(options.InputPath.SingleOrDefault());
+        settings.AddFromThread(threads.Settings);
+        WarnOfUnusedAccounts(settings);
+
+        var response = await PostThreads(settings, threads, options.AllowPartial.SingleOrDefault());
+        return response.FullSuccess ? 0 : 1;
+    }
+
+    /// <summary>Checks the configuration, and the formatted thread if there is one. Nothing is sent to any network.</summary>
+    /// <returns>0 if nothing is wrong, or 1 if anything is. NB. Beyond placeholders, the form of a credential is only checked when connecting.</returns>
+    private static Task<int> Validate(Options options)
+    {
+        var settings = options.ReadSettings();
+        var threads = options.HasInput ? ReadThreads(options.InputPath.SingleOrDefault()) : null;
+        settings.AddFromThread(threads?.Settings);
+        WarnOfUnusedAccounts(settings);
+
+        var placeholders = settings.FindPlaceholders();
+        foreach (var placeholder in placeholders) { System.Console.Error.WriteLine($"Error: {placeholder}"); }
+
+        // NB. none of these connect, so there's nothing to disconnect. This throws if anything else is wrong, so that it's listed too
+        var connections = ConnectionFactory.CreateConnections(settings.All);
+        if (placeholders.Count > 0) { return Task.FromResult(1); }
+
+        var isValid = true;
+        foreach (var connection in connections)
         {
-            var settings = options.ReadSettings();
-            var threads = ReadThreads(options.InputPath.SingleOrDefault());
-            settings.AddFromThread(threads.Settings);
-            foreach (var account in settings.UnusedAccounts)
+            var name = $"{connection.Prefix} {connection.Network}";
+            if (threads != null && threads.ThreadFor(connection.Prefix, connection.Network) == null)
             {
-                System.Console.Error.WriteLine($"Warning: {account} is in the JSON configuration, but {AccountSettings.AccountsName} doesn't list it. Nothing will be posted to it.");
+                System.Console.Error.WriteLine($"Error: {name}: {ThreadPoster.NoThread(connection)}");
+                isValid = false;
+                continue;
             }
 
-            var response = await PostThreads(settings, threads, options.AllowPartial.SingleOrDefault());
-            return response.FullSuccess ? 0 : 1;
+            var warnings = threads == null ? [] : ThreadPoster.FindUnusedSettings(connection, threads, settings);
+            foreach (var warning in warnings) { System.Console.Error.WriteLine($"{warning.Severity}: {name}: {warning.Message}"); }
+            System.Console.WriteLine($"Valid: {name}");
         }
-        catch (Exception e)
+        System.Console.WriteLine(threads == null ? "No thread was given, so only the configuration was checked." : "Valid: the thread");
+        return Task.FromResult(isValid ? 0 : 1);
+    }
+
+    private static void WarnOfUnusedAccounts(AccountSettings settings)
+    {
+        foreach (var account in settings.UnusedAccounts)
         {
-            System.Console.Error.WriteLine($"Error: {e.Message}");
-            return 1;
+            System.Console.Error.WriteLine($"Warning: {account} is in the JSON configuration, but {AccountSettings.AccountsName} doesn't list it. Nothing will be posted to it.");
         }
     }
 

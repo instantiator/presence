@@ -222,7 +222,6 @@ public class AccountSettingsTests
     [TestMethod]
     [DataRow(Secret)]
     [DataRow("$.NEWS.Mastodon.MaxLength")]
-    [DataRow("$.NEWS.Mastodon.MaxLength: ")]
     [DataRow("$.NEWS.Mastodon: " + Secret)]
     [DataRow("$.NEWS..MaxLength: " + Secret)]
     [DataRow("MaxLength: " + Secret)]
@@ -230,9 +229,87 @@ public class AccountSettingsTests
         => Assert.AreEqual("--json-parameter needs a path and a value, eg. '$.NEWS.Mastodon.MaxLength: 500'",
             Assert.ThrowsExactly<ArgumentException>(() => new AccountSettings(None, jsonParameters: [parameter])).Message);
 
+    /// <summary>Gives a length as JSON, which is the weakest source, and then a blank in each place that could override it.</summary>
     [TestMethod]
-    public void BlankVariable_TurnsASettingOff()
-        => Assert.IsEmpty(new AccountSettings(Variable(""), jsonTexts: [Json(300)]).ForThread("NEWS", SocialNetwork.Mastodon));
+    [DataRow("")]
+    [DataRow("  ")]
+    public void Blank_IsIgnored_WhereverItIs(string blank)
+    {
+        var json = $$"""{ "NEWS": { "Mastodon": { "MaxLength": "{{blank}}" } } }""";
+        var given = new Dictionary<string, string> { [AccountSettings.JsonName] = Json(300) };
+        var fromThread = new AccountSettings(given);
+        fromThread.AddFromThread(Variable(blank));
+
+        Assert.AreEqual("300", WithJsonFiles(paths => new(given, jsonPaths: paths), json), "file");
+        Assert.AreEqual("300", new AccountSettings(given, jsonTexts: [json]).All[Name], "--json-config");
+        Assert.AreEqual("300", new AccountSettings(given, Variable(blank)).All[Name], ".env file");
+        Assert.AreEqual("300", new AccountSettings(Variable(blank, "NEWS_MASTODON_MAXLENGTH"), given).All[Name], "variable");
+        Assert.AreEqual("300", new AccountSettings(given, jsonParameters: [$"$.NEWS.Mastodon.MaxLength:{blank}"]).All[Name], "--json-parameter");
+        Assert.AreEqual("300", fromThread.All[Name], "thread");
+        Assert.AreEqual("300", new AccountSettings(Variable(blank, AccountSettings.JsonName), given).All[Name], AccountSettings.JsonName);
+    }
+
+    /// <summary>eg. a GitHub secret that isn't set. The name is kept if nothing else gives it, so that an error can say what's missing.</summary>
+    [TestMethod]
+    public void BlankCredentialOrAccounts_IsIgnored()
+    {
+        const string json = """{ "PRESENCE_ACCOUNTS": "NEWS", "NEWS": { "Mastodon": { "AccessToken": "token" } }, "CLUB": { "Mastodon": { "AccessToken": "token" } } }""";
+        var blanks = new Dictionary<string, string> { [AccountSettings.AccountsName] = "", ["NEWS_Mastodon_AccessToken"] = "", ["NEWS_Mastodon_Server"] = "" };
+
+        var settings = new AccountSettings(blanks, jsonTexts: [json], jsonParameters: ["PRESENCE_ACCOUNTS:", "$.NEWS.Mastodon.AccessToken:"]);
+
+        Assert.AreEqual("NEWS", settings.Accounts.Single());
+        Assert.AreEqual("token", settings.All["NEWS_Mastodon_AccessToken"]);
+        Assert.AreEqual("", settings.All["NEWS_Mastodon_Server"]);
+    }
+
+    /// <summary>Each is the last of several files, or a later kind of source.</summary>
+    [TestMethod]
+    public void NullInJson_ClearsWhatCameBefore_ButNotAfter()
+    {
+        const string cleared = """{ "news": { "mastodon": { "maxLength": null } } }""";
+        var earlier = new Dictionary<string, string> { [AccountSettings.JsonName] = Json(300) };
+
+        string? Length(AccountSettings settings) => settings.ForThread("NEWS", SocialNetwork.Mastodon).GetValueOrDefault("MaxLength");
+
+        Assert.IsNull(Length(new(earlier, jsonTexts: [cleared])));
+        Assert.IsNull(Length(new(None, jsonTexts: [Json(300), cleared])));
+        Assert.IsNull(Length(new(Variable(" "), jsonTexts: [Json(300), cleared])), "A blank shouldn't bring it back");
+        Assert.AreEqual("200", Length(new(None, jsonTexts: [Json(300), cleared, Json(200)])));
+        Assert.AreEqual("200", Length(new(Variable("200"), jsonTexts: [Json(300), cleared])));
+        Assert.AreEqual("200", WithJsonFiles(paths => new(None, jsonPaths: paths), Json(300), cleared, Json(200)));
+        Assert.ThrowsExactly<KeyNotFoundException>(() => WithJsonFiles(paths => new(None, jsonPaths: paths), Json(300), cleared));
+    }
+
+    [TestMethod]
+    public void NullParameter_ClearsEverySource_EvenTheThread()
+    {
+        const string name = "NEWS_Mastodon_Visibility";
+        const string cleared = "$.NEWS.Mastodon.Visibility: null";
+
+        Dictionary<string, string> Settings(params string[] parameters)
+        {
+            var settings = new AccountSettings(Variable("public", name), Variable("public", name), jsonTexts: ["""{ "NEWS": { "Mastodon": { "Visibility": "public" } } }"""], jsonParameters: parameters);
+            settings.AddFromThread(Variable("followers", name));
+            return settings.ForThread("NEWS", SocialNetwork.Mastodon);
+        }
+
+        Assert.AreEqual("followers", Settings()["Visibility"]);
+        Assert.IsEmpty(Settings(cleared));
+        Assert.IsEmpty(Settings(cleared, "$.NEWS.Mastodon.Visibility: "));
+        Assert.AreEqual("quiet-public", Settings(cleared, "$.NEWS.Mastodon.Visibility: quiet-public")["Visibility"]);
+    }
+
+    [TestMethod]
+    [DataRow("PRESENCE_ACCOUNTS: null")]
+    [DataRow("presence_accounts: null")]
+    public void NullAccounts_MeansEveryAccountInTheJson(string parameter)
+    {
+        var listed = Variable("NEWS", AccountSettings.AccountsName);
+
+        Assert.AreSequenceEqual(["NEWS", "CLUB"], new AccountSettings(listed, jsonTexts: ["""{ "NEWS": { "AT": { "MaxLength": 1 } }, "CLUB": { "AT": { "MaxLength": 1 } } }"""], jsonParameters: [parameter]).Accounts);
+        Assert.IsNull(new AccountSettings(listed, jsonParameters: [parameter]).All[AccountSettings.AccountsName]);
+    }
 
     /// <summary>Variables often end with a line break, eg. when they come from a file or a workflow.</summary>
     [TestMethod]

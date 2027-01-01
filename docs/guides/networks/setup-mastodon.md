@@ -32,6 +32,8 @@ Save this as `secrets.json`, with your own values:
 }
 ```
 
+Or start from [an example with every setting](https://github.com/instantiator/presence/blob/main/config/mastodon.example.json). See [how to use it](../configuration.md#start-from-an-example).
+
 `Server` is where you sign in, which can differ from the end of your account name. If you sign in at `social.example.com` as `@me@example.com`, use `social.example.com`.
 
 Then format and post a thread:

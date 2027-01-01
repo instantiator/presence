@@ -19,6 +19,8 @@ None of these is required by itself, but the tool needs [a thread](#input), and 
 | `--help` | Prints the options | | `--help` |
 | `--version` | Prints the tool's version | | `--version` |
 
+To check accounts and a thread without posting, put [`validate`](command-line-tools.md#check-first-with-validate) before the options.
+
 [Configuration](../guides/configuration.md) describes each account's credentials and settings, and [which wins](../guides/configuration.md#which-value-wins) if you give one twice.
 
 ## Input
@@ -101,7 +103,7 @@ Nothing is posted, and there's no summary, if:
 - the thread couldn't be formatted for one of its networks, or
 - an account isn't set up correctly, eg. it has no credentials
 
-The error says what to fix. See also: [what common errors mean](../guides/configuration.md#what-common-errors-mean)
+The errors say what to fix, for every account. See also: [what common errors mean](../guides/configuration.md#what-common-errors-mean)
 
 If the thread wasn't formatted for an account's network, only that account fails. The others are still posted to.
 

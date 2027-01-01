@@ -23,6 +23,8 @@ Save this as `secrets.json`, with your own values:
 }
 ```
 
+Or start from [an example with every setting](https://github.com/instantiator/presence/blob/main/config/at.example.json). See [how to use it](../configuration.md#start-from-an-example).
+
 If your account isn't on `bsky.social`, add `Server`. Give its name, eg. `pds.example.com`, or its address, eg. `https://pds.example.com`. It must support `https`.
 
 Then format and post a thread:

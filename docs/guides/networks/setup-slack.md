@@ -43,6 +43,8 @@ Save this as `secrets.json`, with your own values:
 }
 ```
 
+Or start from [an example with every setting](https://github.com/instantiator/presence/blob/main/config/slack.example.json). See [how to use it](../configuration.md#start-from-an-example).
+
 For a private channel, use its ID, eg. `C0123456789`. To find it, open the channel, and select its name at the top. The ID is at the bottom of the **About** tab.
 
 Then format and post a thread:
@@ -107,6 +109,8 @@ Save this as `secrets.json`, with your own address:
   }
 }
 ```
+
+Or start from [an example with every setting](https://github.com/instantiator/presence/blob/main/config/slackwebhook.example.json). See [how to use it](../configuration.md#start-from-an-example).
 
 Then format and post a thread, as for `Slack`, but with `-n SlackWebhook`.
 

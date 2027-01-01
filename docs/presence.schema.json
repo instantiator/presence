@@ -2,16 +2,22 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://instantiator.dev/presence/presence.schema.json",
   "title": "Presence configuration",
-  "description": "Accounts to post to, then their networks, then settings. Nothing is required, as settings can be divided between files. The Presence tools check that each account is complete, once every file is combined. Names here have to match capital letters, though the tools ignore them. See https://instantiator.dev/presence/guides/configuration.html",
+  "description": "Accounts to post to, then their networks, then settings. Nothing is required, as settings can be divided between files. The Presence tools check that each account is complete, once every file is combined. Names here have to match capital letters, though the tools ignore them. A blank value is ignored. null clears a value from a file or other source that came before. See https://instantiator.dev/presence/guides/configuration.html",
   "type": "object",
   "properties": {
     "$schema": {
       "description": "The address of this schema, so that your editor can check the file. The tools ignore it.",
-      "type": "string"
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "PRESENCE_ACCOUNTS": {
       "description": "The accounts to post to, separated by commas, eg. NEWS,CLUB. Default: every account in the JSON.",
-      "type": "string"
+      "type": [
+        "string",
+        "null"
+      ]
     }
   },
   "additionalProperties": {
@@ -30,18 +36,24 @@
           "properties": {
             "PrintPrefix": {
               "description": "What to print before each post, eg. news>. Required to post.",
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "MaxLength": {
               "description": "The most characters in one post. Longer text continues in the next post. Used when the thread is formatted. Default: 100. It can be higher, if the network allows it.",
               "anyOf": [
                 {
-                  "type": "integer",
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
                   "minimum": 1
                 },
                 {
                   "type": "string",
-                  "pattern": "^[1-9][0-9]*$"
+                  "pattern": "^([1-9][0-9]*)?$"
                 }
               ]
             },
@@ -51,7 +63,9 @@
                 true,
                 false,
                 "true",
-                "false"
+                "false",
+                "",
+                null
               ]
             },
             "PostNumbers": {
@@ -60,14 +74,18 @@
                 true,
                 false,
                 "true",
-                "false"
+                "false",
+                "",
+                null
               ]
             },
             "IfImageRefused": {
               "description": "Accepted so that you can try a configuration, but it does nothing here, as no image is ever refused.",
               "enum": [
                 "stop",
-                "skip"
+                "skip",
+                "",
+                null
               ]
             }
           }
@@ -79,27 +97,39 @@
           "properties": {
             "AccountName": {
               "description": "The account's name, eg. someone.bsky.social. Required to post.",
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "AppPassword": {
               "description": "Secret: keep it out of source control, and don't share it. An app password, not the one you sign in with. Required to post.",
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "Server": {
               "description": "The server that hosts the account, eg. pds.example.com. Default: bsky.social.",
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "MaxLength": {
               "description": "The most characters in one post. Longer text continues in the next post. Used when the thread is formatted. Default: 300. It can't be higher.",
               "anyOf": [
                 {
-                  "type": "integer",
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
                   "minimum": 1,
                   "maximum": 300
                 },
                 {
                   "type": "string",
-                  "pattern": "^([1-9][0-9]{0,1}|[1-2][0-9]{2}|300)$"
+                  "pattern": "^([1-9][0-9]{0,1}|[1-2][0-9]{2}|300)?$"
                 }
               ]
             },
@@ -109,7 +139,9 @@
                 true,
                 false,
                 "true",
-                "false"
+                "false",
+                "",
+                null
               ]
             },
             "PostNumbers": {
@@ -118,14 +150,18 @@
                 true,
                 false,
                 "true",
-                "false"
+                "false",
+                "",
+                null
               ]
             },
             "IfImageRefused": {
               "description": "What to do if the network refuses an image. stop: an error, and the post isn't sent. skip: send the post without the image, and give a warning. Default: stop.",
               "enum": [
                 "stop",
-                "skip"
+                "skip",
+                "",
+                null
               ]
             }
           }
@@ -137,19 +173,25 @@
           "properties": {
             "IncomingWebhookUrl": {
               "description": "Secret: keep it out of source control, and don't share it. The webhook's address, copied from Slack. Required to post.",
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "MaxLength": {
               "description": "The most characters in one post. Longer text continues in the next post. Used when the thread is formatted. Default: 4000. It can't be higher.",
               "anyOf": [
                 {
-                  "type": "integer",
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
                   "minimum": 1,
                   "maximum": 4000
                 },
                 {
                   "type": "string",
-                  "pattern": "^([1-9][0-9]{0,2}|[1-3][0-9]{3}|4000)$"
+                  "pattern": "^([1-9][0-9]{0,2}|[1-3][0-9]{3}|4000)?$"
                 }
               ]
             },
@@ -159,7 +201,9 @@
                 true,
                 false,
                 "true",
-                "false"
+                "false",
+                "",
+                null
               ]
             },
             "PostNumbers": {
@@ -168,14 +212,18 @@
                 true,
                 false,
                 "true",
-                "false"
+                "false",
+                "",
+                null
               ]
             },
             "IfImageRefused": {
               "description": "What to do if the network refuses an image. stop: an error, and the post isn't sent. skip: send the post without the image, and give a warning. Default: stop.",
               "enum": [
                 "stop",
-                "skip"
+                "skip",
+                "",
+                null
               ]
             }
           }
@@ -187,22 +235,31 @@
           "properties": {
             "Server": {
               "description": "The server where you sign in, eg. mastodon.social. Required to post.",
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "AccessToken": {
               "description": "Secret: keep it out of source control, and don't share it. The access token of an application that you made in the account's preferences. Required to post.",
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "MaxLength": {
               "description": "The most characters in one post. Longer text continues in the next post. Used when the thread is formatted. Default: 500. It can be higher, if the network allows it.",
               "anyOf": [
                 {
-                  "type": "integer",
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
                   "minimum": 1
                 },
                 {
                   "type": "string",
-                  "pattern": "^[1-9][0-9]*$"
+                  "pattern": "^([1-9][0-9]*)?$"
                 }
               ]
             },
@@ -212,7 +269,9 @@
                 true,
                 false,
                 "true",
-                "false"
+                "false",
+                "",
+                null
               ]
             },
             "PostNumbers": {
@@ -221,22 +280,28 @@
                 true,
                 false,
                 "true",
-                "false"
+                "false",
+                "",
+                null
               ]
             },
             "Visibility": {
-              "description": "Who can see posts. public: everyone. quiet-public: everyone, but it's left out of trends and public timelines. followers: only followers, and anyone mentioned. Default: the account's own preference.",
+              "description": "Who can see posts. public: everyone. quiet-public: everyone, but it's left out of trends and public timelines. followers: only followers, and anyone mentioned. Default: the account's own preference, which may be public.",
               "enum": [
                 "public",
                 "quiet-public",
-                "followers"
+                "followers",
+                "",
+                null
               ]
             },
             "IfImageRefused": {
               "description": "What to do if the network refuses an image. stop: an error, and the post isn't sent. skip: send the post without the image, and give a warning. Default: stop.",
               "enum": [
                 "stop",
-                "skip"
+                "skip",
+                "",
+                null
               ]
             }
           }
@@ -248,19 +313,25 @@
           "properties": {
             "IncomingWebhookUrl": {
               "description": "Secret: keep it out of source control, and don't share it. The webhook's address, copied from Discord. Required to post.",
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "MaxLength": {
               "description": "The most characters in one post. Longer text continues in the next post. Used when the thread is formatted. Default: 2000. It can't be higher.",
               "anyOf": [
                 {
-                  "type": "integer",
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
                   "minimum": 1,
                   "maximum": 2000
                 },
                 {
                   "type": "string",
-                  "pattern": "^([1-9][0-9]{0,2}|[1-1][0-9]{3}|2000)$"
+                  "pattern": "^([1-9][0-9]{0,2}|[1-1][0-9]{3}|2000)?$"
                 }
               ]
             },
@@ -270,7 +341,9 @@
                 true,
                 false,
                 "true",
-                "false"
+                "false",
+                "",
+                null
               ]
             },
             "PostNumbers": {
@@ -279,7 +352,9 @@
                 true,
                 false,
                 "true",
-                "false"
+                "false",
+                "",
+                null
               ]
             },
             "Silent": {
@@ -288,7 +363,9 @@
                 true,
                 false,
                 "true",
-                "false"
+                "false",
+                "",
+                null
               ]
             },
             "Forum": {
@@ -297,14 +374,18 @@
                 true,
                 false,
                 "true",
-                "false"
+                "false",
+                "",
+                null
               ]
             },
             "IfImageRefused": {
               "description": "What to do if the network refuses an image. stop: an error, and the post isn't sent. skip: send the post without the image, and give a warning. Default: stop.",
               "enum": [
                 "stop",
-                "skip"
+                "skip",
+                "",
+                null
               ]
             }
           }
@@ -316,23 +397,32 @@
           "properties": {
             "BotToken": {
               "description": "Secret: keep it out of source control, and don't share it. The app's Bot User OAuth Token, which starts with xoxb-. Required to post.",
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "Channel": {
               "description": "The channel's name, eg. announcements. For a private channel, its ID. Required to post.",
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "MaxLength": {
               "description": "The most characters in one post. Longer text continues in the next post. Used when the thread is formatted. Default: 4000. It can't be higher.",
               "anyOf": [
                 {
-                  "type": "integer",
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
                   "minimum": 1,
                   "maximum": 4000
                 },
                 {
                   "type": "string",
-                  "pattern": "^([1-9][0-9]{0,2}|[1-3][0-9]{3}|4000)$"
+                  "pattern": "^([1-9][0-9]{0,2}|[1-3][0-9]{3}|4000)?$"
                 }
               ]
             },
@@ -342,7 +432,9 @@
                 true,
                 false,
                 "true",
-                "false"
+                "false",
+                "",
+                null
               ]
             },
             "PostNumbers": {
@@ -351,14 +443,18 @@
                 true,
                 false,
                 "true",
-                "false"
+                "false",
+                "",
+                null
               ]
             },
             "IfImageRefused": {
               "description": "What to do if the network refuses an image. stop: an error, and the post isn't sent. skip: send the post without the image, and give a warning. Default: stop.",
               "enum": [
                 "stop",
-                "skip"
+                "skip",
+                "",
+                null
               ]
             }
           }

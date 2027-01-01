@@ -1,0 +1,14 @@
+{
+  "$schema": "https://instantiator.dev/presence/presence.schema.json",
+  "NEWS": {
+    "DiscordWebhook": {
+      "IncomingWebhookUrl": "<the webhook's address, from Discord>",
+      "MaxLength": 2000,
+      "TagsOnAllPosts": false,
+      "PostNumbers": true,
+      "Silent": false,
+      "Forum": "",
+      "IfImageRefused": "stop"
+    }
+  }
+}

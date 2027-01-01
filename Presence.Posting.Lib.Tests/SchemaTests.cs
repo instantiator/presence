@@ -10,8 +10,12 @@ namespace Presence.Posting.Lib.Tests;
 [TestCategory("Unit")]
 public class SchemaTests
 {
-    private static readonly JsonElement Networks = JsonSerializer.Deserialize<JsonElement>(SchemaGenerator.Generate())
-        .GetProperty("definitions").GetProperty("account").GetProperty("properties");
+    private static readonly JsonElement Schema = JsonSerializer.Deserialize<JsonElement>(SchemaGenerator.Generate());
+
+    /// <summary>Every keyword that the schema uses. Add any new one here.</summary>
+    private static readonly string[] KnownKeywords = ["$schema", "$id", "$ref", "title", "description", "type", "properties", "additionalProperties", "definitions", "anyOf", "enum", "minimum", "maximum", "pattern"];
+
+    private static readonly JsonElement Networks = Schema.GetProperty("definitions").GetProperty("account").GetProperty("properties");
 
     /// <summary><c>scripts/update-schema.sh</c> runs this with the path of the file, to write it instead.</summary>
     [TestMethod]
@@ -26,6 +30,44 @@ public class SchemaTests
         // Git can change the line endings on Windows
         var published = File.ReadAllText("presence.schema.json").ReplaceLineEndings("\n");
         Assert.AreEqual(SchemaGenerator.Generate(), published, "docs/presence.schema.json isn't what the code generates. Run scripts/update-schema.sh");
+    }
+
+    /// <summary>Validators ignore a keyword that they don't know, so a misspelt one would turn off its rule.</summary>
+    [TestMethod]
+    public void Keywords_AreSpeltCorrectly_AndValuesAreNotRepeated() => CheckKeywords(Schema);
+
+    /// <summary>Checks a schema, and then each schema inside it.</summary>
+    private static void CheckKeywords(JsonElement schema)
+    {
+        if (schema.ValueKind != JsonValueKind.Object) { return; }
+        foreach (var keyword in schema.EnumerateObject())
+        {
+            Assert.Contains(keyword.Name, KnownKeywords);
+            switch (keyword.Name)
+            {
+                case "properties" or "definitions": keyword.Value.EnumerateObject().ToList().ForEach(named => CheckKeywords(named.Value)); break;
+                case "anyOf": keyword.Value.EnumerateArray().ToList().ForEach(CheckKeywords); break;
+                case "additionalProperties": CheckKeywords(keyword.Value); break;
+                case "enum": CollectionAssert.AllItemsAreUnique(keyword.Value.EnumerateArray().Select(value => value.GetRawText()).ToList()); break;
+            }
+        }
+    }
+
+    /// <summary>The tools ignore a blank, and null clears a setting. In a list they come last, so that editors suggest real values first.</summary>
+    [TestMethod]
+    public void EverySetting_CanBeBlankOrNull()
+    {
+        foreach (var setting in Networks.EnumerateObject().SelectMany(network => network.Value.GetProperty("properties").EnumerateObject()))
+        {
+            if (setting.Value.TryGetProperty("enum", out var values))
+            {
+                Assert.AreSequenceEqual(["\"\"", "null"], values.EnumerateArray().Select(value => value.GetRawText()).TakeLast(2), setting.Name);
+                continue;
+            }
+
+            Assert.Contains("\"null\"", setting.Value.GetRawText(), setting.Name);
+            if (setting.Name == SettingTypes.MaxLength) { Assert.MatchesRegex(setting.Value.GetProperty("anyOf")[1].GetProperty("pattern").GetString()!, string.Empty); }
+        }
     }
 
     /// <summary>The pattern and the largest number are written differently, so each is checked against the tools' own answer.</summary>

@@ -24,6 +24,8 @@ Save this as `secrets.json`, with your own address:
 }
 ```
 
+Or start from [an example with every setting](https://github.com/instantiator/presence/blob/main/config/discordwebhook.example.json). See [how to use it](../configuration.md#start-from-an-example).
+
 Then format and post a thread:
 
 ```bash

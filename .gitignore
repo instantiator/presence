@@ -16,3 +16,7 @@ release/
 
 # One worktree per piece of work, created by scripts/start-issue.sh
 .claude/worktrees/
+
+# Your own configuration, which can hold credentials. Only the examples are shared
+/config/*
+!/config/*.example.json

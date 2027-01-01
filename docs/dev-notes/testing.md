@@ -3,7 +3,7 @@
 The tests are in these projects:
 
 - `Presence.SocialFormat.Lib.Tests` - unit tests for the formatting library
-- `Presence.Posting.Lib.Tests` - unit and integration tests for the posting library
+- `Presence.Posting.Lib.Tests` - unit and integration tests for the posting library. Its unit tests also check the JSON schema, the examples in `config/`, and each block of `json` in the documents.
 - `Presence.Console.Tests` - unit tests that run both command line tools, posting only to the `Console` network
 
 Tests are categorised across all projects using the `TestCategory` attribute - with these values:

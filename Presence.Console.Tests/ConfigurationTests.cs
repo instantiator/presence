@@ -103,6 +103,19 @@ public class ConfigurationTests
         Assert.StartsWith("variable>", fromVariable.Errors);
     }
 
+    /// <summary>A GitHub secret that isn't set arrives as a blank variable. The file can still refer to one.</summary>
+    [TestMethod]
+    public async Task BlankVariable_DoesNotHideTheEnvFile()
+    {
+        var env = CreateFile("TEST_Console_PrintPrefix=file${TEST_BLANK}>\nPRESENCE_ACCOUNTS=TEST\n");
+        var blanks = new Dictionary<string, string> { ["TEST_Console_PrintPrefix"] = "", ["PRESENCE_ACCOUNTS"] = " ", ["PRESENCE_CONFIG_JSON"] = "", ["TEST_BLANK"] = "" };
+
+        var result = await Tool.PostAsync((await Format()).Output, blanks, "-e", env);
+
+        Assert.AreEqual(0, result.ExitCode, result.Errors);
+        Assert.StartsWith("file>", result.Errors);
+    }
+
     [TestMethod]
     public async Task AccountThatIsNotListed_IsAWarning()
     {
@@ -283,9 +296,12 @@ public class ConfigurationTests
 
         var skipped = await Tool.PostAsync(thread.Output, variables);
         var stopped = await Tool.PostAsync(thread.Output, variables, "--json-parameter", $"{setting}: stop");
+        var cleared = await Tool.PostAsync(thread.Output, variables, "--json-parameter", $"{setting}: null");
 
         Assert.AreEqual(0, skipped.ExitCode, skipped.Errors);
         Assert.Contains($"Warning: TEST SlackWebhook: Image not posted: {server.Url}/picture.", skipped.Errors);
         Assert.AreEqual(1, stopped.ExitCode);
+        Assert.AreEqual(1, cleared.ExitCode);
+        Assert.AreEqual(stopped.Output, cleared.Output, "The default should apply, which is to stop");
     }
 }

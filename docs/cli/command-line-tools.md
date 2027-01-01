@@ -34,8 +34,36 @@ For a real network, give the formatting tool its name, and the posting tool your
 | See how a thread will look | The formatting tool, with [`-o HR`](presence-social-format-console.md#see-how-a-thread-will-look) |
 | Post a thread | Both, joined with a pipe |
 | Check a thread, then post exactly what you checked | Both, one at a time, [with a file in between](presence-posting-console.md#check-a-thread-before-you-post-it) |
+| Check your configuration, without using the network | Either, with [`validate`](#check-first-with-validate) |
 | Post from GitHub | [The GitHub Actions](../gha/format-and-post-with-gha.md), which run these tools for you |
 | Post from your own .NET program | [The libraries](../guides/install-packages.md) |
+
+## Check first, with `validate`
+
+Put `validate` before a tool's options to check what you give it, and do nothing else. It doesn't use the network.
+
+```bash
+Presence.Posting.Console validate --json-path presence.json --json-path secrets.json
+```
+
+```text
+Valid: NEWS Mastodon
+Valid: CLUB Mastodon
+No thread was given, so only the configuration was checked.
+```
+
+| | [Formatting tool](presence-social-format-console.md) | [Posting tool](presence-posting-console.md) |
+| -- | -- | -- |
+| Names and values of settings | Yes | Yes |
+| Nothing required is missing, once every source is combined | No, as it doesn't need credentials | Yes |
+| No credential is still a placeholder from [an example](../guides/configuration.md#start-from-an-example), such as `<your access token>` | No | Yes |
+| The input, if you give it | Your text, as `MD` or `JSON` | The formatted thread, and that it has one for each account's network |
+
+Use the same options as you would without `validate`. Nothing is required, so you can check the configuration without a thread, or leave out `-n`.
+
+If anything is wrong, the errors say what, and the exit code is `1`. They list everything that's missing or still a placeholder, for every account.
+
+It can't tell if a network will accept your credentials, if links work, or if each thread will fit. The tools check those when you format and post.
 
 ## What they have in common
 

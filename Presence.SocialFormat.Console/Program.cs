@@ -1,6 +1,7 @@
 ﻿using CommandLine;
 using Presence.Console;
 using Presence.SocialFormat.Lib.Constants;
+using Presence.SocialFormat.Lib.DTO;
 using Presence.SocialFormat.Lib.IO;
 using Presence.SocialFormat.Lib.Networks;
 using Presence.SocialFormat.Lib.Thread.Builder;
@@ -14,7 +15,7 @@ internal sealed class Program
         [Option('f', "input-file", Max = 1, Required = false, HelpText = "The file to format. Without this, the tool reads stdin, and needs --input-format.")]
         public override IEnumerable<string> InputPath { get; set; } = [];
 
-        [Option('n', "networks", Required = true, HelpText = "The social networks to format for, separated by commas, without spaces, eg. AT,Mastodon. Give each one once. They're listed below.", Separator = ',', Min = 1)]
+        [Option('n', "networks", Required = false, HelpText = "Required, unless you only validate. The social networks to format for, separated by commas, without spaces, eg. AT,Mastodon. Give each one once. They're listed below.", Separator = ',', Min = 1)]
         public IEnumerable<EnumName<SocialNetwork>> Network { get; set; } = [];
 
         [Option('i', "input-format", Max = 1, Required = false, HelpText = "The format of the input: MD (markdown) or JSON. Without this, the end of the file's name decides: .md or .json")]
@@ -25,12 +26,24 @@ internal sealed class Program
 
         [Option('o', "output-format", Max = 1, Required = false, HelpText = "The format of the output: JSON to post it, MD for markdown, or HR for a summary to read yourself. Without this, it's JSON.")]
         public IEnumerable<EnumName<OutputFormat>> OutputFormat { get; set; } = [];
+
+        protected override string? FindMissing() => Network.Any() ? null : "Required option 'n, networks' is missing.";
+
+        /// <summary>Reads the text to format.</summary>
+        public (ThreadCompositionRequest Request, ThreadCompositionRequestInputFormat Format) ReadRequest()
+        {
+            var path = InputPath.SingleOrDefault();
+            var format = InputFormat.SingleOrDefault()?.Value
+                ?? ThreadCompositionRequestInputReader.DetectFormat(path)
+                ?? throw new ArgumentException($"Please specify the input format with -i. Use one of: {Helpers.EnumAsCSV(typeof(ThreadCompositionRequestInputFormat))}");
+            return (ThreadCompositionRequestInputReader.Decode(format, path), format);
+        }
     }
 
     /// <returns>0 if a thread was composed for every network, or 1 if anything failed.</returns>
     public static async Task<int> Main(string[] args)
     {
-        return await ConfigOptions.RunAsync<Options>(args, HandleOptions, AllowedValues);
+        return await ConfigOptions.RunAsync<Options>(args, HandleOptions, Validate, AllowedValues);
     }
 
     /// <summary>The values that some options accept, for the help.</summary>
@@ -42,32 +55,45 @@ internal sealed class Program
 
         """;
 
+    /// <summary>Checks the input and configuration, if they were given. NB. It doesn't check links, as that uses the network.</summary>
+    /// <returns>0, as anything wrong is an exception.</returns>
+    private static Task<int> Validate(Options options)
+    {
+        var settings = options.ReadSettings();
+        if (settings.Accounts.Count == 0 && !options.HasInput)
+        {
+            throw new ArgumentException("There's nothing to check. Give a thread, eg. with -f, or configuration, eg. with --json-path.");
+        }
+
+        // Those in JSON have been checked already, but variables haven't
+        var problems = settings.FindProblems();
+        if (problems.Count > 0) { throw new ArgumentException(string.Join('\n', problems)); }
+        foreach (var account in settings.Accounts) { System.Console.WriteLine($"Valid: settings for {account}"); }
+        if (settings.Accounts.Count > 0) { System.Console.WriteLine("This tool doesn't need credentials, so it can't say if any are missing. To check them, validate with the posting tool."); }
+
+        if (options.HasInput)
+        {
+            options.ReadRequest();
+            System.Console.WriteLine("Valid: the thread");
+        }
+        return Task.FromResult(0);
+    }
+
     private static async Task<int> HandleOptions(Options options)
     {
-        try
-        {
-            var settings = options.ReadSettings();
-            var inputPath = options.InputPath.SingleOrDefault();
-            var inputFormat = options.InputFormat.SingleOrDefault()?.Value ?? ThreadCompositionRequestInputReader.DetectFormat(inputPath);
-            if (inputFormat == null) { throw new ArgumentException($"Please specify the input format with -i. Use one of: {Helpers.EnumAsCSV(typeof(ThreadCompositionRequestInputFormat))}"); }
-            var request = ThreadCompositionRequestInputReader.Decode(inputFormat.Value, inputPath);
-            if (options.Title.SingleOrDefault() is { } title && !string.IsNullOrWhiteSpace(title)) { request.Title = title; }
-            if (inputFormat == ThreadCompositionRequestInputFormat.MD) { await request.CheckLinksAsync(); }
-            var composers = options.Network.Select(network => ComposerFactory.ForNetwork(network.Value));
-            var response = new ThreadBuilder(composers).WithRequest(request).WithSettings(settings).Build();
-            var outputFormat = options.OutputFormat.SingleOrDefault()?.Value ?? OutputFormat.JSON;
-            System.Console.WriteLine(ThreadCompositionResponseOutputWriter.Encode(outputFormat, response));
+        var settings = options.ReadSettings();
+        var (request, inputFormat) = options.ReadRequest();
+        if (options.Title.SingleOrDefault() is { } title && !string.IsNullOrWhiteSpace(title)) { request.Title = title; }
+        if (inputFormat == ThreadCompositionRequestInputFormat.MD) { await request.CheckLinksAsync(); }
+        var composers = options.Network.Select(network => ComposerFactory.ForNetwork(network.Value));
+        var response = new ThreadBuilder(composers).WithRequest(request).WithSettings(settings).Build();
+        var outputFormat = options.OutputFormat.SingleOrDefault()?.Value ?? OutputFormat.JSON;
+        System.Console.WriteLine(ThreadCompositionResponseOutputWriter.Encode(outputFormat, response));
 
-            foreach (var (name, thread) in response.ListThreads().Where(t => !t.Thread.Success))
-            {
-                System.Console.Error.WriteLine($"Error: The thread for {name} couldn't be composed: {thread.ExceptionMessage}");
-            }
-            return response.FullSuccess ? 0 : 1;
-        }
-        catch (Exception e)
+        foreach (var (name, thread) in response.ListThreads().Where(t => !t.Thread.Success))
         {
-            System.Console.Error.WriteLine($"Error: {e.Message}");
-            return 1;
+            System.Console.Error.WriteLine($"Error: The thread for {name} couldn't be composed: {thread.ExceptionMessage}");
         }
+        return response.FullSuccess ? 0 : 1;
     }
 }

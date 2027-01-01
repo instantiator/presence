@@ -36,5 +36,8 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
   </ItemGroup>
+  <ItemGroup>
+    <None Include="..\config\*.example.json" LinkBase="config" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 
 </Project>
