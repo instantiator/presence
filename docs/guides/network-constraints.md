@@ -16,7 +16,7 @@ For more information on each network's default configuration, see each `IThreadC
 | `AT`            | `ATThreadComposer`      | `300`           | 4                 | 4                     | eg. Bluesky. Images can be [up to 2 MB](networks/setup-at.md#images-on-at) |
 | `SlackWebhook`  | `SlackThreadComposer`   | [`4000`](#how-slack-counts-characters) | 4                 | 4                     | [Only posts images that are on the web](networks/setup-slack.md) |
 | `Slack`         | `SlackAppThreadComposer` | [`4000`](#how-slack-counts-characters) | 4                 | 4                     | Posts [PNG, JPEG and GIF images](networks/setup-slack.md#images-on-slack), and replies in threads |
-| `Mastodon`      | `MastodonThreadComposer` | [`500`](#how-mastodon-counts-characters) | 4                 | 4                     | Any Mastodon server |
+| `Mastodon`      | `MastodonThreadComposer` | [`500`](#how-mastodon-counts-characters) | 4                 | 4                     | Any Mastodon server. Images can usually be [up to 16 MB](networks/setup-mastodon.md#images-on-mastodon) |
 | `DiscordWebhook` | `DiscordThreadComposer` | [`2000`](#how-discord-counts-characters) | 10                | 10                    | [Threads aren't replies yet](https://github.com/instantiator/presence/issues/73), except in a [forum](networks/setup-discord.md#post-to-a-forum) |
 
 ### How Slack counts characters
@@ -33,7 +33,7 @@ Mastodon counts a web address as 23 characters, however long it is. The exceptio
 
 Some servers allow longer posts than 500 characters. To use the extra room, set [`MaxLength`](configuration.md#maxlength).
 
-Mastodon counts an animated GIF as a video, and refuses a post that has one along with any other image.
+Mastodon counts an animated GIF as a video, and refuses a post that has one along with any other image. See: [Images on `Mastodon`](networks/setup-mastodon.md#images-on-mastodon)
 
 ### How Discord counts characters
 

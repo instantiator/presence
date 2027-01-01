@@ -22,7 +22,7 @@ public static class SettingTypes
         new("Visibility", SocialNetwork.Mastodon) { Values = ["public", "quiet-public", "followers"] },
         new("Silent", SocialNetwork.DiscordWebhook) { Values = TrueOrFalse },
         new("Forum", SocialNetwork.DiscordWebhook) { Values = TrueOrFalse },
-        new("IfImageRefused", SocialNetwork.Console, SocialNetwork.AT, SocialNetwork.Slack, SocialNetwork.SlackWebhook) { Values = ["stop", "skip"] },
+        new("IfImageRefused", SocialNetwork.Console, SocialNetwork.AT, SocialNetwork.Mastodon, SocialNetwork.Slack, SocialNetwork.SlackWebhook) { Values = ["stop", "skip"] },
 
         new("AccountName", SocialNetwork.AT) { IsCredential = true },
         new("AppPassword", SocialNetwork.AT) { IsCredential = true },
