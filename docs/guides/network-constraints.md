@@ -33,8 +33,6 @@ Mastodon counts a web address as 23 characters, however long it is. The exceptio
 
 Some servers allow longer posts than 500 characters. To use the extra room, set [`MaxLength`](configuration.md#maxlength).
 
-Mastodon counts an animated GIF as a video, and refuses a post that has one along with any other image. See: [Images on `Mastodon`](networks/setup-mastodon.md#images-on-mastodon)
-
 ### How Discord counts characters
 
 Discord counts a link's address as well as its text. So a post with links can end a little before the 2,000 characters you see.
