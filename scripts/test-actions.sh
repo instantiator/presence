@@ -64,6 +64,11 @@ expect "format-thread gives the tool the post unchanged" "$POST" "$(cat received
 expect "format-thread outputs the post unchanged" "$POST" "$(format_response | jq -r .text)"
 expect "format-thread outputs JSON on one line" 1 "$(format_response | wc -l | tr -d ' ')"
 
+for format in JSON json Json; do
+  run format-thread "$THREAD" 0 INPUT_FILE=post.md OUTPUT_FORMAT="$format"
+  expect "format-thread outputs JSON on one line, for output-format: $format" "$(jq -c . <<< "$THREAD")" "$(format_response)"
+done
+
 run format-thread "$POST" 0 INPUT_FILE="my  post.md" OUTPUT_FORMAT=HR
 expect "format-thread accepts formats other than JSON" 0 "$STATUS"
 expect "format-thread keeps the lines of other formats" "$POST" "$(format_response)"
@@ -114,6 +119,19 @@ expect "post-thread accepts config from the environment" "$CONFIG" "$(cat config
 
 run post-thread "$SENT" 0 THREAD="$THREAD" CONFIG="$CONFIG" ALLOW_PARTIAL=true
 expect "post-thread passes on allow-partial, and no other parameters" "--allow-partial" "$(cat parameters)"
+
+for value in TRUE True false FALSE ""; do
+  run post-thread "$SENT" 0 THREAD="$THREAD" ALLOW_PARTIAL="$value"
+  expected=$([[ $value == [Tt]* ]] && echo --allow-partial || true)
+  expect "post-thread accepts allow-partial: '$value'" "0 $expected" "$STATUS $(cat parameters)"
+done
+
+rm received
+for value in yes 1 ture; do
+  run post-thread "$SENT" 0 THREAD="$THREAD" ALLOW_PARTIAL="$value"
+  expect "post-thread refuses allow-partial: '$value'" "1 allow-partial isn't valid. Use one of: true, false" "$STATUS $(cat log)"
+done
+expect "post-thread posts nothing if allow-partial isn't valid" "missing" "$([ -e received ] && echo found || echo missing)"
 
 run post-thread "$SENT" 0 THREAD="$THREAD" CONFIG="$CONFIG" CONFIG_PATH="$PATHS" ALLOW_PARTIAL=true
 expect "post-thread passes on each config path, in order" $'--allow-partial\n--json-path=my  settings.json\n--json-path=-secrets*.json' "$(cat parameters)"

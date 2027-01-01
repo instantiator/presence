@@ -144,7 +144,9 @@ public class DiscordWebhookConnectionTests
     /// <summary>4096 is what Discord's documentation calls SUPPRESS_NOTIFICATIONS.</summary>
     [TestMethod]
     [DataRow("true", 4096)]
-    [DataRow("false", null)]
+    [DataRow("True", 4096)]
+    [DataRow("FALSE", null)]
+    [DataRow(" ", null)]
     [DataRow(null, null)]
     public async Task SilentPost_HasTheFlag(string? setting, int? expected)
     {

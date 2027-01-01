@@ -9,7 +9,14 @@ if [ -n "$CONFIG" ]; then export PRESENCE_CONFIG_JSON="$CONFIG"; fi
 
 # Versions before 0.4.0 refuse this option, so only pass it when asked
 OPTIONS=()
-if [ "$ALLOW_PARTIAL" = true ]; then OPTIONS+=(--allow-partial); fi
+case "$(tr '[:upper:]' '[:lower:]' <<<"$ALLOW_PARTIAL")" in
+true) OPTIONS+=(--allow-partial) ;;
+false | "") ;;
+*)
+  echo "allow-partial isn't valid. Use one of: true, false" >&2
+  exit 1
+  ;;
+esac
 # One file on each line. Versions before 0.4.0 refuse this option, so only pass it when asked
 while read -r FILE; do
   if [ -n "$FILE" ]; then OPTIONS+=("--json-path=$FILE"); fi

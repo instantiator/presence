@@ -13,11 +13,11 @@ public class DocumentationTests
 {
     [TestMethod]
     public async Task FormattingToolsPage_ListsEveryOption()
-        => AssertSameOptions((await Tool.FormatAsync(string.Empty, "--help")).Errors, "presence-social-format-console.md");
+        => AssertSameOptions((await Tool.FormatAsync(string.Empty, "--help")).Output, "presence-social-format-console.md");
 
     [TestMethod]
     public async Task PostingToolsPage_ListsEveryOption()
-        => AssertSameOptions((await Tool.PostAsync(string.Empty, [], "--help")).Errors, "presence-posting-console.md");
+        => AssertSameOptions((await Tool.PostAsync(string.Empty, [], "--help")).Output, "presence-posting-console.md");
 
     /// <summary>Compares short and long names, eg. <c>-f, --input-file</c>, which begin a line of the help, and a row of the page's table.</summary>
     private static void AssertSameOptions(string help, string page)
