@@ -114,6 +114,8 @@ public sealed class AccountSettings
     private static Dictionary<string, string?> ReadFile(string path)
         => File.Exists(path)
             ? JsonSettings.Read(File.ReadAllText(path), path)
+            // It may hold credentials, so don't repeat it
+            : path.Contains('{') ? throw new ArgumentException("--json-path needs the path of a file, but it was given JSON. Put that in a file, or use --json-config if it has no credentials.")
             : throw new FileNotFoundException($"Configuration file not found: {path}", path);
 
     /// <summary>

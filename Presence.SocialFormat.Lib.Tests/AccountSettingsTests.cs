@@ -207,6 +207,10 @@ public class AccountSettingsTests
         => Assert.AreEqual("Configuration file not found: missing.json", Assert.ThrowsExactly<FileNotFoundException>(() => new AccountSettings(None, jsonPaths: ["missing.json"])).Message);
 
     [TestMethod]
+    public void JsonInsteadOfAPath_IsNotShown()
+        => Assert.DoesNotContain(Secret, Assert.ThrowsExactly<ArgumentException>(() => new AccountSettings(None, jsonPaths: ["{\"NEWS\":{\"Mastodon\":{\"AccessToken\":\"" + Secret + "\"}}}"])).Message);
+
+    [TestMethod]
     [DataRow("$.NEWS.Mastodon.Server: https://a.example:8080", "NEWS_Mastodon_Server", "https://a.example:8080")]
     [DataRow("NEWS.Mastodon.MaxLength:5", Name, "5")]
     [DataRow("NEWS_Mastodon_MaxLength: 5", Name, "5")]
