@@ -122,5 +122,6 @@ If something went wrong, see [what common errors mean](configuration.md#what-com
 ## What next?
 
 - [Write threads](create-with-markdown.md) with links, images and titles
+- [Find out what else the tools can do](../cli/command-line-tools.md)
 - [Configure Presence](configuration.md): add accounts and networks, or change how posts look
 - [Post from GitHub Actions](../gha/format-and-post-with-gha.md)

@@ -303,7 +303,7 @@ An account can be on several networks. It needs the credentials for each.
 
 ## Ways to give configuration
 
-Both tools have the same options:
+Both tools have the same options for this. See also: [what else the tools have in common](../cli/command-line-tools.md#what-they-have-in-common)
 
 | Option | What it takes | Repeat it? |
 | ------ | ------------- | ---------- |
@@ -321,7 +321,6 @@ Both tools have the same options:
 
 - **Never put a secret in `--json-config` or `--json-parameter`.** Other programs can see commands, and your shell keeps a history of them.
 - The `$.` at the start of a path is optional. Names joined by dots are all that it understands, not the rest of JSONPath.
-- If a value starts with `-`, join it with `=`, eg. `--json-path=-odd-name.json`
 
 For GitHub Actions, see [Format and post a thread with GitHub Actions](../gha/format-and-post-with-gha.md#configuration-options).
 
