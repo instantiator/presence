@@ -58,6 +58,12 @@ Read the guide (https://instantiator.dev/presence).
 
 For limits, see: [Network constraints](../network-constraints.md)
 
+## Images on `Mastodon`
+
+Each image can usually be up to 16 MB, but your server may have its own limits.
+
+If your server refuses an image, that's an error, and the thread stops there. To post the rest without it, set [`IfImageRefused`](../configuration.md#ifimagerefused) to `skip`.
+
 ## If the connection fails
 
 If the connection drops while Presence is sending a post, or your server has a brief problem, Presence tries twice more, 5 seconds apart. Mastodon recognises a post that it already has, so it won't appear twice.

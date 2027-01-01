@@ -54,6 +54,7 @@ internal sealed class LocalServer : IDisposable
             "/drawing" => (200, "image/svg+xml"),
             "/picture" => (200, "image/png"),
             "/picture-without-head" => method == "HEAD" ? (405, "text/html") : (200, "image/png"),
+            "/picture-that-breaks" => (method == "HEAD" ? 200 : 500, "image/png"),
             "/private" => (403, "text/html"),
             "/webhook" => (200, "text/plain"),
             "/webhook-that-breaks" => Requests.Count > 1 ? (503, "text/plain") : (200, "text/plain"),

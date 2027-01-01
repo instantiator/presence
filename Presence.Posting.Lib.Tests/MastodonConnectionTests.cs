@@ -12,6 +12,7 @@ using Presence.SocialFormat.Lib.IO;
 using Presence.SocialFormat.Lib.Networks;
 using Presence.SocialFormat.Lib.Networks.Mastodon;
 using Presence.SocialFormat.Lib.Post;
+using Presence.SocialFormat.Lib.Tests;
 
 namespace Presence.Posting.Lib.Tests;
 
@@ -22,20 +23,22 @@ public class MastodonConnectionTests
     private const string Token = "secret-token";
     private const string Icon = "file:///SampleData/icon.png";
 
-    internal static MastodonAccount CreateFakeAccount(string server = "mastodon.example", string? visibility = null) => new("TEST3", new Dictionary<NetworkCredentialType, string?>
+    internal static MastodonAccount CreateFakeAccount(string server = "mastodon.example", string? visibility = null, string? ifImageRefused = null) => new("TEST3", new Dictionary<NetworkCredentialType, string?>
     {
         [NetworkCredentialType.Visibility] = visibility,
+        [NetworkCredentialType.IfImageRefused] = ifImageRefused,
         [NetworkCredentialType.Server] = server,
         [NetworkCredentialType.AccessToken] = Token
     });
 
     /// <summary>A server that accepts any account, and numbers its posts and images from 1.</summary>
     /// <param name="checksUntilReady">How many times to say that an image is still being processed.</param>
-    internal static FakeServer CreateFakeServer(int checksUntilReady = 0)
+    /// <param name="respond">Answers a request instead, unless it returns null.</param>
+    internal static FakeServer CreateFakeServer(int checksUntilReady = 0, Func<SentRequest, (HttpStatusCode, string)?>? respond = null)
     {
         var posts = 0;
         var images = 0;
-        return new FakeServer(request => (HttpStatusCode.OK, request switch
+        return new FakeServer(request => respond?.Invoke(request) ?? (HttpStatusCode.OK, request switch
         {
             { Method: "POST", Url: "https://mastodon.example/api/v1/statuses" } => $$"""{"id":"post{{++posts}}","url":"https://mastodon.example/@test/post{{posts}}"}""",
             { Method: "POST", Url: "https://mastodon.example/api/v2/media" } => Media(++images),
@@ -51,9 +54,9 @@ public class MastodonConnectionTests
     private static FakeServer CreateServerThatRefuses(HttpStatusCode status, string body)
         => new(request => request.Method == "GET" ? (HttpStatusCode.OK, "{}") : (status, body));
 
-    private static async Task<MastodonConnection> ConnectAsync(FakeServer server, InstantTime? time = null)
+    private static async Task<MastodonConnection> ConnectAsync(FakeServer server, InstantTime? time = null, string? ifImageRefused = null)
     {
-        var connection = new MastodonConnection(CreateFakeAccount(), server) { Time = time ?? new InstantTime() };
+        var connection = new MastodonConnection(CreateFakeAccount(ifImageRefused: ifImageRefused), server) { Time = time ?? new InstantTime() };
         Assert.IsTrue(await connection.ConnectAsync());
         return connection;
     }
@@ -330,8 +333,8 @@ public class MastodonConnectionTests
         Assert.IsEmpty((await connection.PostAsync(CreatePost("A well-known #1-rated thing"))).Notifications);
     }
 
-    private static CommonPost CreatePostWithTag(string tag)
-        => new(0, MastodonThreadComposer.MastodonPostRenderRules) { Message = [new SocialSnippet("Hello")], Suffix = [new SocialSnippet(tag, SnippetType.Tag)] };
+    private static CommonPost CreatePostWithTag(string tag, params CommonPostImage[] images)
+        => new(0, MastodonThreadComposer.MastodonPostRenderRules) { Message = [new SocialSnippet("Hello")], Suffix = [new SocialSnippet(tag, SnippetType.Tag)], Images = images };
 
     [TestMethod]
     public async Task Delete_AsksForThatPost()
@@ -453,6 +456,189 @@ public class MastodonConnectionTests
         var error = await Assert.ThrowsExactlyAsync<ArgumentException>(() => connection.PostAsync(CreatePost("Hello", CreateImage(address: "file:///missing.png"))));
 
         Assert.StartsWith("Image not found", error.Message);
+        Assert.IsEmpty(PostsSentTo(server));
+    }
+
+    private const string Refusal = """{"error":"Validation failed: File is invalid"}""";
+
+    private static bool IsUpload(SentRequest request) => request.Url.EndsWith("/api/v2/media", StringComparison.Ordinal);
+
+    private static bool IsCheck(SentRequest request) => request.Url.Contains("/api/v1/media/");
+
+    private static bool IsPost(SentRequest request) => request.Url.EndsWith("/statuses", StringComparison.Ordinal);
+
+    private static bool HasImages(JsonElement post) => post.TryGetProperty("media_ids", out _);
+
+    [TestMethod]
+    [DataRow(413, "<html></html>", "413 Request Entity Too Large")]
+    [DataRow(422, Refusal, "422 Validation failed: File is invalid")]
+    [DataRow(500, """{"error":"Error processing thumbnail for uploaded media"}""", "500 Error processing thumbnail for uploaded media")]
+    public async Task ImageRefusedAsItIsUploaded_IsLeftOutByItself_WithAWarning(int status, string body, string reason)
+    {
+        var uploads = 0;
+        var server = CreateFakeServer(respond: request => IsUpload(request) && ++uploads == 1 ? ((HttpStatusCode)status, body) : null);
+        await using var connection = await ConnectAsync(server, ifImageRefused: "skip");
+        CommonPostImage[] images = [CreateImage(), CreateImage()];
+
+        var posted = await connection.PostAsync(CreatePost("Hello", images));
+
+        Assert.AreEqual("image1", PostsSentTo(server).Single().GetProperty("media_ids").EnumerateArray().Single().GetString());
+        var warning = posted.Notifications.Single();
+        Assert.AreEqual($"Image not posted: {Icon}. The server refused it. Mastodon refused: {reason}", warning.Message);
+        Assert.AreEqual(NetworkPostNotificationSeverity.Warning, warning.Severity);
+        Assert.AreSequenceEqual([false, true], images.Select(image => image.Uploaded));
+    }
+
+    /// <summary>Mastodon accepts some images, and then finds that it can't process them.</summary>
+    [TestMethod]
+    public async Task ImageThatCannotBeProcessed_IsLeftOut_WithAWarning()
+    {
+        var server = CreateFakeServer(checksUntilReady: 1, respond: request => IsCheck(request) ? (HttpStatusCode.UnprocessableEntity, Refusal) : null);
+        await using var connection = await ConnectAsync(server, ifImageRefused: "skip");
+        var image = CreateImage();
+
+        var posted = await connection.PostAsync(CreatePost("Hello", image));
+
+        Assert.IsFalse(HasImages(PostsSentTo(server).Single()));
+        Assert.AreEqual($"Image not posted: {Icon}. The server refused it. Mastodon refused: 422 Validation failed: File is invalid", posted.Notifications.Single().Message);
+        Assert.IsFalse(image.Uploaded);
+    }
+
+    /// <summary>It's a new post, so it needs a key of its own.</summary>
+    [TestMethod]
+    public async Task PostRefusedForItsImages_IsSentWithoutThem_WithAWarningForEach()
+    {
+        var server = CreateFakeServer(respond: request => IsPost(request) && HasImages(request.Json) ? (HttpStatusCode.UnprocessableEntity, Refusal) : null);
+        await using var connection = await ConnectAsync(server, ifImageRefused: "skip");
+        CommonPostImage[] images = [CreateImage(), CreateImage()];
+        var first = await connection.PostAsync(CreatePost("first"));
+        var post = CreatePostWithTag("my-tag", images);
+
+        var posted = await connection.PostAsync(post, first);
+
+        var sent = PostsSentTo(server);
+        Assert.AreSequenceEqual([false, true, false], sent.Select(HasImages));
+        Assert.AreEqual(sent[1].GetProperty("status").GetString(), sent[2].GetProperty("status").GetString());
+        Assert.AreEqual("post1", sent[2].GetProperty("in_reply_to_id").GetString());
+        Assert.HasCount(3, server.Requests.Where(IsPost).Select(request => request.IdempotencyKey).Distinct());
+        var messages = posted.Notifications.Select(warning => warning.Message).ToList();
+        var expected = $"Image not posted: {Icon}. The server refused this post's images. Mastodon refused: 422 Validation failed: File is invalid";
+        Assert.AreSequenceEqual([expected, expected], messages.Take(2));
+        Assert.StartsWith("Mastodon cuts the hashtag #my-tag short", messages.Last());
+        Assert.IsFalse(images.Any(image => image.Uploaded));
+    }
+
+    /// <summary>The first try may have been posted, and its images are then refused because that post has them. Another post could be a repeat.</summary>
+    [TestMethod]
+    public async Task PostRefusedForItsImages_AfterALostReply_IsNotSentWithoutThem()
+    {
+        var posts = 0;
+        var server = CreateFakeServer(respond: request => !IsPost(request) ? null
+            : ++posts == 1 ? LoseConnection() : (HttpStatusCode.UnprocessableEntity, Refusal));
+        await using var connection = await ConnectAsync(server, ifImageRefused: "skip");
+
+        var error = await Assert.ThrowsExactlyAsync<HttpRequestException>(() => connection.PostAsync(CreatePost("Hello", CreateImage())));
+
+        Assert.StartsWith(Unclear, error.Message);
+        Assert.AreSequenceEqual([true, true], PostsSentTo(server).Select(HasImages));
+    }
+
+    [TestMethod]
+    [DataRow(null, "Hello", "upload", 422)]
+    [DataRow("stop", "Hello", "upload", 422)]
+    [DataRow("stop", "Hello", "check", 422)]
+    [DataRow("stop", "Hello", "post", 422)]
+    [DataRow("skip", "", "upload", 422)]
+    [DataRow("skip", "", "check", 422)]
+    [DataRow("skip", " ", "post", 422)]
+    [DataRow("skip", "Hello", "upload", 401)]
+    [DataRow("skip", "Hello", "upload", 403)]
+    [DataRow("skip", "Hello", "upload", 429)]
+    [DataRow("skip", "Hello", "upload", 503)]
+    [DataRow("skip", "Hello", "upload", null)]
+    [DataRow("skip", "Hello", "check", null)]
+    [DataRow("skip", "Hello", "post", 429)]
+    public async Task OtherFailures_StopThePost(string? setting, string text, string step, int? status)
+    {
+        Func<SentRequest, bool> fails = step switch { "upload" => IsUpload, "check" => IsCheck, _ => IsPost };
+        var server = CreateFakeServer(checksUntilReady: 1, respond: request => !fails(request) ? null
+            : status is { } code ? ((HttpStatusCode)code, Refusal) : LoseConnection());
+        await using var connection = await ConnectAsync(server, ifImageRefused: setting);
+
+        var error = await Assert.ThrowsExactlyAsync<HttpRequestException>(() => connection.PostAsync(CreatePost(text, CreateImage())));
+
+        Assert.AreEqual(status, (int?)error.StatusCode);
+        Assert.HasCount(step == "post" ? 1 : 0, PostsSentTo(server));
+    }
+
+    /// <summary>It may have been posted, so it's only sent again as it was, with the key that stops Mastodon from repeating it.</summary>
+    [TestMethod]
+    [DynamicData(nameof(BriefFailures))]
+    public async Task PostWithImagesThatKeepsFailing_IsNeverSentWithoutThem(Func<(HttpStatusCode, string)> fail)
+    {
+        var server = CreateFakeServer(respond: request => IsPost(request) ? fail() : null);
+        await using var connection = await ConnectAsync(server, ifImageRefused: "skip");
+
+        var error = await Assert.ThrowsExactlyAsync<HttpRequestException>(() => connection.PostAsync(CreatePost("Hello", CreateImage())));
+
+        Assert.StartsWith(Unclear, error.Message);
+        Assert.AreSequenceEqual([true, true, true], PostsSentTo(server).Select(HasImages));
+        Assert.HasCount(1, server.Requests.Where(IsPost).Select(request => request.IdempotencyKey).Distinct());
+    }
+
+    [TestMethod]
+    public async Task ImageNeverReady_IsAnError_EvenIfImagesMayBeSkipped()
+    {
+        var server = CreateFakeServer(checksUntilReady: int.MaxValue);
+        await using var connection = await ConnectAsync(server, ifImageRefused: "skip");
+
+        await Assert.ThrowsExactlyAsync<HttpRequestException>(() => connection.PostAsync(CreatePost("Hello", CreateImage())));
+
+        Assert.IsEmpty(PostsSentTo(server));
+    }
+
+    /// <summary>A post that was only added to hold extra images makes no sense without any. They're refused one by one, or with the post.</summary>
+    [TestMethod]
+    [DataRow(true, "The server refused it")]
+    [DataRow(false, "The server refused this post's images")]
+    public async Task ExtraImagesThatAreAllRefused_StopTheThread(bool asUploaded, string reason)
+    {
+        var server = CreateFakeServer(respond: request => (asUploaded ? IsUpload(request) : IsPost(request) && HasImages(request.Json))
+            ? (HttpStatusCode.UnprocessableEntity, Refusal) : null);
+        await using var connection = await ConnectAsync(server, ifImageRefused: "skip");
+
+        var error = await Assert.ThrowsExactlyAsync<ThreadPostingException>(
+            () => connection.PostAsync([CreatePost("Hello"), CreatePost("(continued...)", CreateImage(), CreateImage())]));
+
+        var warning = $"Image not posted: {Icon}. {reason}. Mastodon refused: 422 Validation failed: File is invalid";
+        Assert.AreEqual($"Posting stopped after 1 of 2 posts: This post was only for extra images, and none of them could be posted. {warning} {warning}", error.Message);
+        Assert.HasCount(1, PostsSentTo(server).Where(post => !HasImages(post)));
+    }
+
+    /// <summary>The images weren't the problem, as it's refused without them too.</summary>
+    [TestMethod]
+    public async Task PostRefusedForAnotherReason_IsAnError()
+    {
+        var server = CreateFakeServer(respond: request => IsPost(request) ? (HttpStatusCode.UnprocessableEntity, Refusal) : null);
+        await using var connection = await ConnectAsync(server, ifImageRefused: "skip");
+
+        await Assert.ThrowsExactlyAsync<HttpRequestException>(() => connection.PostAsync(CreatePost("Hello", CreateImage())));
+
+        Assert.AreSequenceEqual([true, false], PostsSentTo(server).Select(HasImages));
+    }
+
+    /// <summary>The image's own website fails, not Mastodon.</summary>
+    [TestMethod]
+    public async Task ImageThatCannotBeRead_IsAnError_EvenIfImagesMayBeSkipped()
+    {
+        using var site = new LocalServer();
+        var server = CreateFakeServer();
+        await using var connection = await ConnectAsync(server, ifImageRefused: "skip");
+
+        var error = await Assert.ThrowsExactlyAsync<HttpRequestException>(() => connection.PostAsync(CreatePost("Hello", CreateImage(address: $"{site.Url}/picture-that-breaks"))));
+
+        Assert.AreEqual(HttpStatusCode.InternalServerError, error.StatusCode);
+
         Assert.IsEmpty(PostsSentTo(server));
     }
 }

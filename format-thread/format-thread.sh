@@ -32,7 +32,8 @@ done <<<"$CONFIG_PATH"
 SUCCESS=true
 RESPONSE="$(./bin/Presence.SocialFormat.Console "${OPTIONS[@]}" <<<"$INPUT_CONTENT")" || SUCCESS=false
 
-if [ "${OUTPUT_FORMAT:-JSON}" = JSON ]; then
+# The tool accepts the format's name in any case
+if [ "$(tr '[:lower:]' '[:upper:]' <<<"${OUTPUT_FORMAT:-JSON}")" = JSON ]; then
   # Releases up to 0.3.4 report failure only in the response
   if [ "$(jq -r .fullSuccess <<<"$RESPONSE" 2>/dev/null)" != true ]; then SUCCESS=false; fi
   # Fit JSON on one line, and leave anything else (such as an error) as it is
