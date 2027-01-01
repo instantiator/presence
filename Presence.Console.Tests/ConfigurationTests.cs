@@ -170,7 +170,10 @@ public class ConfigurationTests
 
         Assert.AreEqual(0, result.ExitCode, result.Errors);
         Assert.AreEqual(2, CountPosts(result, "TEST"));
-        Assert.Contains("Warning: TEST Console: MaxLength only affects formatting, and the thread wasn't formatted with this value. Give it to the formatting tool instead.", result.Errors);
+        foreach (var name in new[] { SettingTypes.MaxLength, SettingTypes.TagsOnAllPosts })
+        {
+            Assert.Contains($"Warning: TEST Console: {name} only affects formatting, and the thread wasn't formatted with this value. Give it to the formatting tool instead.", result.Errors);
+        }
         Assert.AreSequenceEqual(types.Where(type => type.IsForFormatting).Select(type => type.Name), UnusedSettings(result));
     }
 

@@ -83,7 +83,7 @@ Start a word with `#` to make it a tag. Tags can have letters from any language,
 Coffee is served #café #日本
 ```
 
-Tags are taken out of the text, and added to the end of the first post or of every post, depending on the network.
+Tags are taken out of the text, and added to the end of the first post or of every post, depending on the network. To choose, set [`TagsOnAllPosts`](configuration.md#tagsonallposts).
 
 ## Images
 

@@ -65,6 +65,17 @@ public class SchemaTests
         }
     }
 
+    [TestMethod]
+    public void WhereTagsGo_IsTheSame()
+    {
+        foreach (var network in Enum.GetValues<SocialNetwork>())
+        {
+            var usual = ComposerFactory.ForNetwork(network).ThreadRules.TagsOnAllPosts ? "true" : "false";
+
+            Assert.EndsWith($"Default: {usual}.", SettingsOf(network).GetProperty(SettingTypes.TagsOnAllPosts).GetProperty("description").GetString()!, $"{network}");
+        }
+    }
+
     /// <summary>Files are layered, so only the tools can tell if something is missing.</summary>
     [TestMethod]
     public void NothingIsRequired_ButNothingElseIsAllowed()

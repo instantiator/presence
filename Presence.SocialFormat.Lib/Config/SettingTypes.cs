@@ -13,12 +13,16 @@ public static class SettingTypes
     /// <summary>The most characters in one post.</summary>
     public const string MaxLength = "MaxLength";
 
+    /// <summary>Whether every post has the thread's tags, or only the first.</summary>
+    public const string TagsOnAllPosts = "TagsOnAllPosts";
+
     private static readonly string[] TrueOrFalse = ["true", "false"];
 
     /// <summary>The settings. NB. Anything secret has to be a credential, as the others are written in the formatted thread.</summary>
     public static IReadOnlyList<SettingType> All { get; } =
     [
         new(MaxLength, Enum.GetValues<SocialNetwork>()) { IsForFormatting = true },
+        new(TagsOnAllPosts, Enum.GetValues<SocialNetwork>()) { Values = TrueOrFalse, IsForFormatting = true },
         new("Visibility", SocialNetwork.Mastodon) { Values = ["public", "quiet-public", "followers"] },
         new("Silent", SocialNetwork.DiscordWebhook) { Values = TrueOrFalse },
         new("Forum", SocialNetwork.DiscordWebhook) { Values = TrueOrFalse },

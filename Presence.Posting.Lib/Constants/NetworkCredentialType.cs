@@ -41,6 +41,9 @@ public enum NetworkCredentialType
     /// <summary>The most characters in one post. This is used when the thread is formatted, so it changes nothing when posting.</summary>
     MaxLength,
 
+    /// <summary>Whether every post has the thread's tags: <c>true</c>, or <c>false</c> for only the first. This is used when the thread is formatted, so it changes nothing when posting.</summary>
+    TagsOnAllPosts,
+
     /// <summary>Who can see a Mastodon post: <c>public</c>, <c>quiet-public</c> or <c>followers</c>. Leave out for the account's own choice.</summary>
     Visibility,
 

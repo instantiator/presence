@@ -112,12 +112,14 @@ This is the same kind of file, with every network in it, and every setting that 
       "AccountName": "someone.bsky.social",
       "AppPassword": "<an app password>",
       "Server": "bsky.social",
-      "MaxLength": 300
+      "MaxLength": 300,
+      "TagsOnAllPosts": false
     },
     "Mastodon": {
       "Server": "mastodon.social",
       "AccessToken": "<an access token>",
       "MaxLength": 500,
+      "TagsOnAllPosts": false,
       "Visibility": "public"
     }
   },
@@ -125,6 +127,7 @@ This is the same kind of file, with every network in it, and every setting that 
     "DiscordWebhook": {
       "IncomingWebhookUrl": "https://discord.com/api/webhooks/<id>/<token>",
       "MaxLength": 2000,
+      "TagsOnAllPosts": false,
       "Silent": false,
       "Forum": false
     },
@@ -132,11 +135,13 @@ This is the same kind of file, with every network in it, and every setting that 
       "BotToken": "xoxb-<the rest of the token>",
       "Channel": "announcements",
       "MaxLength": 4000,
+      "TagsOnAllPosts": false,
       "IfImageRefused": "skip"
     },
     "SlackWebhook": {
       "IncomingWebhookUrl": "https://hooks.slack.com/services/<the rest of the address>",
       "MaxLength": 4000,
+      "TagsOnAllPosts": false,
       "IfImageRefused": "stop"
     }
   },
@@ -144,6 +149,7 @@ This is the same kind of file, with every network in it, and every setting that 
     "Console": {
       "PrintPrefix": "test>",
       "MaxLength": 100,
+      "TagsOnAllPosts": true,
       "IfImageRefused": "stop"
     }
   }
@@ -193,7 +199,7 @@ It says `"Posts": 4`. The prefix is still `test>`, as only the length was overri
 
 The formatting tool passes on the settings that it used, so they still apply when the thread is posted. They win over the posting tool's own, except for its `--json-parameter`. So a post that was meant for followers can't become public because of a variable somewhere else.
 
-Some settings only affect formatting, such as [`MaxLength`](#maxlength). By the time a thread is posted, it's too late for them. So the posting tool warns you if it has one that the thread wasn't formatted with. The thread is still posted. To avoid this, give the same settings to both tools.
+Some settings only affect formatting, such as [`MaxLength`](#maxlength) and [`TagsOnAllPosts`](#tagsonallposts). By the time a thread is posted, it's too late for them. So the posting tool warns you if it has one that the thread wasn't formatted with. The thread is still posted. To avoid this, give the same settings to both tools.
 
 **Credentials are never passed on,** as formatted threads are often saved or printed. Give those to the posting tool.
 
@@ -204,6 +210,7 @@ All of these are optional.
 | Setting | Networks | Values | If it's not given |
 | ------- | -------- | ------ | ----------------- |
 | [`MaxLength`](#maxlength) | All | A whole number | The network's usual limit |
+| [`TagsOnAllPosts`](#tagsonallposts) | All | `true`, `false` | `true` for `Console`, otherwise `false` |
 | [`Visibility`](#visibility) | `Mastodon` | `public`, `quiet-public`, `followers` | The account's own preference |
 | [`Silent`](#silent) | `DiscordWebhook` | `true`, `false` | `false` |
 | [`Forum`](#forum) | `DiscordWebhook` | `true`, `false` | Presence finds out |
@@ -230,6 +237,21 @@ An account with its own `MaxLength` gets a thread of its own. Other accounts on 
 ```
 
 See also: [how each network counts characters](network-constraints.md)
+
+### `TagsOnAllPosts`
+
+Which posts of a thread have its [tags](create-with-markdown.md#tags):
+
+- `true`: every post. Each then has less room for text, so a thread can need more posts.
+- `false`: only the first post
+
+**Give this to the formatting tool,** as it changes nothing when posting. The posting tool [warns you](#settings-go-with-the-thread) if only it has this.
+
+The usual value is `true` for `Console`, and `false` for every other network. An account with its own `TagsOnAllPosts` gets a thread of its own, as with `MaxLength`. You can use both together.
+
+```json
+{ "NEWS": { "Mastodon": { "TagsOnAllPosts": true } } }
+```
 
 ### `Visibility`
 
@@ -392,5 +414,6 @@ Errors name the setting to look at, but never show its value, in case it's a sec
 | `Missing credential: NEWS_Mastodon_AccessToken` | The account needs this, and no source had it. Did you forget `--json-path secrets.json`? |
 | `No thread was formatted for Mastodon. Add it to --networks when formatting, or remove this account.` | Add the network to `-n`. Or list only the accounts to use in `PRESENCE_ACCOUNTS`. Other accounts are still posted to. |
 | `Warning: CLUB is in the JSON configuration, but PRESENCE_ACCOUNTS doesn't list it...` | If you meant to post to it, add it to `PRESENCE_ACCOUNTS`. Other accounts are still posted to. |
+| `The thread for Mastodon (NEWS) couldn't be composed: Insufficient space for text in post 1...` | The tags nearly fill a post. Use fewer or shorter tags, or a higher [`MaxLength`](#maxlength) if the network allows it. |
 | `Warning: NEWS Mastodon: MaxLength only affects formatting, and the thread wasn't formatted with this value...` | Next time, give the setting to the formatting tool, or give both tools the same file. This thread was posted without it. |
 | `The formatted thread has a setting that it can't: ...` | The thread was changed after it was formatted. Format it again. |
