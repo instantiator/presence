@@ -12,6 +12,9 @@ public class SchemaTests
 {
     private static readonly JsonElement Schema = JsonSerializer.Deserialize<JsonElement>(SchemaGenerator.Generate());
 
+    /// <summary>Every keyword that the schema uses. Add any new one here.</summary>
+    private static readonly string[] KnownKeywords = ["$schema", "$id", "$ref", "title", "description", "type", "properties", "additionalProperties", "definitions", "anyOf", "enum", "minimum", "maximum", "pattern"];
+
     private static readonly JsonElement Networks = Schema.GetProperty("definitions").GetProperty("account").GetProperty("properties");
 
     /// <summary><c>scripts/update-schema.sh</c> runs this with the path of the file, to write it instead.</summary>
@@ -29,26 +32,23 @@ public class SchemaTests
         Assert.AreEqual(SchemaGenerator.Generate(), published, "docs/presence.schema.json isn't what the code generates. Run scripts/update-schema.sh");
     }
 
-    /// <summary>Validators ignore a keyword that they don't know, so a misspelt one would turn off its rule. Add any new one here.</summary>
+    /// <summary>Validators ignore a keyword that they don't know, so a misspelt one would turn off its rule.</summary>
     [TestMethod]
-    public void Keywords_AreSpeltCorrectly_AndValuesAreNotRepeated()
-    {
-        string[] known = ["$schema", "$id", "$ref", "title", "description", "type", "properties", "additionalProperties", "definitions", "anyOf", "enum", "minimum", "maximum", "pattern"];
-        Check(Schema);
+    public void Keywords_AreSpeltCorrectly_AndValuesAreNotRepeated() => CheckKeywords(Schema);
 
-        void Check(JsonElement schema)
+    /// <summary>Checks a schema, and then each schema inside it.</summary>
+    private static void CheckKeywords(JsonElement schema)
+    {
+        if (schema.ValueKind != JsonValueKind.Object) { return; }
+        foreach (var keyword in schema.EnumerateObject())
         {
-            if (schema.ValueKind != JsonValueKind.Object) { return; }
-            foreach (var keyword in schema.EnumerateObject())
+            Assert.Contains(keyword.Name, KnownKeywords);
+            switch (keyword.Name)
             {
-                Assert.Contains(keyword.Name, known);
-                switch (keyword.Name)
-                {
-                    case "properties" or "definitions": keyword.Value.EnumerateObject().ToList().ForEach(named => Check(named.Value)); break;
-                    case "anyOf": keyword.Value.EnumerateArray().ToList().ForEach(Check); break;
-                    case "additionalProperties": Check(keyword.Value); break;
-                    case "enum": CollectionAssert.AllItemsAreUnique(keyword.Value.EnumerateArray().Select(value => value.GetRawText()).ToList()); break;
-                }
+                case "properties" or "definitions": keyword.Value.EnumerateObject().ToList().ForEach(named => CheckKeywords(named.Value)); break;
+                case "anyOf": keyword.Value.EnumerateArray().ToList().ForEach(CheckKeywords); break;
+                case "additionalProperties": CheckKeywords(keyword.Value); break;
+                case "enum": CollectionAssert.AllItemsAreUnique(keyword.Value.EnumerateArray().Select(value => value.GetRawText()).ToList()); break;
             }
         }
     }

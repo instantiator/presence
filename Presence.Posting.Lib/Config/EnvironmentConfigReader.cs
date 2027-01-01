@@ -14,13 +14,30 @@ internal sealed class EnvironmentConfigReader : Dictionary<string, Dictionary<So
 {
     /// <param name="env">The settings. They override any in the JSON of <see cref="ConfigKeys.JsonDataEnvKey"/>.</param>
     /// <exception cref="ArgumentException">The settings are incomplete, or contradict each other.</exception>
-    public EnvironmentConfigReader(IDictionary env)
+    public EnvironmentConfigReader(IDictionary env) : this(env, out var problems)
     {
+        if (problems.Count > 0) { throw new ArgumentException(string.Join('\n', problems)); }
+    }
+
+    /// <summary>Reads every account that it can.</summary>
+    /// <param name="env">The settings.</param>
+    /// <param name="problems">What's wrong with each account that's left out.</param>
+    /// <exception cref="ArgumentException">There are no accounts, or one is listed twice.</exception>
+    public EnvironmentConfigReader(IDictionary env, out List<string> problems)
+    {
+        problems = [];
         var settings = new AccountSettings(env).All;
 
         foreach (var prefix in ReadPrefixes(settings))
         {
-            this[prefix] = ReadAccount(prefix, settings);
+            try
+            {
+                this[prefix] = ReadAccount(prefix, settings);
+            }
+            catch (ArgumentException e)
+            {
+                problems.Add(e.Message);
+            }
         }
     }
 

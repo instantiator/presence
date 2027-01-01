@@ -6,7 +6,7 @@ New to the tools? Start with [the command line tools](command-line-tools.md).
 
 ## Options
 
-Only `--networks` is required.
+Only `--networks` is required. To check settings and input without formatting anything, put [`validate`](command-line-tools.md#check-first-with-validate) before the options. Then nothing is.
 
 | Option | What it does | If it's not given | Example |
 | ------ | ------------ | ----------------- | ------- |

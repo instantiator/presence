@@ -63,7 +63,7 @@ internal static class ThreadPoster
         try
         {
             var thread = threads.ThreadFor(connection.Prefix, connection.Network)
-                ?? throw new KeyNotFoundException($"No thread was formatted for {connection.Network}. Add it to --networks when formatting, or remove this account.");
+                ?? throw new KeyNotFoundException(NoThread(connection));
             warnings = FindUnusedSettings(connection, threads, settings);
             var references = await connection.PostAsync(thread.Posts, cancellationToken);
             return new ThreadPostSummary
@@ -82,12 +82,16 @@ internal static class ThreadPoster
         }
     }
 
+    /// <summary>The error for an account whose network has no thread.</summary>
+    public static string NoThread(INetworkConnection connection)
+        => $"No thread was formatted for {connection.Network}. Add it to --networks when formatting, or remove this account.";
+
     /// <summary>
     /// Warns about each setting that only affects formatting, if the thread wasn't formatted with the same value.
     ///
     /// NB. It shows values, which is safe as <see cref="AccountSettings.ForThread"/> leaves out credentials.
     /// </summary>
-    private static List<NetworkPostNotification> FindUnusedSettings(INetworkConnection connection, ThreadCompositionResponse threads, AccountSettings settings)
+    public static List<NetworkPostNotification> FindUnusedSettings(INetworkConnection connection, ThreadCompositionResponse threads, AccountSettings settings)
     {
         var given = settings.ForThread(connection.Prefix, connection.Network);
         var formattedWith = new AccountSettings(threads.Settings ?? []).ForThread(connection.Prefix, connection.Network);

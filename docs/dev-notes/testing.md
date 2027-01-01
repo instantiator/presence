@@ -3,7 +3,7 @@
 The tests are in these projects:
 
 - `Presence.SocialFormat.Lib.Tests` - unit tests for the formatting library
-- `Presence.Posting.Lib.Tests` - unit and integration tests for the posting library
+- `Presence.Posting.Lib.Tests` - unit and integration tests for the posting library. Its unit tests also check the JSON schema, the examples in `config/`, and each block of `json` in the documents.
 - `Presence.Console.Tests` - unit tests that run both command line tools, posting only to the `Console` network
 
 Tests are categorised across all projects using the `TestCategory` attribute - with these values:
@@ -22,9 +22,6 @@ Use the test scripts to run tests locally.
 | `scripts/run-integration-tests.sh` | Run all integration tests across the solution.                 |
 | `scripts/test-actions.sh`          | Test the shell code of the GitHub Actions and download script. |
 | `scripts/test-watch-prs.sh`        | Test the script that watches pull requests.                    |
-| `scripts/check-config.sh`          | Check the JSON schema, and the examples that should match it.  |
-
-`scripts/check-config.sh` checks the examples in `config/`, and each block of `json` in the documents, except for what the posting tool prints. It needs [pipx](https://pipx.pypa.io), with Python 3.11 or later. It uses the internet the first time, and again once pipx's copy of the validator is two weeks old.
 
 `scripts/test-binaries.sh <directory>` isn't part of those. It tests that built command line tools run on your system. See [Preparing binaries](package-versioning.md#preparing-binaries).
 

@@ -82,8 +82,4 @@ If you [use dev-qual's git hooks](../CONTRIBUTING.md#git-hooks), this happens by
 
 To change anything else about the schema, edit [`SchemaGenerator`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib.Tests/SchemaGenerator.cs).
 
-If you change `SchemaGenerator`, an example, or JSON in the documents, check that the schema is valid, and that it accepts them:
-
-```bash
-scripts/check-config.sh
-```
+`ConfigurationJsonTests` checks the examples, and the JSON in the documents, with the schema and with the code that the tools use to read configuration.

@@ -466,11 +466,19 @@ JSON can also have long names, eg. `{ "NEWS_Mastodon_Server": "mastodon.social" 
 
 ## Check a file
 
-The tools check your configuration each time, and say what's wrong. To find mistakes as you type, use the [JSON schema](https://instantiator.dev/presence/presence.schema.json).
+The tools check your configuration each time, before they use it. You can also check it by itself, or as you type.
 
-It finds names and values that aren't allowed. It can't tell if something is missing, as that could be in another file. Only the tools can check that, once they've combined everything.
+### On the command line
 
-Unlike the tools, the schema needs capital letters to match, eg. `Mastodon` and not `mastodon`.
+Put [`validate`](../cli/command-line-tools.md#check-first-with-validate) before the posting tool's options:
+
+```bash
+Presence.Posting.Console validate --json-path presence.json --json-path secrets.json
+```
+
+This combines everything, as it would to post. Then it lists any mistakes, and anything that's missing. It doesn't use the network, so it can't tell if a network will accept your credentials.
+
+To check a file of settings without the credentials, use `Presence.SocialFormat.Console validate` in the same way.
 
 ### In VS Code
 
@@ -484,15 +492,7 @@ Put this line at the top of the file:
 
 VS Code then underlines mistakes, suggests names, and describes each setting when you point at it. It may ask first if it can download the schema. Many other editors do the same. The tools ignore this line.
 
-### On the command line
-
-You need [pipx](https://pipx.pypa.io), with Python 3.11 or later. It runs [check-jsonschema](https://check-jsonschema.readthedocs.io) without installing it.
-
-```bash
-pipx run check-jsonschema==0.40.0 --schemafile https://instantiator.dev/presence/presence.schema.json presence.json secrets.json
-```
-
-It prints `ok -- validation done`, or what's wrong.
+The [JSON schema](https://instantiator.dev/presence/presence.schema.json) makes this work. It finds names and values that aren't allowed, but can't tell if something is missing, as that could be in another file. Unlike the tools, it needs capital letters to match, eg. `Mastodon` and not `mastodon`.
 
 ## What common errors mean
 
