@@ -123,7 +123,8 @@ This is the same kind of file, with every network in it, and every setting that 
       "MaxLength": 500,
       "TagsOnAllPosts": false,
       "PostNumbers": true,
-      "Visibility": "public"
+      "Visibility": "public",
+      "IfImageRefused": "stop"
     }
   },
   "TEAM": {
@@ -230,7 +231,7 @@ All of these are optional.
 | [`Visibility`](#visibility) | `Mastodon` | `public`, `quiet-public`, `followers` | The account's own preference |
 | [`Silent`](#silent) | `DiscordWebhook` | `true`, `false` | `false` |
 | [`Forum`](#forum) | `DiscordWebhook` | `true`, `false` | Presence finds out |
-| [`IfImageRefused`](#ifimagerefused) | `AT`, `Slack`, `SlackWebhook`, `Console` | `stop`, `skip` | `stop` |
+| [`IfImageRefused`](#ifimagerefused) | `AT`, `Mastodon`, `Slack`, `SlackWebhook`, `Console` | `stop`, `skip` | `stop` |
 
 Capital letters don't matter to the tools, in names or in these values. Numbers, `true` and `false` can be in quotes, or not.
 
@@ -334,7 +335,7 @@ These are always errors, even with `skip`:
 - an image that can't be found or read
 - a lost connection, as the post may have been sent, and sending it again could post it twice
 
-`Console` accepts this setting, but never refuses an image. The other networks don't have it yet: [Mastodon](https://github.com/instantiator/presence/issues/107) and [Discord](https://github.com/instantiator/presence/issues/108).
+`Console` accepts this setting, but never refuses an image. [Discord](https://github.com/instantiator/presence/issues/108) doesn't have it yet.
 
 ## Credentials
 

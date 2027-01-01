@@ -98,6 +98,60 @@ public class AccountSettingsTests
         Assert.AreEqual(name[..name.IndexOf(expected == null ? "_Mastodon" : "_", StringComparison.Ordinal)], settings.Accounts.Single());
     }
 
+    /// <summary>A setting from each place that it can be given, apart from a formatted thread.</summary>
+    private static Func<AccountSettings>[] FromEachSource(string setting, string value) =>
+    [
+        () => Read($$"""{ "NEWS": { "DiscordWebhook": { "{{setting}}": "{{value}}" } } }"""),
+        () => new(None, Variable(value, $"NEWS_DiscordWebhook_{setting}")),
+        () => new(Variable(value, $"NEWS_DiscordWebhook_{setting}")),
+        () => new(None, jsonParameters: [$"$.NEWS.DiscordWebhook.{setting}: {value}"])
+    ];
+
+    [TestMethod]
+    [DataRow("true")]
+    [DataRow("True")]
+    [DataRow("FALSE")]
+    public void TrueOrFalse_CanBeInAnyCase(string value)
+    {
+        foreach (var setting in new[] { "Silent", "Forum" })
+        {
+            foreach (var read in FromEachSource(setting, value))
+            {
+                Assert.AreEqual(value, read().ForThread("NEWS", SocialNetwork.DiscordWebhook)[setting]);
+            }
+        }
+    }
+
+    [TestMethod]
+    [DataRow("yes")]
+    [DataRow("1")]
+    [DataRow("ture")]
+    public void AnythingButTrueOrFalse_IsRefused(string value)
+    {
+        foreach (var setting in new[] { "Silent", "Forum" })
+        {
+            foreach (var read in FromEachSource(setting, value))
+            {
+                var error = Assert.ThrowsExactly<ArgumentException>(() => read().ForThread("NEWS", SocialNetwork.DiscordWebhook));
+
+                Assert.Contains($"{setting} isn't valid. Use one of: true, false", error.Message);
+            }
+        }
+    }
+
+    /// <summary>A blank single value has its own error, so it's left out here.</summary>
+    [TestMethod]
+    public void BlankTrueOrFalse_CountsAsNotGiven()
+    {
+        foreach (var setting in new[] { "Silent", "Forum" })
+        {
+            foreach (var read in FromEachSource(setting, "")[..^1])
+            {
+                Assert.IsEmpty(read().ForThread("NEWS", SocialNetwork.DiscordWebhook));
+            }
+        }
+    }
+
     /// <summary>Files can name their schema. People also pass objects that hold unrelated secrets.</summary>
     [TestMethod]
     public void OtherNames_AreIgnored()
@@ -119,12 +173,12 @@ public class AccountSettingsTests
     }
 
     [TestMethod]
-    [DataRow("""{ "NEWS": { "Mastodon": { "Visiblity": "SECRET" } } }""", "Setting not recognised: NEWS.Mastodon.Visiblity. Mastodon accounts accept: AccessToken, MaxLength, PostNumbers, Server, TagsOnAllPosts, Visibility")]
+    [DataRow("""{ "NEWS": { "Mastodon": { "Visiblity": "SECRET" } } }""", "Setting not recognised: NEWS.Mastodon.Visiblity. Mastodon accounts accept: AccessToken, IfImageRefused, MaxLength, PostNumbers, Server, TagsOnAllPosts, Visibility")]
     [DataRow("""{ "NEWS": { "Mastodon": { "Visibility": "SECRET" } } }""", "NEWS.Mastodon.Visibility isn't valid. Use one of: public, quiet-public, followers")]
     [DataRow("""{ "NEWS": { "AT": { "MaxLength": 301 } } }""", "NEWS.AT.MaxLength isn't valid. Use a whole number, up to 300")]
     [DataRow("""{ "NEWS": { "AT": { "MaxLength": 0 } } }""", "NEWS.AT.MaxLength isn't valid. Use a whole number, up to 300")]
     [DataRow("""{ "NEWS": { "Mastodon": { "MaxLength": "SECRET" } } }""", "NEWS.Mastodon.MaxLength isn't valid. Use a whole number, eg. 500")]
-    [DataRow("""{ "NEWS": { "Mastodon": { "IfImageRefused": "skip" } } }""", "Setting not recognised: NEWS.Mastodon.IfImageRefused. Mastodon accounts accept: AccessToken, MaxLength, PostNumbers, Server, TagsOnAllPosts, Visibility")]
+    [DataRow("""{ "NEWS": { "AT": { "Forum": "true" } } }""", "Setting not recognised: NEWS.AT.Forum. AT accounts accept: AccountName, AppPassword, IfImageRefused, MaxLength, PostNumbers, Server, TagsOnAllPosts")]
     [DataRow("""{ "NEWS": { "AT": { "TagsOnAllPosts": "SECRET" } } }""", "NEWS.AT.TagsOnAllPosts isn't valid. Use one of: true, false")]
     [DataRow("""{ "NEWS": { "AT": { "TagsOnAllPosts": 1 } } }""", "NEWS.AT.TagsOnAllPosts isn't valid. Use one of: true, false")]
     [DataRow("""{ "NEWS": { "AT": { "PostNumbers": "SECRET" } } }""", "NEWS.AT.PostNumbers isn't valid. Use one of: true, false")]
@@ -151,6 +205,10 @@ public class AccountSettingsTests
     [TestMethod]
     public void MissingFile_IsNamed()
         => Assert.AreEqual("Configuration file not found: missing.json", Assert.ThrowsExactly<FileNotFoundException>(() => new AccountSettings(None, jsonPaths: ["missing.json"])).Message);
+
+    [TestMethod]
+    public void JsonInsteadOfAPath_IsNotShown()
+        => Assert.DoesNotContain(Secret, Assert.ThrowsExactly<ArgumentException>(() => new AccountSettings(None, jsonPaths: ["{\"NEWS\":{\"Mastodon\":{\"AccessToken\":\"" + Secret + "\"}}}"])).Message);
 
     [TestMethod]
     [DataRow("$.NEWS.Mastodon.Server: https://a.example:8080", "NEWS_Mastodon_Server", "https://a.example:8080")]
