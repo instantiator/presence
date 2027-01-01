@@ -112,7 +112,8 @@ This is the same kind of file, with every network in it, and every setting that 
       "AccountName": "someone.bsky.social",
       "AppPassword": "<an app password>",
       "Server": "bsky.social",
-      "MaxLength": 300
+      "MaxLength": 300,
+      "IfImageRefused": "stop"
     },
     "Mastodon": {
       "Server": "mastodon.social",

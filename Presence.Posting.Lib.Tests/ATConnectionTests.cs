@@ -340,7 +340,7 @@ public class ATConnectionTests
     [TestCategory("Unit")]
     public async Task ImageOverTheLimit_IsLeftOutByItself_OrStopsThePost()
     {
-        var path = Path.ChangeExtension(Path.GetTempFileName(), ".png");
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.png");
         try
         {
             var address = new Uri(path).ToString();
