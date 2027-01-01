@@ -216,6 +216,10 @@ public class ThreadBuilder
             // the first post always has them, even on a network that relies on the rule for all posts
             threadRules = threadRules with { TagsOnAllPosts = bool.Parse(tagsOnAllPosts), TagsOnFirstPost = true };
         }
+        if (settings.TryGetValue(SettingTypes.PostNumbers, out var postNumbers) && !bool.Parse(postNumbers))
+        {
+            threadRules = threadRules with { PostCounterPrefix = false, PostCounterSuffix = false };
+        }
         return new(network, threadRules, postRules);
     }
 }

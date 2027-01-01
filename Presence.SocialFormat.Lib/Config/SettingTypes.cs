@@ -16,6 +16,9 @@ public static class SettingTypes
     /// <summary>Whether every post has the thread's tags, or only the first.</summary>
     public const string TagsOnAllPosts = "TagsOnAllPosts";
 
+    /// <summary>Whether the posts of a thread are numbered.</summary>
+    public const string PostNumbers = "PostNumbers";
+
     private static readonly string[] TrueOrFalse = ["true", "false"];
 
     /// <summary>The settings. NB. Anything secret has to be a credential, as the others are written in the formatted thread.</summary>
@@ -23,6 +26,7 @@ public static class SettingTypes
     [
         new(MaxLength, Enum.GetValues<SocialNetwork>()) { IsForFormatting = true },
         new(TagsOnAllPosts, Enum.GetValues<SocialNetwork>()) { Values = TrueOrFalse, IsForFormatting = true },
+        new(PostNumbers, Enum.GetValues<SocialNetwork>()) { Values = TrueOrFalse, IsForFormatting = true },
         new("Visibility", SocialNetwork.Mastodon) { Values = ["public", "quiet-public", "followers"] },
         new("Silent", SocialNetwork.DiscordWebhook) { Values = TrueOrFalse },
         new("Forum", SocialNetwork.DiscordWebhook) { Values = TrueOrFalse },

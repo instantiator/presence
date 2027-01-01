@@ -113,13 +113,15 @@ This is the same kind of file, with every network in it, and every setting that 
       "AppPassword": "<an app password>",
       "Server": "bsky.social",
       "MaxLength": 300,
-      "TagsOnAllPosts": false
+      "TagsOnAllPosts": false,
+      "PostNumbers": true
     },
     "Mastodon": {
       "Server": "mastodon.social",
       "AccessToken": "<an access token>",
       "MaxLength": 500,
       "TagsOnAllPosts": false,
+      "PostNumbers": true,
       "Visibility": "public"
     }
   },
@@ -128,6 +130,7 @@ This is the same kind of file, with every network in it, and every setting that 
       "IncomingWebhookUrl": "https://discord.com/api/webhooks/<id>/<token>",
       "MaxLength": 2000,
       "TagsOnAllPosts": false,
+      "PostNumbers": true,
       "Silent": false,
       "Forum": false
     },
@@ -136,12 +139,14 @@ This is the same kind of file, with every network in it, and every setting that 
       "Channel": "announcements",
       "MaxLength": 4000,
       "TagsOnAllPosts": false,
+      "PostNumbers": true,
       "IfImageRefused": "skip"
     },
     "SlackWebhook": {
       "IncomingWebhookUrl": "https://hooks.slack.com/services/<the rest of the address>",
       "MaxLength": 4000,
       "TagsOnAllPosts": false,
+      "PostNumbers": true,
       "IfImageRefused": "stop"
     }
   },
@@ -150,6 +155,7 @@ This is the same kind of file, with every network in it, and every setting that 
       "PrintPrefix": "test>",
       "MaxLength": 100,
       "TagsOnAllPosts": true,
+      "PostNumbers": true,
       "IfImageRefused": "stop"
     }
   }
@@ -199,7 +205,7 @@ It says `"Posts": 4`. The prefix is still `test>`, as only the length was overri
 
 The formatting tool passes on the settings that it used, so they still apply when the thread is posted. They win over the posting tool's own, except for its `--json-parameter`. So a post that was meant for followers can't become public because of a variable somewhere else.
 
-Some settings only affect formatting, such as [`MaxLength`](#maxlength) and [`TagsOnAllPosts`](#tagsonallposts). By the time a thread is posted, it's too late for them. So the posting tool warns you if it has one that the thread wasn't formatted with. The thread is still posted. To avoid this, give the same settings to both tools.
+Some settings only affect formatting, such as [`MaxLength`](#maxlength), [`TagsOnAllPosts`](#tagsonallposts) and [`PostNumbers`](#postnumbers). By the time a thread is posted, it's too late for them. So the posting tool warns you if it has one that the thread wasn't formatted with. The thread is still posted. To avoid this, give the same settings to both tools.
 
 **Credentials are never passed on,** as formatted threads are often saved or printed. Give those to the posting tool.
 
@@ -211,6 +217,7 @@ All of these are optional.
 | ------- | -------- | ------ | ----------------- |
 | [`MaxLength`](#maxlength) | All | A whole number | The network's usual limit |
 | [`TagsOnAllPosts`](#tagsonallposts) | All | `true`, `false` | `true` for `Console`, otherwise `false` |
+| [`PostNumbers`](#postnumbers) | All | `true`, `false` | `true` |
 | [`Visibility`](#visibility) | `Mastodon` | `public`, `quiet-public`, `followers` | The account's own preference |
 | [`Silent`](#silent) | `DiscordWebhook` | `true`, `false` | `false` |
 | [`Forum`](#forum) | `DiscordWebhook` | `true`, `false` | Presence finds out |
@@ -251,6 +258,23 @@ The usual value is `true` for `Console`, and `false` for every other network. An
 
 ```json
 { "NEWS": { "Mastodon": { "TagsOnAllPosts": true } } }
+```
+
+### `PostNumbers`
+
+Whether the posts of a thread are numbered:
+
+- `true`: yes, as usual. `AT`, `Mastodon` and `Console` put the number before the text, eg. `1.`, and the others put it after, eg. `/1`.
+- `false`: no. Each post then has a little more room for text.
+
+A single post is never numbered.
+
+**Give this to the formatting tool,** as it changes nothing when posting. The posting tool [warns you](#settings-go-with-the-thread) if only it has this.
+
+An account with its own `PostNumbers` gets a thread of its own, as with `MaxLength`. You can use it together with `MaxLength` and `TagsOnAllPosts`.
+
+```json
+{ "NEWS": { "Mastodon": { "PostNumbers": false } } }
 ```
 
 ### `Visibility`

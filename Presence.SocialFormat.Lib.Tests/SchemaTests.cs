@@ -76,6 +76,18 @@ public class SchemaTests
         }
     }
 
+    [TestMethod]
+    public void WhetherPostsAreNumbered_IsTheSame()
+    {
+        foreach (var network in Enum.GetValues<SocialNetwork>())
+        {
+            var rules = ComposerFactory.ForNetwork(network).ThreadRules;
+            var usual = rules.PostCounterPrefix || rules.PostCounterSuffix ? "true" : "false";
+
+            Assert.EndsWith($"Default: {usual}.", SettingsOf(network).GetProperty(SettingTypes.PostNumbers).GetProperty("description").GetString()!, $"{network}");
+        }
+    }
+
     /// <summary>Files are layered, so only the tools can tell if something is missing.</summary>
     [TestMethod]
     public void NothingIsRequired_ButNothingElseIsAllowed()

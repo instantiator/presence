@@ -54,6 +54,15 @@
                 "false"
               ]
             },
+            "PostNumbers": {
+              "description": "true: number the posts of a thread. false: leave the numbers out, so each post has a little more room for text. A single post is never numbered. Used when the thread is formatted. Default: true.",
+              "enum": [
+                true,
+                false,
+                "true",
+                "false"
+              ]
+            },
             "IfImageRefused": {
               "description": "Accepted so that you can try a configuration, but it does nothing here, as no image is ever refused.",
               "enum": [
@@ -102,6 +111,15 @@
                 "true",
                 "false"
               ]
+            },
+            "PostNumbers": {
+              "description": "true: number the posts of a thread. false: leave the numbers out, so each post has a little more room for text. A single post is never numbered. Used when the thread is formatted. Default: true.",
+              "enum": [
+                true,
+                false,
+                "true",
+                "false"
+              ]
             }
           }
         },
@@ -133,6 +151,15 @@
             },
             "TagsOnAllPosts": {
               "description": "true: put the thread's tags on every post, so each has less room for text. false: only on the first post. Used when the thread is formatted. Default: false.",
+              "enum": [
+                true,
+                false,
+                "true",
+                "false"
+              ]
+            },
+            "PostNumbers": {
+              "description": "true: number the posts of a thread. false: leave the numbers out, so each post has a little more room for text. A single post is never numbered. Used when the thread is formatted. Default: true.",
               "enum": [
                 true,
                 false,
@@ -175,6 +202,15 @@
             },
             "TagsOnAllPosts": {
               "description": "true: put the thread's tags on every post, so each has less room for text. false: only on the first post. Used when the thread is formatted. Default: false.",
+              "enum": [
+                true,
+                false,
+                "true",
+                "false"
+              ]
+            },
+            "PostNumbers": {
+              "description": "true: number the posts of a thread. false: leave the numbers out, so each post has a little more room for text. A single post is never numbered. Used when the thread is formatted. Default: true.",
               "enum": [
                 true,
                 false,
@@ -238,6 +274,15 @@
                 "false"
               ]
             },
+            "PostNumbers": {
+              "description": "true: number the posts of a thread. false: leave the numbers out, so each post has a little more room for text. A single post is never numbered. Used when the thread is formatted. Default: true.",
+              "enum": [
+                true,
+                false,
+                "true",
+                "false"
+              ]
+            },
             "IfImageRefused": {
               "description": "What to do if the network refuses an image. stop: an error, and the post isn't sent. skip: send the post without the image, and give a warning. Default: stop.",
               "enum": [
@@ -272,6 +317,15 @@
             },
             "TagsOnAllPosts": {
               "description": "true: put the thread's tags on every post, so each has less room for text. false: only on the first post. Used when the thread is formatted. Default: false.",
+              "enum": [
+                true,
+                false,
+                "true",
+                "false"
+              ]
+            },
+            "PostNumbers": {
+              "description": "true: number the posts of a thread. false: leave the numbers out, so each post has a little more room for text. A single post is never numbered. Used when the thread is formatted. Default: true.",
               "enum": [
                 true,
                 false,

@@ -170,7 +170,7 @@ public class ConfigurationTests
 
         Assert.AreEqual(0, result.ExitCode, result.Errors);
         Assert.AreEqual(2, CountPosts(result, "TEST"));
-        foreach (var name in new[] { SettingTypes.MaxLength, SettingTypes.TagsOnAllPosts })
+        foreach (var name in new[] { SettingTypes.MaxLength, SettingTypes.TagsOnAllPosts, SettingTypes.PostNumbers })
         {
             Assert.Contains($"Warning: TEST Console: {name} only affects formatting, and the thread wasn't formatted with this value. Give it to the formatting tool instead.", result.Errors);
         }

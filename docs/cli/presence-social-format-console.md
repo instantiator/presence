@@ -45,7 +45,7 @@ Examples of supported networks are:
 
 NB. JSON is most useful if you intend to post using `Presence.Posting.Console`. Use the same version of both tools, as the posting tool may refuse a thread from another version of the formatter.
 
-An account with its own [`MaxLength`](../guides/configuration.md#maxlength) or [`TagsOnAllPosts`](../guides/configuration.md#tagsonallposts) gets its own thread. Otherwise, accounts on the same network share one. The JSON also has any settings that the posting tool needs, but never credentials.
+An account with its own [`MaxLength`](../guides/configuration.md#maxlength), [`TagsOnAllPosts`](../guides/configuration.md#tagsonallposts) or [`PostNumbers`](../guides/configuration.md#postnumbers) gets its own thread. Otherwise, accounts on the same network share one. The JSON also has any settings that the posting tool needs, but never credentials.
 
 Only the formatted thread goes to `stdout`. Errors go to `stderr`.
 
