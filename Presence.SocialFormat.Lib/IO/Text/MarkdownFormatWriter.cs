@@ -9,9 +9,9 @@ public class MarkdownFormatWriter : IFormatWriter
     public string ToString(ThreadCompositionResponse response)
     {
         var lines = new List<string>();
-        foreach (var (network, thread) in response.Threads)
+        foreach (var (name, thread) in response.ListThreads())
         {
-            lines.Add($"## {network}");
+            lines.Add($"## {name}");
             lines.Add(string.Empty);
 
             foreach (var post in thread.Posts)

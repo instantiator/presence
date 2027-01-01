@@ -22,8 +22,9 @@ public class MastodonConnectionTests
     private const string Token = "secret-token";
     private const string Icon = "file:///SampleData/icon.png";
 
-    internal static MastodonAccount CreateFakeAccount(string server = "mastodon.example") => new("TEST3", new Dictionary<NetworkCredentialType, string?>
+    internal static MastodonAccount CreateFakeAccount(string server = "mastodon.example", string? visibility = null) => new("TEST3", new Dictionary<NetworkCredentialType, string?>
     {
+        [NetworkCredentialType.Visibility] = visibility,
         [NetworkCredentialType.Server] = server,
         [NetworkCredentialType.AccessToken] = Token
     });
@@ -125,6 +126,21 @@ public class MastodonConnectionTests
         Assert.AreSequenceEqual(["one", "two", "three"], posts.Select(post => post.GetProperty("status").GetString()).ToList());
         Assert.IsFalse(posts[0].TryGetProperty("in_reply_to_id", out _));
         Assert.AreSequenceEqual(["post1", "post2"], posts.Skip(1).Select(post => post.GetProperty("in_reply_to_id").GetString()).ToList());
+    }
+
+    [TestMethod]
+    [DataRow("public", "public")]
+    [DataRow("quiet-public", "unlisted")]
+    [DataRow("Followers", "private")]
+    public async Task Visibility_IsSentWithEveryPost(string setting, string expected)
+    {
+        var server = CreateFakeServer();
+        await using var connection = new MastodonConnection(CreateFakeAccount(visibility: setting), server) { Time = new InstantTime() };
+        await connection.ConnectAsync();
+
+        await connection.PostAsync([CreatePost("one"), CreatePost("two")]);
+
+        Assert.AreSequenceEqual([expected, expected], PostsSentTo(server).Select(post => post.GetProperty("visibility").GetString()));
     }
 
     /// <summary>So that Mastodon uses the account's own default for who sees the post.</summary>

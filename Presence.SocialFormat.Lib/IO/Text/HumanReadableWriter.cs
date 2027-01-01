@@ -11,9 +11,9 @@ public class HumanReadableWriter : IFormatWriter
         var separator = "---";
         var lines = new List<string>();
 
-        foreach (var (network, thread) in response.Threads)
+        foreach (var (name, thread) in response.ListThreads())
         {
-            lines.Add($"Network: {network} {(thread.Success ? "✅" : "❌")}");
+            lines.Add($"Network: {name} {(thread.Success ? "✅" : "❌")}");
             lines.Add(separator);
             lines.Add(string.Join($"\n   {separator}\n", thread.Posts.Select(p => " ⏩ " + p.ComposeText())));
             if (thread.ExceptionType != null)

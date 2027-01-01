@@ -57,6 +57,7 @@ internal sealed class LocalServer : IDisposable
             "/private" => (403, "text/html"),
             "/webhook" => (200, "text/plain"),
             "/webhook-that-breaks" => Requests.Count > 1 ? (503, "text/plain") : (200, "text/plain"),
+            "/webhook-that-refuses-images" => (new StreamReader(context.Request.InputStream).ReadToEnd().Contains("image_url") ? 400 : 200, "text/plain"),
             "/gone" => (410, "text/html"),
             _ => (404, "text/html")
         };

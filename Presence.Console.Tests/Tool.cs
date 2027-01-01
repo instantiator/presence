@@ -15,6 +15,12 @@ internal static class Tool
     public static Task<ToolResult> FormatAsync(string input, params string[] arguments)
         => RunAsync("Presence.SocialFormat.Console", input, [], arguments);
 
+    /// <param name="input">The markdown or JSON to format.</param>
+    /// <param name="settings">The only settings the tool can see.</param>
+    /// <param name="arguments">Command line options.</param>
+    public static Task<ToolResult> FormatWithAsync(string input, Dictionary<string, string> settings, params string[] arguments)
+        => RunAsync("Presence.SocialFormat.Console", input, settings, arguments);
+
     /// <param name="input">The formatted thread.</param>
     /// <param name="settings">The only settings the tool can see: any real accounts in the environment are left out.</param>
     /// <param name="arguments">Command line options.</param>

@@ -1,24 +1,22 @@
 using System.Collections;
 using Presence.Posting.Lib.Constants;
-using Presence.Posting.Lib.Helpers;
+using Presence.SocialFormat.Lib.Config;
 using Presence.SocialFormat.Lib.Networks;
 
 namespace Presence.Posting.Lib.Config;
 
 /// <summary>
-/// The credentials for each account, by account prefix and then by network.
+/// The credentials and settings for each account, by account prefix and then by network.
 ///
 /// They are read from settings named <c>prefix_network_credential</c>, ignoring case, eg. <c>TEST1_AT_AccountName</c>.
 /// </summary>
 internal sealed class EnvironmentConfigReader : Dictionary<string, Dictionary<SocialNetwork, Dictionary<NetworkCredentialType, string?>>>
 {
-    /// <param name="env">
-    /// The settings. If they include <see cref="ConfigKeys.JsonDataEnvKey"/>, its JSON is used in place of all the others.
-    /// </param>
+    /// <param name="env">The settings. They override any in the JSON of <see cref="ConfigKeys.JsonDataEnvKey"/>.</param>
     /// <exception cref="ArgumentException">The settings are incomplete, or contradict each other.</exception>
     public EnvironmentConfigReader(IDictionary env)
     {
-        var settings = JsonConfigReader.ReadJsonConfig(env[ConfigKeys.JsonDataEnvKey] as string) ?? env.ToStringDictionary();
+        var settings = new AccountSettings(env).All;
 
         foreach (var prefix in ReadPrefixes(settings))
         {
@@ -29,13 +27,12 @@ internal sealed class EnvironmentConfigReader : Dictionary<string, Dictionary<So
     /// <summary>
     /// Lists the prefix of each account to use.
     /// </summary>
-    private static string[] ReadPrefixes(IDictionary<string, string?> settings)
+    private static string[] ReadPrefixes(Dictionary<string, string?> settings)
     {
-        settings.TryGetValue(ConfigKeys.AccountsEnvKey, out var accounts);
-        var prefixes = (accounts ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        var prefixes = (settings[ConfigKeys.AccountsEnvKey] ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         if (prefixes.Length == 0)
         {
-            throw new ArgumentException($"Please provide a comma separated list of account prefixes in config key: {ConfigKeys.AccountsEnvKey}");
+            throw new ArgumentException($"There are no accounts. List their names in {ConfigKeys.AccountsEnvKey}, separated by commas, or give them as JSON.");
         }
 
         var repeated = prefixes.CountBy(prefix => prefix, StringComparer.OrdinalIgnoreCase).FirstOrDefault(count => count.Value > 1).Key;
@@ -47,10 +44,10 @@ internal sealed class EnvironmentConfigReader : Dictionary<string, Dictionary<So
     /// <summary>
     /// Reads an account's credentials for each network it uses.
     /// </summary>
-    private static Dictionary<SocialNetwork, Dictionary<NetworkCredentialType, string?>> ReadAccount(string prefix, IDictionary<string, string?> settings)
+    private static Dictionary<SocialNetwork, Dictionary<NetworkCredentialType, string?>> ReadAccount(string prefix, Dictionary<string, string?> settings)
     {
         var account = Enum.GetValues<SocialNetwork>()
-            .ToDictionary(network => network, network => ReadCredentials($"{prefix}_{network}_", settings))
+            .ToDictionary(network => network, network => ReadCredentials(prefix, network, settings))
             .Where(network => network.Value.Count > 0)
             .ToDictionary();
 
@@ -62,23 +59,21 @@ internal sealed class EnvironmentConfigReader : Dictionary<string, Dictionary<So
     }
 
     /// <summary>
-    /// Reads the credentials from the settings whose names begin with <paramref name="start"/>.
+    /// Reads an account's credentials and settings for one network.
     ///
     /// NB. Errors name the setting, but never give its value, as it may be secret.
     /// </summary>
-    private static Dictionary<NetworkCredentialType, string?> ReadCredentials(string start, IDictionary<string, string?> settings)
+    private static Dictionary<NetworkCredentialType, string?> ReadCredentials(string prefix, SocialNetwork network, Dictionary<string, string?> settings)
     {
+        var start = $"{prefix}_{network}_";
         var credentials = new Dictionary<NetworkCredentialType, string?>();
         foreach (var (name, value) in settings.Select(setting => (setting.Key.Trim(), setting.Value?.Trim())))
         {
             if (!name.StartsWith(start, StringComparison.OrdinalIgnoreCase)) { continue; }
-            if (!Enum.TryParse<NetworkCredentialType>(name[start.Length..], ignoreCase: true, out var type))
+            var type = SettingTypes.Find(network, name[start.Length..]) ?? throw new ArgumentException(SettingTypes.NotRecognised(name, network));
+            if (!credentials.TryAdd(Enum.Parse<NetworkCredentialType>(type.Name), value))
             {
-                throw new ArgumentException($"Credential not recognised: {name}. It should end with one of: {string.Join(", ", Enum.GetNames<NetworkCredentialType>())}");
-            }
-            if (!credentials.TryAdd(type, value))
-            {
-                throw new ArgumentException($"Credential given more than once, with different capital letters: {name}. Remove all but one.");
+                throw new ArgumentException($"Setting given more than once, with different capital letters: {name}. Remove all but one.");
             }
         }
         return credentials;

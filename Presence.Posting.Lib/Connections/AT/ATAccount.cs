@@ -15,14 +15,6 @@ public class ATAccount : AbstractNetworkAccount
     }
 
     /// <inheritdoc/>
-    public override IEnumerable<NetworkCredentialType> AcceptedCredentials =>
-    [
-        NetworkCredentialType.AccountName,
-        NetworkCredentialType.AppPassword,
-        NetworkCredentialType.Server
-    ];
-
-    /// <inheritdoc/>
     public override IEnumerable<NetworkCredentialType> RequiredCredentials =>
     [
         NetworkCredentialType.AccountName,

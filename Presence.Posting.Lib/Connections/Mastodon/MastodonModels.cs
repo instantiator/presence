@@ -1,7 +1,7 @@
 namespace Presence.Posting.Lib.Connections.Mastodon;
 
 /// <summary>A post to create. NB. Without a visibility, Mastodon uses the account's own default.</summary>
-internal sealed record MastodonPost(string Status, string? InReplyToId, IReadOnlyList<string>? MediaIds);
+internal sealed record MastodonPost(string Status, string? InReplyToId, IReadOnlyList<string>? MediaIds, string? Visibility);
 
 /// <summary>What identifies a new post, and where to see it.</summary>
 internal sealed record MastodonStatus(string Id, string? Url);

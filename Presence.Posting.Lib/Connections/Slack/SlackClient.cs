@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -72,6 +73,10 @@ internal sealed class SlackClient : IDisposable
         await CallAsync<SlackResult>("files.completeUploadExternal", CreateForm(("files", JsonSerializer.Serialize(files))), cancellationToken);
         return files;
     }
+
+    /// <summary>Whether <see cref="UploadImagesAsync"/> failed because Slack refused the image, rather than for another reason such as a lost connection.</summary>
+    public static bool RefusedImage(HttpRequestException problem) => problem is SlackException { RefusedImage: true }
+        || problem.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.RequestEntityTooLarge or HttpStatusCode.UnsupportedMediaType;
 
     public void Dispose() => http.Dispose();
 

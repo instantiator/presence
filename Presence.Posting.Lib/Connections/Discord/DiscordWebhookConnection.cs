@@ -53,8 +53,7 @@ public partial class DiscordWebhookConnection : AbstractNetworkConnection
             throw new ArgumentException($"Invalid credential: {NetworkCredentialType.IncomingWebhookUrl}. It should be the address copied from Discord, eg. https://discord.com/api/webhooks/<id>/<token>");
         }
 
-        account.TryGetValue(NetworkCredentialType.Forum, out var forumSetting);
-        forum = ReadForum(forumSetting);
+        forum = Setting(NetworkCredentialType.Forum) is { } setting ? setting == "true" : null;
         client = new DiscordWebhookClient(address, Time, handler);
         webhook = await client.CheckAsync(cancellationToken);
         return Connected;
@@ -62,12 +61,6 @@ public partial class DiscordWebhookConnection : AbstractNetworkConnection
 
     /// <summary>The name of the setting for <see cref="forum"/>, for errors.</summary>
     private string ForumSetting => $"{Prefix}_{Network}_{NetworkCredentialType.Forum}";
-
-    private bool? ReadForum(string? setting)
-    {
-        if (string.IsNullOrWhiteSpace(setting)) { return null; }
-        return bool.TryParse(setting, out var value) ? value : throw new ArgumentException($"Invalid setting: {ForumSetting}. It should be true or false. Or remove it, and Presence finds out by itself.");
-    }
 
     /// <inheritdoc/>
     protected override async Task DisconnectImplementationAsync()
@@ -89,7 +82,8 @@ public partial class DiscordWebhookConnection : AbstractNetworkConnection
 
         var message = new DiscordMessage(
             string.IsNullOrWhiteSpace(text) ? null : text,
-            images.Count == 0 ? null : post.Images.Select((image, id) => new DiscordAttachment(id, image.AltText)).ToList());
+            images.Count == 0 ? null : post.Images.Select((image, id) => new DiscordAttachment(id, image.AltText)).ToList(),
+            Flags: Setting(NetworkCredentialType.Silent) == "true" ? DiscordMessage.Silent : null);
 
         var threadId = (replyTo as DiscordWebhookPostReference)?.ThreadId;
         var needsTitle = forum == true && threadId == null;

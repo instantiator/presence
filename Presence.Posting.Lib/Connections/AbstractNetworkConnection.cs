@@ -76,6 +76,28 @@ public abstract class AbstractNetworkConnection : INetworkConnection
             ? value
             : throw new ArgumentException($"Missing credential: {type}");
 
+    /// <summary>The value of a setting, in lower case. Null if it isn't given, or is blank.</summary>
+    protected string? Setting(NetworkCredentialType type)
+        => Account.TryGetValue(type, out var value) && !string.IsNullOrWhiteSpace(value) ? value.Trim().ToLowerInvariant() : null;
+
+    /// <summary>
+    /// Whether to send a post without an image that the network refuses, as <see cref="NetworkCredentialType.IfImageRefused"/> says.
+    ///
+    /// NB. Only do so if nothing was posted, or it could appear twice. This is never true for a post with nothing but images.
+    /// </summary>
+    protected bool MaySkipImages(CommonPost post)
+        => Setting(NetworkCredentialType.IfImageRefused) == "skip" && post.Message.Any(snippet => !string.IsNullOrWhiteSpace(snippet.Text));
+
+    /// <summary>The warning for an image that was left out because the network refused it.</summary>
+    /// <param name="image">The image.</param>
+    /// <param name="reason">What the network said.</param>
+    protected static NetworkPostNotification ImageRefused(CommonPostImage image, string reason) => new()
+    {
+        Message = $"Image not posted: {image.SourceUrl ?? image.AltText}. {reason}",
+        NotificationType = NetworkPostNotificationType.ImageUpload,
+        Severity = NetworkPostNotificationSeverity.Warning
+    };
+
     /// <summary>The error to raise if you're asked to do something before connecting.</summary>
     protected static InvalidOperationException NotConnected() => new("Not connected: call ConnectAsync first");
 

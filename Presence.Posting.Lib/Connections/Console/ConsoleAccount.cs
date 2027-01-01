@@ -18,8 +18,5 @@ public class ConsoleAccount : AbstractNetworkAccount
     public override SocialNetwork SocialNetwork => SocialNetwork.Console;
 
     /// <inheritdoc/>
-    public override IEnumerable<NetworkCredentialType> AcceptedCredentials => [NetworkCredentialType.PrintPrefix];
-
-    /// <inheritdoc/>
     public override IEnumerable<NetworkCredentialType> RequiredCredentials => [NetworkCredentialType.PrintPrefix];
 }

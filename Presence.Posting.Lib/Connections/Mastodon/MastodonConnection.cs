@@ -52,6 +52,20 @@ public class MastodonConnection : AbstractNetworkConnection
         client = null;
     }
 
+    /// <summary>
+    /// What Mastodon's API calls the account's <see cref="NetworkCredentialType.Visibility"/>, or null to use the preference on its server.
+    ///
+    /// Our names are those that Mastodon shows people. Its API says "private", but every follower can see those posts.
+    /// </summary>
+    private string? Visibility => Setting(NetworkCredentialType.Visibility) switch
+    {
+        null => null,
+        "public" => "public",
+        "quiet-public" => "unlisted",
+        "followers" => "private",
+        _ => throw new ArgumentException($"Invalid setting: {NetworkCredentialType.Visibility}")
+    };
+
     private MastodonClient RequireClient()
         => Connected && client != null ? client : throw NotConnected();
 
@@ -69,7 +83,8 @@ public class MastodonConnection : AbstractNetworkConnection
         var posted = await connected.PostAsync(new MastodonPost(
             post.ComposeText(),
             (replyTo as MastodonPostReference)?.Id,
-            mediaIds.Count > 0 ? mediaIds : null), cancellationToken);
+            mediaIds.Count > 0 ? mediaIds : null,
+            Visibility), cancellationToken);
         return new MastodonPostReference(posted.Id, posted.Url, post, MastodonHashtags.FindProblems(post));
     }
 
