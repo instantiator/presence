@@ -100,7 +100,7 @@ public class ATConnection : AbstractNetworkConnection
             foreach (var (image, _) in uploaded)
             {
                 image.Uploaded = false;
-                warnings.Add(ImageRefused(image, $"The server refused this post's images. {e.Message}"));
+                SkipImage(post, image, $"The server refused this post's images. {e.Message}", warnings);
             }
             created = await AtPostAsync(atPost with { Embed = null }, cancellationToken);
         }
@@ -131,7 +131,7 @@ public class ATConnection : AbstractNetworkConnection
             {
                 var problem = $"Bluesky accepts images of up to {MaxImageSize} bytes, and this has {data.Length}";
                 if (!MaySkipImages(post)) { throw new ArgumentException($"{problem}: {image.SourceUrl}"); }
-                warnings.Add(ImageRefused(image, $"{problem}."));
+                SkipImage(post, image, $"{problem}.", warnings);
                 continue;
             }
 
@@ -142,7 +142,7 @@ public class ATConnection : AbstractNetworkConnection
             catch (HttpRequestException e) when (MaySkipImages(post)
                 && e.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.RequestEntityTooLarge or HttpStatusCode.UnsupportedMediaType)
             {
-                warnings.Add(ImageRefused(image, $"The server refused it. {e.Message}"));
+                SkipImage(post, image, $"The server refused it. {e.Message}", warnings);
             }
         }
         return uploaded;

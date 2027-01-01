@@ -274,6 +274,7 @@ If the network refuses the whole post because of its images, `skip` leaves them 
 These are always errors, even with `skip`:
 
 - a post with nothing but images
+- extra images in a post of their own, marked `(continued...)`, if none of them can be posted. The posts before it have been sent
 - an image that can't be found or read
 - a lost connection, as the post may have been sent, and sending it again could post it twice
 

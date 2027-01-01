@@ -1,6 +1,7 @@
 using Presence.Posting.Lib.Constants;
 using Presence.SocialFormat.Lib.Networks;
 using Presence.SocialFormat.Lib.Post;
+using Presence.SocialFormat.Lib.Thread.Composition;
 
 namespace Presence.Posting.Lib.Connections;
 
@@ -88,15 +89,25 @@ public abstract class AbstractNetworkConnection : INetworkConnection
     protected bool MaySkipImages(CommonPost post)
         => Setting(NetworkCredentialType.IfImageRefused) == "skip" && post.Message.Any(snippet => !string.IsNullOrWhiteSpace(snippet.Text));
 
-    /// <summary>The warning for an image that was left out because the network refused it.</summary>
+    /// <summary>Leaves out an image that the network refused, with a warning. Use <see cref="MaySkipImages"/> first.</summary>
+    /// <param name="post">The image's post.</param>
     /// <param name="image">The image.</param>
     /// <param name="reason">What the network said.</param>
-    protected static NetworkPostNotification ImageRefused(CommonPostImage image, string reason) => new()
+    /// <param name="warnings">Gains the warning. It should already have one for each of the post's other images that were left out, and nothing else.</param>
+    /// <exception cref="InvalidOperationException">No images are left, and the post was only added to hold them.</exception>
+    protected static void SkipImage(CommonPost post, CommonPostImage image, string reason, List<NetworkPostNotification> warnings)
     {
-        Message = $"Image not posted: {image.SourceUrl ?? image.AltText}. {reason}",
-        NotificationType = NetworkPostNotificationType.ImageUpload,
-        Severity = NetworkPostNotificationSeverity.Warning
-    };
+        warnings.Add(new()
+        {
+            Message = $"Image not posted: {image.SourceUrl ?? image.AltText}. {reason}",
+            NotificationType = NetworkPostNotificationType.ImageUpload,
+            Severity = NetworkPostNotificationSeverity.Warning
+        });
+        if (warnings.Count == post.Images.Count && post.Message.All(snippet => snippet.Text == ThreadCompositionRules.DefaultImageOverflowText))
+        {
+            throw new InvalidOperationException($"This post was only for extra images, and none of them could be posted. {string.Join(" ", warnings.Select(warning => warning.Message))}");
+        }
+    }
 
     /// <summary>The error to raise if you're asked to do something before connecting.</summary>
     protected static InvalidOperationException NotConnected() => new("Not connected: call ConnectAsync first");

@@ -310,6 +310,40 @@ public class ATConnectionTests
         Assert.HasCount(method == "createRecord" ? 1 : 0, CallsTo(server, "createRecord"));
     }
 
+    /// <summary>A post that was only added to hold extra images makes no sense without any. They're refused one by one, or with the post.</summary>
+    [TestMethod]
+    [TestCategory("Unit")]
+    [DataRow("uploadBlob", "The server refused it")]
+    [DataRow("createRecord", "The server refused this post's images")]
+    public async Task ExtraImagesThatAreAllRefused_StopTheThread(string method, string reason)
+    {
+        var server = CreateFakeATServer(request => request.Url.EndsWith(method, StringComparison.Ordinal)
+            && (method == "uploadBlob" || HasImages(request)) ? (HttpStatusCode.BadRequest, TooBig) : null);
+        await using var connection = await ConnectAsync(server, "skip");
+
+        var error = await Assert.ThrowsExactlyAsync<ThreadPostingException>(
+            () => connection.PostAsync([CreatePost("Hello"), CreatePost("(continued...)", CreateImage(), CreateImage())]));
+
+        var warning = $"Image not posted: {Icon}. {reason}. com.atproto.repo.{method}: 400 InvalidRequest: blob too big";
+        Assert.AreEqual($"Posting stopped after 1 of 2 posts: This post was only for extra images, and none of them could be posted. {warning} {warning}", error.Message);
+        Assert.HasCount(1, CallsTo(server, "createRecord").Where(request => !HasImages(request)));
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public async Task ExtraImages_ArePosted_IfOneIsAccepted()
+    {
+        var uploads = 0;
+        var server = CreateFakeATServer(request
+            => request.Url.EndsWith("uploadBlob", StringComparison.Ordinal) && ++uploads != 2 ? (HttpStatusCode.BadRequest, TooBig) : null);
+        await using var connection = await ConnectAsync(server, "skip");
+
+        var posted = await connection.PostAsync(CreatePost("(continued...)", CreateImage(), CreateImage(), CreateImage()));
+
+        Assert.IsTrue(HasImages(CallsTo(server, "createRecord").Single()));
+        Assert.HasCount(2, posted.Notifications);
+    }
+
     [TestMethod]
     [TestCategory("Unit")]
     public async Task PostThatTimesOut_IsNotSentAgain()
