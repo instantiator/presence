@@ -74,9 +74,9 @@ There's an example for each network, with every setting that it has:
 
 Your copy has secrets in it, so keep it out of Git. If you cloned the Presence repository, put it in `config/`, where Git ignores everything but the examples.
 
-The [other settings](#settings) already have their usual values, so you can change them, remove them or leave them alone. `Visibility` and `Forum` are blank, which counts as not given.
+The [other settings](#settings) already have their usual values, so you can change them, remove them or leave them alone. `Visibility` and `Forum` are [blank](#leave-a-value-blank-or-clear-it), which counts as not given.
 
-If you use your copy along with another file, first remove the settings that you don't need from it. Otherwise, its usual values can [override](#which-value-wins) those in the other file. So can a blank: it would turn off `"Visibility": "followers"`, and your posts could be public.
+If you use your copy along with another file, first remove the settings that you don't need from it. Otherwise, its usual values can [override](#which-value-wins) those in the other file. Blanks never do.
 
 ## Keep settings and secrets apart
 
@@ -224,6 +224,33 @@ Presence.SocialFormat.Console -f long.md -n Console --json-path long.json --json
 ```
 
 It says `"Posts": 4`. The prefix is still `test>`, as only the length was overridden.
+
+### Leave a value blank, or clear it
+
+**A blank is ignored,** wherever it is. That's `""`, or only spaces. So these leave `NEWS` with the `Visibility` that an earlier source gave it:
+
+- `{ "NEWS": { "Mastodon": { "Visibility": "" } } }` in a file
+- `NEWS_Mastodon_Visibility=""` as a variable, eg. from a GitHub secret that isn't set
+
+If every source leaves a required credential blank, there's an error that names it.
+
+**`null` clears a value** that an earlier source gave, as if nobody had given it. If `presence.json` has `"Visibility": "followers"`, this file clears it when you give it after `presence.json`:
+
+```json
+{ "NEWS": { "Mastodon": { "Visibility": null } } }
+```
+
+So does this, which also clears one from a variable, or from the formatted thread:
+
+```bash
+--json-parameter '$.NEWS.Mastodon.Visibility: null'
+```
+
+What happens next is in [Settings](#settings), under "If it's not given". **Without `Visibility`, Mastodon uses the account's own preference, which may be public.** A later source can still set the value again.
+
+Give the same `null` to both tools. Otherwise, the posting tool can still use a value from its own configuration.
+
+Variables have no `null`. There, it's just a word.
 
 ### Settings go with the thread
 
@@ -374,7 +401,7 @@ CLUB_Console_PrintPrefix="club>"
 
 - **`PRESENCE_ACCOUNTS`** lists the accounts to use, separated by commas. You need it unless the accounts are in JSON. If you give both, it decides.
 - **`PRESENCE_CONFIG_JSON`** can hold JSON, in the same form as a file. It can be in an `.env` file too.
-- A blank variable counts as not given. So `NEWS_Mastodon_Visibility=""` turns that setting off, even if it's in your JSON.
+- A blank variable [is ignored](#leave-a-value-blank-or-clear-it).
 
 JSON can also have long names, eg. `{ "NEWS_Mastodon_Server": "mastodon.social" }`. That's how it was written before version 0.4.0. It still works, but the schema below doesn't cover it.
 

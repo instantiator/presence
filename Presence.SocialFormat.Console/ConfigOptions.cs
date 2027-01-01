@@ -24,7 +24,7 @@ internal abstract class ConfigOptions
     [Option('j', "json-config", Required = false, HelpText = "JSON configuration, in the same form as a file for --json-path, which it overrides. (Don't put credentials here, as other programs can see them.)")]
     public IEnumerable<string> JsonConfig { get; set; } = [];
 
-    [Option("json-parameter", Required = false, HelpText = "One setting, which overrides all others, eg. --json-parameter '$.NEWS.Mastodon.MaxLength: 500'. Repeat this to give several.")]
+    [Option("json-parameter", Required = false, HelpText = "One setting, which overrides all others, eg. --json-parameter '$.NEWS.Mastodon.MaxLength: 500'. If its value is null, the setting is cleared. Repeat this to give several.")]
     public IEnumerable<string> JsonParameters { get; set; } = [];
 
     /// <summary>
@@ -63,19 +63,26 @@ internal abstract class ConfigOptions
             LoadEnvFile(EnvPath);
             foreach (DictionaryEntry loaded in Environment.GetEnvironmentVariables())
             {
-                if (!variables.Contains(loaded.Key)) { envFile[loaded.Key] = loaded.Value; }
+                if (string.IsNullOrWhiteSpace((string?)variables[loaded.Key])) { envFile[loaded.Key] = loaded.Value; }
             }
         }
         return new AccountSettings(variables, envFile, JsonPaths, JsonConfig, JsonParameters);
     }
 
-    /// <summary>Adds the file's variables to the environment, except for those already there.</summary>
+    /// <summary>Adds the file's variables to the environment, except for those already there. A blank one doesn't count.</summary>
     private static void LoadEnvFile(string path)
     {
         try
         {
             // DotEnv's own EnvLoader misreads relative paths, and names without an extension
-            new EnvParser().Parse(File.ReadAllText(path));
+            var content = File.ReadAllText(path);
+            foreach (DictionaryEntry variable in Environment.GetEnvironmentVariables())
+            {
+                // DotEnv won't replace a blank. Others are kept, as the file can refer to them, eg. ${NAME}
+                var isBlank = string.IsNullOrWhiteSpace((string?)variable.Value);
+                if (isBlank && Regex.IsMatch(content, $@"\b{Regex.Escape((string)variable.Key)}\s*=")) { Environment.SetEnvironmentVariable((string)variable.Key, null); }
+            }
+            new EnvParser().Parse(content);
         }
         catch (FileNotFoundException e)
         {

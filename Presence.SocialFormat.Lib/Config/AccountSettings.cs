@@ -12,6 +12,8 @@ namespace Presence.SocialFormat.Lib.Config;
 /// 3. variables
 /// 4. settings that came with a formatted thread
 /// 5. single values
+///
+/// A blank never overrides anything. A null does: it clears the setting, as if nothing before it had given it.
 /// </summary>
 public sealed class AccountSettings
 {
@@ -45,7 +47,7 @@ public sealed class AccountSettings
 
         All = Combine(fromJson, fromVariables, parameters);
         accountsInJson = Distinct(fromJson.Keys.Concat(parameters.Keys).Select(name => SettingName.Parse(name)?.Account).OfType<string>());
-        var accounts = Accounts.Count > 0 ? Find(AccountsName) : string.Join(',', accountsInJson);
+        var accounts = Accounts.Count > 0 ? Find(AccountsName) : accountsInJson.Count > 0 ? string.Join(',', accountsInJson) : null;
         All = Combine(All, new() { [AccountsName] = accounts });
     }
 
@@ -119,12 +121,16 @@ public sealed class AccountSettings
     /// <summary>
     /// Combines settings. Later sources win, whatever the case of the names.
     ///
+    /// A blank is only kept if nothing before it has the name, so that an error can still say that a credential is missing.
+    ///
     /// NB. If one source gives a name twice, in different cases, both are kept. That's only a mistake if an account uses it.
     /// </summary>
     private static Dictionary<string, string?> Combine(params IEnumerable<Dictionary<string, string?>> sources)
         => sources.Aggregate(new Dictionary<string, string?>(), (combined, source) =>
         {
-            var overridden = source.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
-            return combined.Where(setting => !overridden.Contains(setting.Key)).Concat(source).ToDictionary();
+            var known = combined.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var given = source.Where(setting => setting.Value == null || !string.IsNullOrWhiteSpace(setting.Value) || !known.Contains(setting.Key)).ToDictionary();
+            var overridden = given.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return combined.Where(setting => !overridden.Contains(setting.Key)).Concat(given).ToDictionary();
         });
 }

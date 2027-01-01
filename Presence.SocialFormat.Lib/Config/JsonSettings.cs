@@ -33,7 +33,7 @@ internal static class JsonSettings
         return settings;
     }
 
-    /// <summary>Reads one setting, written as a path and a value, eg. <c>$.NEWS.Mastodon.MaxLength: 500</c>.</summary>
+    /// <summary>Reads one setting, written as a path and a value, eg. <c>$.NEWS.Mastodon.MaxLength: 500</c>. As in JSON, <c>null</c> clears it.</summary>
     /// <exception cref="ArgumentException">It isn't in that form, or the setting isn't recognised or valid.</exception>
     public static Dictionary<string, string?> ReadParameter(string parameter)
     {
@@ -42,13 +42,14 @@ internal static class JsonSettings
         // a long name has the same parts
         var path = !name.Contains('.') && SettingName.Parse(name) is { } found ? [found.Account, $"{found.Network}", found.Setting] : name.Split('.');
         var isAccounts = name.Equals(AccountSettings.AccountsName, StringComparison.OrdinalIgnoreCase);
-        if (parts.Length < 2 || parts[1].Length == 0 || (path.Length != 3 && !isAccounts) || path.Any(string.IsNullOrWhiteSpace))
+        if (parts.Length < 2 || (path.Length != 3 && !isAccounts) || path.Any(string.IsNullOrWhiteSpace))
         {
             throw new ArgumentException("--json-parameter needs a path and a value, eg. '$.NEWS.Mastodon.MaxLength: 500'");
         }
 
-        if (!isAccounts) { Check(path, parts[1]); }
-        return new() { [string.Join('_', path)] = parts[1] };
+        var value = parts[1] == "null" ? null : parts[1];
+        if (!isAccounts) { Check(path, value); }
+        return new() { [string.Join('_', path)] = value };
     }
 
     private static JsonDocument Parse(string json, string source)

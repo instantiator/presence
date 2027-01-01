@@ -63,8 +63,8 @@ The base class does the rest, including sending threads, and checking that the a
 1. Add it to [`SettingTypes`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Config/SettingTypes.cs), the one list of settings. It has each one's networks and values.
 2. If it's new, add its name to [`NetworkCredentialType`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/Constants/NetworkCredentialType.cs) too.
 3. Use it. A connection reads it with `Setting`. If it changes how threads are formatted, use it in `ForAccount`, in [`ThreadBuilder`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Thread/Builder/ThreadBuilder.cs).
-4. Describe it in [the JSON schema](https://github.com/instantiator/presence/blob/main/docs/presence.schema.json), and in [Configuration](../guides/configuration.md). `SchemaTests` fails if the schema and the list differ.
-5. Add it to the example for each of its networks, in [`config/`](https://github.com/instantiator/presence/tree/main/config). Give its default. If it has none, use a placeholder in `<` and `>` for a credential, or a blank for anything else, and allow a blank in the schema. `ExampleConfigTests` fails if it's missing, or changes how threads look.
+4. Describe it in [the JSON schema](https://github.com/instantiator/presence/blob/main/docs/presence.schema.json), and in [Configuration](../guides/configuration.md). Allow a blank and `null`, after any other values. `SchemaTests` fails if the schema and the list differ.
+5. Add it to the example for each of its networks, in [`config/`](https://github.com/instantiator/presence/tree/main/config). Give its default. If it has none, use a placeholder in `<` and `>` for a credential, or a blank for anything else. `ExampleConfigTests` fails if it's missing, or changes how threads look.
 
 If you change the schema, an example, or JSON in the documents, check them:
 

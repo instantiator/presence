@@ -35,7 +35,24 @@ public class SchemaTests
         }
     }
 
-    /// <summary>The schema can also allow a blank, which the tools accept for every setting, as not given.</summary>
+    /// <summary>The tools ignore a blank, and null clears a setting. They come last, so that editors suggest real values first.</summary>
+    [TestMethod]
+    public void EverySetting_CanBeBlankOrNull()
+    {
+        foreach (var (network, type, described) in AllSettings())
+        {
+            if (described.TryGetProperty("enum", out var values))
+            {
+                Assert.AreSequenceEqual(["\"\"", "null"], values.EnumerateArray().Select(value => value.GetRawText()).TakeLast(2), $"{network}.{type.Name}");
+                continue;
+            }
+
+            Assert.Contains("\"null\"", described.GetRawText(), $"{network}.{type.Name}");
+            if (type.Name == SettingTypes.MaxLength) { Assert.MatchesRegex(described.GetProperty("anyOf")[1].GetProperty("pattern").GetString()!, string.Empty); }
+        }
+    }
+
+    /// <summary>Blanks and null are left out, as the tools accept them for every setting.</summary>
     [TestMethod]
     public void Values_AreTheSame()
     {
