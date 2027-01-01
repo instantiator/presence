@@ -1,3 +1,4 @@
+using System.Globalization;
 using Presence.Posting.Lib.Connections;
 using Presence.Posting.Lib.DTO;
 using Presence.SocialFormat.Lib.Config;
@@ -82,9 +83,9 @@ internal static class ThreadPoster
     }
 
     /// <summary>
-    /// Warns about each setting that only affects formatting, if the thread wasn't formatted with it.
+    /// Warns about each setting that only affects formatting, if the thread wasn't formatted with the same value.
     ///
-    /// NB. There's no warning if both tools were given the same settings, which is the usual way to work.
+    /// NB. It shows values, which is safe as <see cref="AccountSettings.ForThread"/> leaves out credentials.
     /// </summary>
     private static List<NetworkPostNotification> FindUnusedSettings(INetworkConnection connection, ThreadCompositionResponse threads, AccountSettings settings)
     {
@@ -92,15 +93,23 @@ internal static class ThreadPoster
         var formattedWith = new AccountSettings(threads.Settings ?? []).ForThread(connection.Prefix, connection.Network);
         return SettingTypes.For(connection.Network)
             .Where(type => type.IsForFormatting && given.ContainsKey(type.Name))
-            .Where(type => !given[type.Name].Equals(formattedWith.GetValueOrDefault(type.Name), StringComparison.OrdinalIgnoreCase))
+            .Where(type => !IsSame(given[type.Name], formattedWith.GetValueOrDefault(type.Name)))
             .Select(type => new NetworkPostNotification
             {
-                Message = $"{type.Name} only affects formatting, and the thread wasn't formatted with this value. Give it to the formatting tool instead.",
+                Message = formattedWith.TryGetValue(type.Name, out var used)
+                    ? $"{type.Name} is {given[type.Name]} here, but the thread was formatted with {used}. It only affects formatting, so to change it, give it to the formatting tool."
+                    : $"{type.Name} only affects formatting, and the thread was formatted without it. Give it to the formatting tool instead.",
                 NotificationType = NetworkPostNotificationType.Setting,
                 Severity = NetworkPostNotificationSeverity.Warning
             })
             .ToList();
     }
+
+    /// <summary>Whether two values mean the same, eg. <c>0300</c> and <c>300</c>, or <c>True</c> and <c>true</c>.</summary>
+    private static bool IsSame(string value, string? other)
+        => int.TryParse(value, CultureInfo.InvariantCulture, out var number) && int.TryParse(other, CultureInfo.InvariantCulture, out var otherNumber)
+            ? number == otherNumber
+            : value.Equals(other, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Describes an error, and any posts that were sent before it.
