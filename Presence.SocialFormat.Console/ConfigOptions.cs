@@ -19,6 +19,9 @@ internal abstract class ConfigOptions
 {
     private static readonly string[] Repeatable = ["json-path", "j, json-config", "json-parameter"];
 
+    /// <summary>The file to read, if it isn't stdin. Each tool describes this option for itself.</summary>
+    public abstract IEnumerable<string> InputPath { get; set; }
+
     [Option('e', "env-file", Max = 1, Required = false, HelpText = "A file of variables to use for configuration, eg. .env. It overrides JSON, and variables that are already set override it.")]
     public IEnumerable<string> EnvPath { get; set; } = [];
 
@@ -80,6 +83,7 @@ internal abstract class ConfigOptions
         // One mistake can cause others, eg. the value of a misspelt option looks like part of the option before it
         if (result.Errors.FirstOrDefault() is { } error) { return Describe<T>(error); }
         if (result.Value.EnvPath.Any(string.IsNullOrWhiteSpace)) { return "Option 'e, env-file' needs a value."; }
+        if (result.Value.InputPath.Any(string.IsNullOrWhiteSpace)) { return "Option 'f, input-file' needs a value."; }
 
         var extra = result.Value.ExtraWords.Select(word => Regex.IsMatch(word, @"^[\w./\-]+$") ? word : "(not shown, in case it's secret)").ToList();
         return extra.Count == 0

@@ -64,6 +64,11 @@ expect "format-thread gives the tool the post unchanged" "$POST" "$(cat received
 expect "format-thread outputs the post unchanged" "$POST" "$(format_response | jq -r .text)"
 expect "format-thread outputs JSON on one line" 1 "$(format_response | wc -l | tr -d ' ')"
 
+for format in JSON json Json; do
+  run format-thread "$THREAD" 0 INPUT_FILE=post.md OUTPUT_FORMAT="$format"
+  expect "format-thread outputs JSON on one line, for output-format: $format" "$(jq -c . <<< "$THREAD")" "$(format_response)"
+done
+
 run format-thread "$POST" 0 INPUT_FILE="my  post.md" OUTPUT_FORMAT=HR
 expect "format-thread accepts formats other than JSON" 0 "$STATUS"
 expect "format-thread keeps the lines of other formats" "$POST" "$(format_response)"

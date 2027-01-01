@@ -12,7 +12,7 @@ internal sealed class Program
     public sealed class Options : ConfigOptions
     {
         [Option('f', "input-file", Max = 1, Required = false, HelpText = "The file to format. Without this, the tool reads stdin, and needs --input-format.")]
-        public IEnumerable<string> InputPath { get; set; } = [];
+        public override IEnumerable<string> InputPath { get; set; } = [];
 
         [Option('n', "networks", Required = true, HelpText = "The social networks to format for, separated by commas, without spaces, eg. AT,Mastodon. Give each one once. They're listed below.", Separator = ',', Min = 1)]
         public IEnumerable<EnumName<SocialNetwork>> Network { get; set; } = [];

@@ -16,7 +16,7 @@ internal sealed class Program
     public sealed class Options : ConfigOptions
     {
         [Option('f', "input-file", Max = 1, Required = false, HelpText = "The formatted thread: a file of JSON from Presence.SocialFormat.Console. Without this, the tool reads stdin.")]
-        public IEnumerable<string> InputPath { get; set; } = [];
+        public override IEnumerable<string> InputPath { get; set; } = [];
 
         [Option('p', "allow-partial", Max = 1, Required = false, HelpText = "true or false. By itself, it means true. Post to the accounts that can connect, even if others can't. Without this, nothing is posted unless they all can.")]
         public IEnumerable<bool> AllowPartial { get; set; } = [];

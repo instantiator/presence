@@ -79,6 +79,8 @@ public class CommandLineTests
     [DataRow("e, env-file", "-e", "")]
     [DataRow("e, env-file", "--env-file", "--json-config", "{}")]
     [DataRow("f, input-file", "-f")]
+    [DataRow("f, input-file", "-f", "")]
+    [DataRow("f, input-file", "--input-file", " ")]
     [DataRow("j, json-config", "-j")]
     [DataRow("json-path", "--json-path")]
     [DataRow("json-parameter", "--json-parameter", "-j", "{}")]
