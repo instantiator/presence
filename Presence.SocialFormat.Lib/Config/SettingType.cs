@@ -8,6 +8,16 @@ namespace Presence.SocialFormat.Lib.Config;
 /// <param name="Networks">The networks whose accounts can have it.</param>
 public sealed record SettingType(string Name, params SocialNetwork[] Networks)
 {
+    /// <summary>
+    /// What it's for, shown by editors as people write their configuration.
+    ///
+    /// NB. Leave out the default, and whether it's required, as they're added from <see cref="Default"/> and the network's account.
+    /// </summary>
+    public required string Description { get; init; }
+
+    /// <summary>What happens on each network if it isn't given, eg. <c>false</c>. Null if there's nothing to say.</summary>
+    public Func<SocialNetwork, string>? Default { get; init; }
+
     /// <summary>The only values that it can have, in any case. Empty if there's no such list.</summary>
     public IReadOnlyList<string> Values { get; init; } = [];
 
@@ -34,12 +44,8 @@ public sealed record SettingType(string Name, params SocialNetwork[] Networks)
 
     private static string? FindLengthProblem(SocialNetwork network, string value)
     {
-        // Mastodon's limit is each server's own choice, and the console has none
-        var limit = network is SocialNetwork.Mastodon or SocialNetwork.Console
-            ? int.MaxValue
-            : ComposerFactory.ForNetwork(network).PostRules.MaxLength;
-
-        if (int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var length) && length >= 1 && length <= limit) { return null; }
-        return limit == int.MaxValue ? "Use a whole number, eg. 500" : $"Use a whole number, up to {limit}";
+        var limit = SettingTypes.LongestPost(network);
+        if (int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var length) && length >= 1 && length <= (limit ?? int.MaxValue)) { return null; }
+        return limit == null ? "Use a whole number, eg. 500" : $"Use a whole number, up to {limit}";
     }
 }

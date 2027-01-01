@@ -6,7 +6,7 @@ To support another social network, add a few small classes. Presence finds them 
 
 ## 1. Name the network
 
-Add it to the [`SocialNetwork`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Networks/SocialNetwork.cs) enum. This is the name people use for `--networks`, and in their account settings.
+Add it to the [`SocialNetwork`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Networks/SocialNetwork.cs) enum. This is the name people use for `--networks`, and in their account settings. Editors show its summary when people write their configuration, so write it for them, in plain text.
 
 ## 2. Format threads for it
 
@@ -19,6 +19,8 @@ In `Presence.SocialFormat.Lib/Networks/<network>/`:
 If the network counts anything besides the characters a post shows, eg. the address of each link, set `CountLength` in the composer's `PostRenderRules`. For an example, see how Slack's uses [`SlackMrkdwn`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Networks/Slack/SlackMrkdwn.cs).
 
 If the network can't link text, set `ShowLinkUrls`, so that each link's address follows its text. For an example, see [`MastodonThreadComposer`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Networks/Mastodon/MastodonThreadComposer.cs).
+
+If each server chooses how long a post can be, add the network to `LongestPost` in [`SettingTypes`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Config/SettingTypes.cs). Otherwise, an account's `MaxLength` can't be higher than in the composer's rules.
 
 Give every parameter of its constructor a default value.
 
@@ -59,13 +61,26 @@ The base class does the rest, including sending threads, and checking that the a
 
 ## Add a setting
 
-1. Add it to [`SettingTypes`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Config/SettingTypes.cs), the one list of settings. It has each one's networks and values.
+1. Add it to [`SettingTypes`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Config/SettingTypes.cs), the one list of settings. It has each one's networks, values, description and default.
 2. If it's new, add its name to [`NetworkCredentialType`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/Constants/NetworkCredentialType.cs) too.
-3. Use it. A connection reads it with `Setting`. If it changes how threads are formatted, use it in `ForAccount`, in [`ThreadBuilder`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Thread/Builder/ThreadBuilder.cs), and set `IsForFormatting` in the list. The posting tool then warns if its value isn't the one that the thread was formatted with.
-4. Describe it in [the JSON schema](https://github.com/instantiator/presence/blob/main/docs/presence.schema.json), and in [Configuration](../guides/configuration.md). `SchemaTests` fails if the schema and the list differ.
+3. Use it. A connection reads it with `Setting`, which makes it lower case if it has a list of values, and otherwise leaves it as it was written. If it changes how threads are formatted, use it in `ForAccount`, in [`ThreadBuilder`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Thread/Builder/ThreadBuilder.cs), and set `IsForFormatting` in the list. The posting tool then warns if its value isn't the one that the thread was formatted with.
+4. Describe it in [Configuration](../guides/configuration.md).
 
-If you change the schema or an example, check them:
+## The JSON schema
+
+Don't edit `docs/presence.schema.json`. It's generated from the list of settings, and from the networks' usual rules, required credentials, and summaries in `SocialNetwork`.
+
+To update it, run:
 
 ```bash
-npx ajv-cli@5 validate -s docs/presence.schema.json -d example.json
+scripts/update-schema.sh
+```
+
+If you [use dev-qual's git hooks](../CONTRIBUTING.md#git-hooks), this happens by itself when you commit a change to the settings. It uses what you've staged, so if you hold back part of a file, the schema doesn't include that part yet. `SchemaTests` fails if the schema is out of date.
+
+To change anything else about the schema, edit [`SchemaGenerator`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib.Tests/SchemaGenerator.cs). Then check that the schema is valid, and that it accepts an example:
+
+```bash
+pipx run check-jsonschema==0.40.0 --check-metaschema docs/presence.schema.json
+pipx run check-jsonschema==0.40.0 --schemafile docs/presence.schema.json example.json
 ```
