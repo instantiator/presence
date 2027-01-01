@@ -16,7 +16,7 @@ public class SlackThreadComposer : SimpleThreadComposer
         PostCounterSuffix = true,
         MaxImagesPerPost = 4,
         ImageOverflowRule = ImageOverflowRule.OverflowIntoNextPost,
-        ImageOverflowText = "(continued...)",
+        ImageOverflowText = ThreadCompositionRules.DefaultImageOverflowText,
     };
 
     /// <summary>

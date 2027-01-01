@@ -105,7 +105,7 @@ public partial class SlackConnection : AbstractNetworkConnection
         {
             // Slack posts nothing when it refuses, so this doesn't post it twice. It doesn't say which image was the problem
             await DeleteImagesAsync(connected, uploaded.Select(upload => upload.File.Id));
-            warnings.AddRange(uploaded.Select(upload => ImageRefused(upload.Image, e.Message)));
+            uploaded.ForEach(upload => SkipImage(post, upload.Image, e.Message, warnings));
             uploaded.Clear();
             posted = await SendAsync(connected, message with { Blocks = null }, cancellationToken);
         }
@@ -155,7 +155,7 @@ public partial class SlackConnection : AbstractNetworkConnection
             if (FindProblem(image, content.MimeType) is { } problem)
             {
                 if (!MaySkipImages(post)) { throw new ArgumentException($"{problem}: {image.SourceUrl}"); }
-                warnings.Add(ImageRefused(image, $"{problem}."));
+                SkipImage(post, image, $"{problem}.", warnings);
                 continue;
             }
             images.Add(image);
@@ -164,12 +164,12 @@ public partial class SlackConnection : AbstractNetworkConnection
 
         if (images.Count == 0) { return []; }
         return MaySkipImages(post)
-            ? await UploadSeparatelyAsync(connected, images, contents, warnings, cancellationToken)
+            ? await UploadSeparatelyAsync(connected, post, images, contents, warnings, cancellationToken)
             : [.. images.Zip(await connected.UploadImagesAsync(contents, cancellationToken))];
     }
 
     /// <summary>Uploads images one at a time, so that if Slack refuses one, only that is left out.</summary>
-    private async Task<List<(CommonPostImage Image, SlackFile File)>> UploadSeparatelyAsync(SlackClient connected, List<CommonPostImage> images, List<(byte[] Data, string MimeType)> contents, List<NetworkPostNotification> warnings, CancellationToken cancellationToken)
+    private async Task<List<(CommonPostImage Image, SlackFile File)>> UploadSeparatelyAsync(SlackClient connected, CommonPost post, List<CommonPostImage> images, List<(byte[] Data, string MimeType)> contents, List<NetworkPostNotification> warnings, CancellationToken cancellationToken)
     {
         var uploaded = new List<(CommonPostImage Image, SlackFile File)>();
         try
@@ -182,7 +182,7 @@ public partial class SlackConnection : AbstractNetworkConnection
                 }
                 catch (HttpRequestException e) when (SlackClient.RefusedImage(e))
                 {
-                    warnings.Add(ImageRefused(image, e.Message));
+                    SkipImage(post, image, e.Message, warnings);
                 }
             }
             return uploaded;

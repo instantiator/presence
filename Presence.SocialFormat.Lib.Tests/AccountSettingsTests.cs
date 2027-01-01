@@ -127,7 +127,7 @@ public class AccountSettingsTests
     [DataRow("""{ "NEWS": { "AT": { "MaxLength": 301 } } }""", "NEWS.AT.MaxLength isn't valid. Use a whole number, up to 300")]
     [DataRow("""{ "NEWS": { "AT": { "MaxLength": 0 } } }""", "NEWS.AT.MaxLength isn't valid. Use a whole number, up to 300")]
     [DataRow("""{ "NEWS": { "Mastodon": { "MaxLength": "SECRET" } } }""", "NEWS.Mastodon.MaxLength isn't valid. Use a whole number, eg. 500")]
-    [DataRow("""{ "NEWS": { "AT": { "IfImageRefused": "skip" } } }""", "Setting not recognised: NEWS.AT.IfImageRefused. AT accounts accept: AccountName, AppPassword, MaxLength, Server")]
+    [DataRow("""{ "NEWS": { "Mastodon": { "IfImageRefused": "skip" } } }""", "Setting not recognised: NEWS.Mastodon.IfImageRefused. Mastodon accounts accept: AccessToken, MaxLength, Server, Visibility")]
     [DataRow("""{ "NEWS": { "Mastdon": { "Server": "SECRET" } } }""", "Network not recognised: NEWS.Mastdon. Use one of: Console, AT, SlackWebhook, Mastodon, DiscordWebhook, Slack")]
     [DataRow("""{ "NEWS": { "3": { "Server": "SECRET" } } }""", "Network not recognised: NEWS.3. Use one of: Console, AT, SlackWebhook, Mastodon, DiscordWebhook, Slack")]
     [DataRow("""{ "NEWS": { "Mastodon": "SECRET" } }""", """NEWS.Mastodon should hold settings, eg. { "MaxLength": 300 }""")]

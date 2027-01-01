@@ -50,7 +50,7 @@ public static class SettingTypes
             Default = _ => "Presence finds out",
             Values = TrueOrFalse
         },
-        new("IfImageRefused", SocialNetwork.Slack, SocialNetwork.SlackWebhook)
+        new("IfImageRefused", SocialNetwork.AT, SocialNetwork.Slack, SocialNetwork.SlackWebhook)
         {
             Description = "What to do if the network refuses an image. stop: an error, and the post isn't sent. skip: send the post without the image, and give a warning.",
             Default = _ => "stop",

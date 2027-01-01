@@ -112,7 +112,8 @@ This is the same kind of file, with every network in it, and every setting that 
       "AccountName": "someone.bsky.social",
       "AppPassword": "<an app password>",
       "Server": "bsky.social",
-      "MaxLength": 300
+      "MaxLength": 300,
+      "IfImageRefused": "stop"
     },
     "Mastodon": {
       "Server": "mastodon.social",
@@ -205,7 +206,7 @@ All of these are optional.
 | [`Visibility`](#visibility) | `Mastodon` | `public`, `quiet-public`, `followers` | The account's own preference |
 | [`Silent`](#silent) | `DiscordWebhook` | `true`, `false` | `false` |
 | [`Forum`](#forum) | `DiscordWebhook` | `true`, `false` | Presence finds out |
-| [`IfImageRefused`](#ifimagerefused) | `Slack`, `SlackWebhook`, `Console` | `stop`, `skip` | `stop` |
+| [`IfImageRefused`](#ifimagerefused) | `AT`, `Slack`, `SlackWebhook`, `Console` | `stop`, `skip` | `stop` |
 
 Capital letters don't matter to the tools, in names or in these values. Numbers, `true` and `false` can be in quotes, or not.
 
@@ -273,10 +274,11 @@ If the network refuses the whole post because of its images, `skip` leaves them 
 These are always errors, even with `skip`:
 
 - a post with nothing but images
+- extra images in a post of their own, marked `(continued...)`, if none of them can be posted. The posts before it have been sent
 - an image that can't be found or read
 - a lost connection, as the post may have been sent, and sending it again could post it twice
 
-`Console` accepts this setting, but never refuses an image. The other networks don't have it yet: [Bluesky](https://github.com/instantiator/presence/issues/106), [Mastodon](https://github.com/instantiator/presence/issues/107) and [Discord](https://github.com/instantiator/presence/issues/108).
+`Console` accepts this setting, but never refuses an image. The other networks don't have it yet: [Mastodon](https://github.com/instantiator/presence/issues/107) and [Discord](https://github.com/instantiator/presence/issues/108).
 
 ## Credentials
 

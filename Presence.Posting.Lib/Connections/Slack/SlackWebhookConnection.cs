@@ -72,7 +72,7 @@ public class SlackWebhookConnection : AbstractNetworkConnection
         catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.BadRequest && imagesToSend.Count > 0 && MaySkipImages(post))
         {
             // Slack posts nothing when it refuses, so this doesn't post it twice. It doesn't say which image was the problem
-            warnings.AddRange(imagesToSend.Select(image => ImageRefused(image, "Slack refused this post's images. Each must be a public PNG, JPEG or GIF.")));
+            imagesToSend.ForEach(image => SkipImage(post, image, "Slack refused this post's images. Each must be a public PNG, JPEG or GIF.", warnings));
             imagesToSend.Clear();
             await RateLimitAsync(cancellationToken);
             await SendAsync(client, webhook, text, imagesToSend);

@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text;
 using Presence.Posting.Lib.Constants;
 using Presence.Posting.Lib.Helpers;
@@ -10,6 +11,9 @@ namespace Presence.Posting.Lib.Connections.AT;
 public class ATConnection : AbstractNetworkConnection
 {
     private const string DefaultServer = "bsky.social";
+
+    /// <summary>The biggest image that Bluesky accepts, in bytes. It refuses the whole post if one is bigger.</summary>
+    private const int MaxImageSize = 2_000_000;
 
     /// <summary>
     /// The address of an account's server, which can be given with or without <c>https://</c>.
@@ -76,20 +80,31 @@ public class ATConnection : AbstractNetworkConnection
     public override async Task<INetworkPostReference> PostAsync(CommonPost post, INetworkPostReference? replyTo = default, CancellationToken cancellationToken = default)
     {
         var author = Author ?? throw NotConnected();
-        var images = new List<AtImage>();
-        foreach (var image in post.Images)
-        {
-            images.Add(await UploadImage(image, cancellationToken));
-        }
+        var warnings = new List<NetworkPostNotification>();
+        var uploaded = await UploadImagesAsync(post, warnings, cancellationToken);
 
         var atPost = new AtPost(post.ComposeText(), DateTime.UtcNow)
         {
             Facets = GetFacets(post),
-            Embed = images.Count > 0 ? new AtImagesEmbed(images) : null,
+            Embed = uploaded.Count > 0 ? new AtImagesEmbed([.. uploaded.Select(upload => upload.Uploaded)]) : null,
             Reply = CreateReply(replyTo as ATPostReference),
         };
-        var created = await AtPostAsync(atPost, cancellationToken);
-        return new ATPostReference(created.Uri, created.Cid, Server(Account).Host, author, post) { Root = atPost.Reply?.Root };
+        AtRecordRef created;
+        try
+        {
+            created = await AtPostAsync(atPost, cancellationToken);
+        }
+        catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.BadRequest && uploaded.Count > 0 && MaySkipImages(post))
+        {
+            // The server posts nothing when it refuses, so this doesn't post it twice. It doesn't reliably say which image was the problem
+            foreach (var (image, _) in uploaded)
+            {
+                image.Uploaded = false;
+                SkipImage(post, image, $"The server refused this post's images. {e.Message}", warnings);
+            }
+            created = await AtPostAsync(atPost with { Embed = null }, cancellationToken);
+        }
+        return new ATPostReference(created.Uri, created.Cid, Server(Account).Host, author, post, warnings) { Root = atPost.Reply?.Root };
     }
 
     /// <summary>
@@ -102,10 +117,40 @@ public class ATConnection : AbstractNetworkConnection
         return new AtReply(replyTo.Root ?? parent, parent);
     }
 
-    internal async Task<AtImage> UploadImage(CommonPostImage image, CancellationToken cancellationToken = default)
+    /// <summary>Uploads a post's images.</summary>
+    /// <param name="post">The post.</param>
+    /// <param name="warnings">Gains a warning for each image that's left out, if the account's settings allow that.</param>
+    /// <param name="cancellationToken">Stops reading and uploading.</param>
+    private async Task<List<(CommonPostImage Image, AtImage Uploaded)>> UploadImagesAsync(CommonPost post, List<NetworkPostNotification> warnings, CancellationToken cancellationToken)
+    {
+        var uploaded = new List<(CommonPostImage Image, AtImage Uploaded)>();
+        foreach (var image in post.Images)
+        {
+            var (data, mimeType) = await image.ReadAsync(cancellationToken);
+            if (data.Length > MaxImageSize)
+            {
+                var problem = $"Bluesky accepts images of up to {MaxImageSize} bytes, and this has {data.Length}";
+                if (!MaySkipImages(post)) { throw new ArgumentException($"{problem}: {image.SourceUrl}"); }
+                SkipImage(post, image, $"{problem}.", warnings);
+                continue;
+            }
+
+            try
+            {
+                uploaded.Add((image, await UploadImage(image, data, mimeType, cancellationToken)));
+            }
+            catch (HttpRequestException e) when (MaySkipImages(post)
+                && e.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.RequestEntityTooLarge or HttpStatusCode.UnsupportedMediaType)
+            {
+                SkipImage(post, image, $"The server refused it. {e.Message}", warnings);
+            }
+        }
+        return uploaded;
+    }
+
+    internal async Task<AtImage> UploadImage(CommonPostImage image, byte[] data, string mimeType, CancellationToken cancellationToken = default)
     {
         var connected = RequireClient();
-        var (data, mimeType) = await image.ReadAsync(cancellationToken);
         await RateLimitAsync(cancellationToken);
         var blob = await connected.UploadBlobAsync(data, mimeType, cancellationToken);
         image.Uploaded = true;
