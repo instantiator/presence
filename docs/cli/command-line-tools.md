@@ -62,7 +62,7 @@ Use the same options as you would without `validate`. Nothing is required, so yo
 
 If anything is wrong, the errors say what, and the exit code is `1`. They list everything that's missing, for every account.
 
-It can't tell if a network will accept your credentials, if links work, or if each thread will fit. The tools check those when you format and post.
+It can't tell if a network will accept your credentials, if links work, or if each thread will fit. The tools check those when you format and post. It also doesn't notice a credential in the wrong form, such as `<your access token>` from [an example](../guides/configuration.md#start-from-an-example), so check that you've replaced those.
 
 ## What they have in common
 

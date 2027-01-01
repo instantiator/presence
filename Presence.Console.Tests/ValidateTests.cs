@@ -74,29 +74,40 @@ public class ValidateTests
     [DataRow("-n", "Mastodon")]
     public async Task EveryMistakeInTheJson_IsListed_WithoutItsValue(params string[] arguments)
     {
-        const string mistakes = $$"""{ "NEWS": { "Mastodon": { "Visiblity": "{{Secret}}", "MaxLength": "{{Secret}}" }, "Mastdon": { "Server": "{{Secret}}", "AccessToken": "{{Secret}}" } } }""";
+        const string mistakes = $$"""{ "NEWS": { "Mastodon": { "Visiblity": "{{Secret}}", "MaxLength": "{{Secret}}", "Visibility": ["{{Secret}}"] }, "Mastdon": { "Server": "{{Secret}}", "AccessToken": "{{Secret}}" } } }""";
 
         var result = await Tool.FormatAsync(string.Empty, [.. arguments, "-i", "MD", "-j", mistakes]);
 
         Assert.AreEqual(1, result.ExitCode);
         var errors = Lines(result.Errors);
-        Assert.HasCount(3, errors);
+        Assert.HasCount(4, errors);
         Assert.StartsWith("Error: Setting not recognised: NEWS.Mastodon.Visiblity.", errors[0]);
         Assert.StartsWith("Error: NEWS.Mastodon.MaxLength isn't valid.", errors[1]);
-        Assert.StartsWith("Error: Network not recognised: NEWS.Mastdon.", errors[2]);
+        Assert.AreEqual("Error: NEWS.Mastodon.Visibility should be text, a number, true or false.", errors[2]);
+        Assert.StartsWith("Error: Network not recognised: NEWS.Mastdon.", errors[3]);
         Assert.DoesNotContain(Secret, result.Errors);
     }
 
     [TestMethod]
     public async Task FormattingTool_ChecksVariables_AndNeedsSomethingToCheck()
     {
-        var variables = new Dictionary<string, string> { ["PRESENCE_ACCOUNTS"] = "TEST", ["TEST_Mastodon_MaxLength"] = Secret };
+        var variables = new Dictionary<string, string>
+        {
+            ["PRESENCE_ACCOUNTS"] = "TEST,TEST2",
+            ["TEST_Mastodon_MaxLength"] = Secret,
+            ["test2_at_MaxLenght"] = Secret,
+            ["TEST3_AT_MaxLength"] = Secret
+        };
 
         var invalid = await Tool.FormatWithAsync(string.Empty, variables, "validate");
         var nothing = await Tool.FormatAsync(string.Empty, "validate");
 
         Assert.AreEqual(1, invalid.ExitCode);
-        Assert.AreEqual("Error: TEST_Mastodon_MaxLength isn't valid. Use a whole number, eg. 500", invalid.Errors.Trim());
+        var errors = Lines(invalid.Errors);
+        Assert.HasCount(2, errors, "TEST3 isn't listed, so it isn't used");
+        Assert.Contains("Error: TEST_Mastodon_MaxLength isn't valid. Use a whole number, eg. 500", errors);
+        Assert.Contains("Error: Setting not recognised: test2_at_MaxLenght. AT accounts accept:", invalid.Errors);
+        Assert.DoesNotContain(Secret, invalid.Errors);
         Assert.AreEqual(1, nothing.ExitCode);
         Assert.Contains("There's nothing to check.", nothing.Errors);
     }

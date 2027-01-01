@@ -22,10 +22,12 @@ internal static class JsonSettings
 
         var problems = new List<string>();
         using var document = Parse(json, source);
-        foreach (var (path, value) in ReadValues(document.RootElement, []))
+        foreach (var (path, element) in ReadValues(document.RootElement, []))
         {
+            var value = ToText(element);
             // NB. long names aren't checked until they're used. Others are ignored, such as $schema
-            if (path.Length > 1 && FindProblem(path, value) is { } problem) { problems.Add(problem); }
+            var problem = element.ValueKind == JsonValueKind.Array ? NotAValue(path) : path.Length > 1 ? FindProblem(path, value) : null;
+            if (problem != null) { problems.Add(problem); }
             if (!settings.TryAdd(string.Join('_', path), value))
             {
                 problems.Add($"{source} gives a setting more than once: {string.Join('.', path)}. Remove all but one.");
@@ -71,14 +73,17 @@ internal static class JsonSettings
     }
 
     /// <summary>Finds each value, and the names that lead to it.</summary>
-    private static IEnumerable<(string[] Path, string? Value)> ReadValues(JsonElement element, string[] path) => element.ValueKind switch
+    private static IEnumerable<(string[] Path, JsonElement Value)> ReadValues(JsonElement element, string[] path)
+        => element.ValueKind == JsonValueKind.Object
+            ? element.EnumerateObject().SelectMany(property => ReadValues(property.Value, [.. path, property.Name.Trim()]))
+            : [(path, element)];
+
+    private static string? ToText(JsonElement value) => value.ValueKind switch
     {
-        JsonValueKind.Object => element.EnumerateObject().SelectMany(property => ReadValues(property.Value, [.. path, property.Name.Trim()])),
-        JsonValueKind.Array => throw new ArgumentException(NotAValue(path)),
-        JsonValueKind.Null => [(path, null)],
+        JsonValueKind.Null => null,
         // true and false are written differently by C#
-        JsonValueKind.True or JsonValueKind.False => [(path, element.GetRawText())],
-        _ => [(path, element.ToString())]
+        JsonValueKind.True or JsonValueKind.False => value.GetRawText(),
+        _ => value.ToString()
     };
 
     /// <summary>Describes what's wrong with a setting, or returns null if nothing is.</summary>

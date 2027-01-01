@@ -108,6 +108,19 @@ public sealed class AccountSettings
         return found;
     }
 
+    /// <summary>Describes each setting of the <see cref="Accounts"/> that isn't recognised or valid. NB. This never shows a value, as it may be secret.</summary>
+    public IReadOnlyList<string> FindProblems()
+    {
+        var problems = new List<string>();
+        foreach (var (name, value) in All)
+        {
+            if (SettingName.Parse(name.Trim()) is not { } parts || !Accounts.Contains(parts.Account, StringComparer.OrdinalIgnoreCase)) { continue; }
+            if (SettingTypes.Find(parts.Network, parts.Setting) is not { } type) { problems.Add(SettingTypes.NotRecognised(name, parts.Network)); }
+            else if (type.FindProblem(parts.Network, value) is { } problem) { problems.Add($"{name} isn't valid. {problem}"); }
+        }
+        return problems;
+    }
+
     private string? Find(string name) => All.LastOrDefault(setting => setting.Key.Trim().Equals(name, StringComparison.OrdinalIgnoreCase)).Value;
 
     private static List<string> Distinct(IEnumerable<string> accounts) => accounts.Distinct(StringComparer.OrdinalIgnoreCase).ToList();

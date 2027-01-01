@@ -51,7 +51,7 @@ internal sealed class Program
     }
 
     /// <summary>Checks the configuration, and the formatted thread if there is one. Nothing is sent to any network.</summary>
-    /// <returns>0 if every account is ready to post to, or 1 if anything is wrong.</returns>
+    /// <returns>0 if nothing is wrong, or 1 if anything is. NB. Whether a credential has the right form is only checked when connecting.</returns>
     private static Task<int> Validate(Options options)
     {
         var settings = options.ReadSettings();

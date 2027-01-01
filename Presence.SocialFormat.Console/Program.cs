@@ -65,12 +65,10 @@ internal sealed class Program
             throw new ArgumentException("There's nothing to check. Give a thread, eg. with -f, or configuration, eg. with --json-path.");
         }
 
-        foreach (var account in settings.Accounts)
-        {
-            // This throws if one isn't valid. Those in JSON have been checked already, but variables haven't
-            foreach (var network in Enum.GetValues<SocialNetwork>()) { settings.ForThread(account, network); }
-            System.Console.WriteLine($"Valid: settings for {account}");
-        }
+        // Those in JSON have been checked already, but variables haven't
+        var problems = settings.FindProblems();
+        if (problems.Count > 0) { throw new ArgumentException(string.Join('\n', problems)); }
+        foreach (var account in settings.Accounts) { System.Console.WriteLine($"Valid: settings for {account}"); }
         if (settings.Accounts.Count > 0) { System.Console.WriteLine("This tool doesn't need credentials, so it can't say if any are missing. To check them, validate with the posting tool."); }
 
         if (options.HasInput)
