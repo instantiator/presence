@@ -223,6 +223,19 @@ public class ConfigurationTests
         Assert.IsEmpty(UnusedSettings(result));
     }
 
+    [TestMethod]
+    [DataRow("TRUE", "")]
+    [DataRow("false", "TagsOnAllPosts")]
+    public async Task TrueOrFalseForFormatting_IsAWarningOnlyIfItDiffers_WhateverItsCase(string value, string expected)
+    {
+        var thread = await Format("--json-parameter", "$.TEST.Console.TagsOnAllPosts: true");
+
+        var result = await Tool.PostAsync(thread.Output, new() { ["PRESENCE_ACCOUNTS"] = "TEST", ["TEST_Console_PrintPrefix"] = ">", ["TEST_Console_TagsOnAllPosts"] = value });
+
+        Assert.AreEqual(0, result.ExitCode, result.Errors);
+        Assert.AreEqual(expected, string.Join(',', UnusedSettings(result)));
+    }
+
     /// <summary>Only NEWS was listed when formatting, so CLUB was given the usual thread.</summary>
     [TestMethod]
     public async Task SettingForFormatting_IsCheckedForEachAccount()
