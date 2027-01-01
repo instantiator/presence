@@ -20,6 +20,16 @@ git clone --recurse-submodules https://github.com/instantiator/presence.git
 
 In an existing clone, run `git submodule update --init` instead. Then build with `./build-sln.sh`, and see [Testing](dev-notes/testing.md) to run the tests.
 
+## Git hooks
+
+To check each commit and push as you make it, install dev-qual's git hooks:
+
+```bash
+dev-qual/scripts/setup-hooks.sh
+```
+
+They also update [the JSON schema](dev-notes/add-a-network.md#the-json-schema) if you change the settings.
+
 ## Adding a social network
 
 See [Add a network](dev-notes/add-a-network.md).
