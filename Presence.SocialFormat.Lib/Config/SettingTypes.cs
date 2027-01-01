@@ -30,7 +30,8 @@ public static class SettingTypes
         new(MaxLength, Enum.GetValues<SocialNetwork>())
         {
             Description = "The most characters in one post. Longer text continues in the next post. Used when the thread is formatted.",
-            Default = network => $"{UsualLength(network)}"
+            Default = network => $"{UsualLength(network)}",
+            IsForFormatting = true
         },
         new("Visibility", SocialNetwork.Mastodon)
         {
@@ -50,7 +51,7 @@ public static class SettingTypes
             Default = _ => "Presence finds out",
             Values = TrueOrFalse
         },
-        new("IfImageRefused", SocialNetwork.Slack, SocialNetwork.SlackWebhook)
+        new("IfImageRefused", SocialNetwork.AT, SocialNetwork.Slack, SocialNetwork.SlackWebhook)
         {
             Description = "What to do if the network refuses an image. stop: an error, and the post isn't sent. skip: send the post without the image, and give a warning.",
             Default = _ => "stop",

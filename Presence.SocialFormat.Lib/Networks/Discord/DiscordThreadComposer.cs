@@ -16,7 +16,7 @@ public class DiscordThreadComposer : SimpleThreadComposer
         PostCounterSuffix = true,
         MaxImagesPerPost = 10,
         ImageOverflowRule = ImageOverflowRule.OverflowIntoNextPost,
-        ImageOverflowText = "(continued...)",
+        ImageOverflowText = ThreadCompositionRules.DefaultImageOverflowText,
     };
 
     /// <summary>

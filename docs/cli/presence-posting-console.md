@@ -107,7 +107,7 @@ If the thread wasn't formatted for an account's network, only that account fails
 
 ## Warnings
 
-If a post is sent, but not quite as you wrote it, there's a warning. For example, a Slack webhook can't upload an image from your computer, and Mastodon cuts a hashtag short at a `-`. There's also one for each image that [`IfImageRefused`](../guides/configuration.md#ifimagerefused) leaves out. The warning is printed to `stderr`, and is in the summary's `Notifications`:
+If a post is sent, but not quite as you wrote it, there's a warning. For example, a Slack webhook can't upload an image from your computer, and Mastodon cuts a hashtag short at a `-`. There's also one for each image that [`IfImageRefused`](../guides/configuration.md#ifimagerefused) leaves out, and for each setting that [only affects formatting](../guides/configuration.md#settings-go-with-the-thread), if the thread was formatted without it, or with a different value. The warning is printed to `stderr`, and is in the summary's `Notifications`:
 
 ```json
 "Notifications": [

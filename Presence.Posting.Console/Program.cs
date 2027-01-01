@@ -93,7 +93,7 @@ internal sealed class Program
         var connections = ConnectionFactory.CreateConnections(settings.All);
         try
         {
-            var response = Summarise(await ThreadPoster.PostToAllAsync(connections, threads, allowPartial, cancellation.Token));
+            var response = Summarise(await ThreadPoster.PostToAllAsync(connections, threads, settings, allowPartial, cancellation.Token));
             System.Console.WriteLine(JsonSerializer.Serialize(response, Indented));
             return response;
         }
