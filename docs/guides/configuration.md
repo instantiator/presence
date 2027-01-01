@@ -422,7 +422,7 @@ Errors name the setting to look at, but never show a value that could be a secre
 | `Missing credential: NEWS_Mastodon_AccessToken` | The account needs this, and no source had it. Did you forget `--json-path secrets.json`? |
 | `No thread was formatted for Mastodon. Add it to --networks when formatting, or remove this account.` | Add the network to `-n`. Or list only the accounts to use in `PRESENCE_ACCOUNTS`. Other accounts are still posted to. |
 | `Warning: CLUB is in the JSON configuration, but PRESENCE_ACCOUNTS doesn't list it...` | If you meant to post to it, add it to `PRESENCE_ACCOUNTS`. Other accounts are still posted to. |
-| `The thread for Mastodon (NEWS) couldn't be composed: Insufficient space for text in post 1...` | The tags nearly fill a post. Use fewer or shorter tags, or a higher [`MaxLength`](#maxlength) if the network allows it. |
+| `The thread for Mastodon (NEWS) couldn't be composed: Insufficient space for text in post 1...` | The tags nearly fill a post, or `MaxLength` is very low. Use fewer or shorter tags, or a higher [`MaxLength`](#maxlength) if the network allows it. |
 | `Warning: NEWS Mastodon: MaxLength only affects formatting, and the thread was formatted without it...` | Next time, give the setting to the formatting tool, or give both tools the same file. This thread was posted without it. |
 | `Warning: NEWS Mastodon: MaxLength is 500 here, but the thread was formatted with 300...` | If you meant to use 300 for this thread, there's nothing to do. Otherwise, next time, give both tools the same value. |
 | `The formatted thread has a setting that it can't: ...` | The thread was changed after it was formatted. Format it again. |
