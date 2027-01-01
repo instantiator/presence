@@ -20,6 +20,9 @@ public enum ImageOverflowRule
 /// </summary>
 public readonly record struct ThreadCompositionRules
 {
+    /// <summary>What every network's own rules have as their <see cref="ImageOverflowText"/>.</summary>
+    public const string DefaultImageOverflowText = "(continued...)";
+
     /// <summary>Whether to add the tags to every post.</summary>
     public required bool TagsOnAllPosts { get; init; }
 

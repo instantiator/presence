@@ -342,6 +342,16 @@ public class SlackWebhookConnectionTests
             (await posting).Notifications.Select(warning => warning.Message));
     }
 
+    [TestMethod]
+    public async Task ExtraImagesThatAreAllRefused_AreAnError()
+    {
+        var (sent, posting) = await SendImage("(continued...)", "skip", 400);
+
+        var error = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => posting);
+        Assert.StartsWith("This post was only for extra images, and none of them could be posted. Image not posted: https://example.com/1.png. ", error.Message);
+        Assert.HasCount(1, sent);
+    }
+
     /// <summary>Only a clear refusal means that nothing was posted. Otherwise, sending it again could post it twice.</summary>
     [TestMethod]
     [DataRow("Hello", "stop", 400)]

@@ -1,121 +1,116 @@
-# Using `Presence.SocialFormat.Console`
+# The formatting tool: `Presence.SocialFormat.Console`
 
-## Installation
+This turns your text into a thread for each social network, divided into posts that fit. To post it, pass it to [the posting tool](presence-posting-console.md).
 
-You can either [install the CLI tools](install-cli-tools.md) for your system from the latest release, or build and run the latest version of the code from the source code repository.
+New to the tools? Start with [the command line tools](command-line-tools.md).
 
-To build and run from the repository, clone the repository (if you haven't already), and use the `format.sh` script. (You'll need to have .NET 10 installed.)
+## Options
 
-Examples in this document use installed binaries, ie. `Presence.SocialFormat.Console`. You can substitute `./format.sh` to invoke the post script if needed.
+Only `--networks` is required.
 
-## Usage
+| Option | What it does | If it's not given | Example |
+| ------ | ------------ | ----------------- | ------- |
+| `-n`, `--networks` | The [networks](#networks) to format for, separated by commas | **Required** | `-n Mastodon,Slack` |
+| `-f`, `--input-file` | The file to format | Reads `stdin` | `-f thread.md` |
+| `-i`, `--input-format` | The [format of the input](#input): `MD` or `JSON` | Decided by the end of the file's name: `.md` or `.json`. **Required** for other files, and for `stdin`. | `-i MD` |
+| `-t`, `--title` | A title, for networks that need one, such as a Discord forum | Comes from [the input](../guides/create-with-markdown.md#titles) | `-t "Version 2 is out"` |
+| `-o`, `--output-format` | The [format of the output](#output): `JSON`, `MD` or `HR` | `JSON` | `-o HR` |
+| `--json-path` | Settings, from a [JSON file](../guides/configuration.md). Can be repeated. | | `--json-path presence.json` |
+| `-j`, `--json-config` | Settings, [as JSON](../guides/configuration.md#ways-to-give-configuration). Can be repeated. | | `-j '{ "NEWS": { "Mastodon": { "MaxLength": 5000 } } }'` |
+| `--json-parameter` | [One setting](../guides/configuration.md#ways-to-give-configuration). Can be repeated. | | `--json-parameter '$.NEWS.Mastodon.MaxLength: 5000'` |
+| `-e`, `--env-file` | Settings, from a [file of variables](../guides/configuration.md#variables-and-env-files) | | `-e .env` |
+| `--help` | Prints the options | | `--help` |
+| `--version` | Prints the tool's version | | `--version` |
 
-The prebuilt binary is either `Presence.SocialFormat.Console` (Mac OS or Linux), or `Presence.SocialFormat.Console.exe` (Windows).
+You don't need any settings to format a thread. Three of them change how it's divided: an account with its own [`MaxLength`](../guides/configuration.md#maxlength), [`TagsOnAllPosts`](../guides/configuration.md#tagsonallposts) or [`PostNumbers`](../guides/configuration.md#postnumbers) gets a thread of its own, as well as the usual one for its network. You can also give settings [with variables](../guides/configuration.md#variables-and-env-files). [Configuration](../guides/configuration.md) describes each setting, and [which wins](../guides/configuration.md#which-value-wins) if you give it twice.
 
-- Provide the `--help` parameter for more information
+## Networks
 
-### Inputs
+Use these names, with the same capital letters. Put commas between them, without spaces, and give each only once.
 
-- Inputs accepted as either a file (as an `-f` / `--input-file`) parameter, or through `stdin`
-- Input formats may be specified with the `-i` / `--input-format` parameter
-- Input formats accepted are:
-  - `-i JSON` - a JSON-formatted [`ThreadCompositionRequest`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/DTO/ThreadCompositionRequest.cs) describing the content
-  - `-i MD` - a [pseudo-markdown](https://instantiator.dev/presence/guides/create-with-markdown.html) formatted file describing the content
-- A title may be given with the `-t` / `--title` parameter, for networks that need one, such as a Discord forum. Without it, the title comes from [the content](../guides/create-with-markdown.md#titles)
-- Networks may be specified with the `-n` / `--networks` parameter
-- Provide networks as a comma-separated list of network codes, each listed only once
-- Supported networks are listed in the `--help` text, or see: [Network support](../index.md#network-support)
-- To change how posts look, eg. their greatest length, use `--json-path`, `--json-config`, `--json-parameter`, `--env-file` or variables. See: [Configuration](../guides/configuration.md)
+| Name | Where it posts |
+| ---- | -------------- |
+| `AT` | Bluesky, and other AT networks |
+| `Mastodon` | Any Mastodon server |
+| `DiscordWebhook` | A Discord channel or forum |
+| `Slack` | A Slack channel, through an app |
+| `SlackWebhook` | A Slack channel, through a webhook |
+| `Console` | Nowhere. The posting tool prints the thread, so you can test it. |
 
-Examples of supported networks are:
+See also: [what each network supports](../index.md#network-support), and [its limits](../guides/network-constraints.md)
 
-- `Console` - the 'Console' network (prints to console, useful for testing)
-- `AT` - an AT-network (ie. BlueSky)
-- `Mastodon` - a Mastodon server
-- `DiscordWebhook` - a Discord channel or forum
-- `Slack` - a Slack channel, through a Slack app
+## Input
 
-### Outputs
+- `MD` is [simple markdown](../guides/create-with-markdown.md). Use this to write threads yourself.
+- `JSON` suits threads that come from another program. Its parts are described in [`ThreadCompositionRequest`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/DTO/ThreadCompositionRequest.cs) and [Snippets](../guides/create-thread.md#snippets).
 
-- The output format may also be specified with the `-o` / `--output-format` parameter.
-- Output formats accepted are:
-  - `-o JSON` - a JSON-formatted [`ThreadCompositionResponse`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/DTO/ThreadCompositionResponse.cs)
-  - `-o MD` - pseudo-markdown format
-  - `-o HR` - a friendlier human-readable format (useful for inspecting output)
+This JSON makes a thread of two posts, with a link and a tag:
 
-NB. JSON is most useful if you intend to post using `Presence.Posting.Console`. Use the same version of both tools, as the posting tool may refuse a thread from another version of the formatter.
+```json
+{
+  "title": "Version 2 is out",
+  "message": [
+    { "text": "Version 2 is out! Read" },
+    { "text": "what's new", "snippetType": "link", "reference": "https://instantiator.dev/presence" },
+    { "snippetType": "break" },
+    { "text": "Thanks to everyone who helped." }
+  ],
+  "tags": [{ "text": "#Presence", "snippetType": "tag" }]
+}
+```
 
-An account with its own [`MaxLength`](../guides/configuration.md#maxlength), [`TagsOnAllPosts`](../guides/configuration.md#tagsonallposts) or [`PostNumbers`](../guides/configuration.md#postnumbers) gets its own thread. Otherwise, accounts on the same network share one. The JSON also has any settings that the posting tool needs, but never credentials.
+With `MD`, the tool [checks your links](../guides/create-with-markdown.md#broken-links) before it formats the thread. With `JSON`, it doesn't.
 
-Only the formatted thread goes to `stdout`. Errors go to `stderr`.
+## Output
 
-The exit code is `0` if a thread was formatted for every network, otherwise `1`.
+| Format | Use it to |
+| ------ | --------- |
+| `JSON` | Post the thread. It's the only format that the posting tool can read. It includes [any settings](../guides/configuration.md#settings-go-with-the-thread) that the posting tool needs, but never credentials. |
+| `HR` | Read the thread yourself. HR is short for "human readable". |
+| `MD` | Put the thread in a markdown document |
 
-See also:
+The exit code is `0` if there's a thread for every network, otherwise `1`.
 
-- [Network specific constraints](../guides/network-constraints.md)
-- [SampleData](https://github.com/instantiator/presence/tree/main/SampleData)
+If a thread can't be made for one of the networks, `stderr` says why. The others are still printed, but the posting tool won't post any of them.
 
 ## Examples
 
-These examples assume that the pre-built binary is available in the working directory.
+These use this file, `thread.md`:
 
-To format the sample thread for BlueSky (AT), you can pass in the request json as a file:
+```markdown
+Hello from Presence! This is my first thread.
 
-```bash
-Presence.SocialFormat.Console -f SampleData/simple-snippets.json -n AT
+A gap between paragraphs starts a new post. #Presence
 ```
 
-Or pipe it in through `stdin`:
+### See how a thread will look
 
 ```bash
-cat SampleData/simple-snippets.json | Presence.SocialFormat.Console -i JSON -n AT
+Presence.SocialFormat.Console -f thread.md -n Console,Mastodon -o HR
 ```
-
-## Input formats
-
-Provide input as either:
-
-- a JSON-formatted [`ThreadCompositionRequest`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/DTO/ThreadCompositionRequest.cs), or
-- a markdown-like representation of content
-
-See: [Create threads with markdown](../guides/create-with-markdown.md)
-
-### Example
-
-The `SampleData/` directory contains some examples of each.
-
-```bash
-Presence.SocialFormat.Console -f SampleData/SimpleThread.md -n Console,AT -o HR
-```
-
-- `-f SampleData/SimpleThread.md` - use the markdown-like sample input file
-- `-n Console,AT` - format threads for the Console (test), and AT (BlueSky) networks
-- `-o HR` - render the results in a simple, human readable format
-
-Result:
 
 ```text
 Network: Console ✅
 ---
- ⏩ 1. Hello from Presence! Presence is a social network
-#Presence #CSharp #SocialNetwork #Posting #Tool
+ ⏩ 1. Hello from Presence! This is my first thread.
+#Presence
    ---
- ⏩ 2. thread formatting and posting tool.
-#Presence #CSharp #SocialNetwork #Posting #Tool
-   ---
- ⏩ 3. Find out more about Presence, the social
-#Presence #CSharp #SocialNetwork #Posting #Tool
-   ---
- ⏩ 4. formatting library, at:
-#Presence #CSharp #SocialNetwork #Posting #Tool
-   ---
- ⏩ 5. https://instantiator.dev/presence
-#Presence #CSharp #SocialNetwork #Posting #Tool
+ ⏩ 2. A gap between paragraphs starts a new post.
+#Presence
 
-Network: AT ✅
+Network: Mastodon ✅
 ---
- ⏩ 1. Hello from Presence! Presence is a social network thread formatting and posting tool. #Presence #CSharp #SocialNetwork #Posting #Tool
+ ⏩ 1. Hello from Presence! This is my first thread.
+
+#Presence
    ---
- ⏩ 2. Find out more about Presence, the social formatting library, at: https://instantiator.dev/presence
+ ⏩ 2. A gap between paragraphs starts a new post.
+```
+
+### Format text without a file
+
+`-i` is required here, as there's no file name to go by:
+
+```bash
+echo "Hello from Presence" | Presence.SocialFormat.Console -i MD -n AT -o HR
 ```

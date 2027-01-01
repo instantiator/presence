@@ -124,7 +124,7 @@ public class AccountSettingsTests
     [DataRow("""{ "NEWS": { "AT": { "MaxLength": 301 } } }""", "NEWS.AT.MaxLength isn't valid. Use a whole number, up to 300")]
     [DataRow("""{ "NEWS": { "AT": { "MaxLength": 0 } } }""", "NEWS.AT.MaxLength isn't valid. Use a whole number, up to 300")]
     [DataRow("""{ "NEWS": { "Mastodon": { "MaxLength": "SECRET" } } }""", "NEWS.Mastodon.MaxLength isn't valid. Use a whole number, eg. 500")]
-    [DataRow("""{ "NEWS": { "AT": { "IfImageRefused": "skip" } } }""", "Setting not recognised: NEWS.AT.IfImageRefused. AT accounts accept: AccountName, AppPassword, MaxLength, PostNumbers, Server, TagsOnAllPosts")]
+    [DataRow("""{ "NEWS": { "Mastodon": { "IfImageRefused": "skip" } } }""", "Setting not recognised: NEWS.Mastodon.IfImageRefused. Mastodon accounts accept: AccessToken, MaxLength, PostNumbers, Server, TagsOnAllPosts, Visibility")]
     [DataRow("""{ "NEWS": { "AT": { "TagsOnAllPosts": "SECRET" } } }""", "NEWS.AT.TagsOnAllPosts isn't valid. Use one of: true, false")]
     [DataRow("""{ "NEWS": { "AT": { "TagsOnAllPosts": 1 } } }""", "NEWS.AT.TagsOnAllPosts isn't valid. Use one of: true, false")]
     [DataRow("""{ "NEWS": { "AT": { "PostNumbers": "SECRET" } } }""", "NEWS.AT.PostNumbers isn't valid. Use one of: true, false")]

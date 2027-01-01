@@ -34,9 +34,10 @@ You can:
 
 ## Just want to use the CLI tools?
 
+- [What the CLI tools do](cli/command-line-tools.md), and which to use
 - [How to install the CLI tools](cli/install-cli-tools.md)
 - [How to prepare content](guides/create-with-markdown.md) (in a markdown-like format)
-- [How to post to social networks](cli/presence-posting-console.md)
+- Every option of [the formatting tool](cli/presence-social-format-console.md) and [the posting tool](cli/presence-posting-console.md)
 - [Configuration](guides/configuration.md)
 
 ## Network support
@@ -99,9 +100,10 @@ You can:
 
 ### CLI tools
 
+- [The command line tools](cli/command-line-tools.md): what each is for, and how they work together
 - [Install the Presence CLI tools](cli/install-cli-tools.md)
-- [Using `Presence.SocialFormat.Console`](cli/presence-social-format-console.md)
-- [Using `Presence.Posting.Console`](cli/presence-posting-console.md)
+- [The formatting tool: `Presence.SocialFormat.Console`](cli/presence-social-format-console.md)
+- [The posting tool: `Presence.Posting.Console`](cli/presence-posting-console.md)
 
 ### .NET library and user guides
 
