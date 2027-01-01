@@ -17,7 +17,7 @@ For more information on each network's default configuration, see each `IThreadC
 | `SlackWebhook`  | `SlackThreadComposer`   | [`4000`](#how-slack-counts-characters) | 4                 | 4                     | [Only posts images that are on the web](networks/setup-slack.md) |
 | `Slack`         | `SlackAppThreadComposer` | [`4000`](#how-slack-counts-characters) | 4                 | 4                     | Posts [PNG, JPEG and GIF images](networks/setup-slack.md#images-on-slack), and replies in threads |
 | `Mastodon`      | `MastodonThreadComposer` | [`500`](#how-mastodon-counts-characters) | 4                 | 4                     | Any Mastodon server. Images can usually be [up to 16 MB](networks/setup-mastodon.md#images-on-mastodon) |
-| `DiscordWebhook` | `DiscordThreadComposer` | [`2000`](#how-discord-counts-characters) | 10                | 10                    | [Threads aren't replies yet](https://github.com/instantiator/presence/issues/73), except in a [forum](networks/setup-discord.md#post-to-a-forum) |
+| `DiscordWebhook` | `DiscordThreadComposer` | [`2000`](#how-discord-counts-characters) | 10                | 10                    | Images can usually be [up to 20 MB](networks/setup-discord.md#images-on-discord). [Threads aren't replies yet](https://github.com/instantiator/presence/issues/73), except in a [forum](networks/setup-discord.md#post-to-a-forum) |
 
 ### How Slack counts characters
 

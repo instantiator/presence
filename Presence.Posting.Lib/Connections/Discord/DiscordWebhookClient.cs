@@ -24,6 +24,9 @@ internal sealed class DiscordWebhookClient : IDisposable
     /// <summary>What Discord's error codes are kept as, in <see cref="Exception.Data"/>.</summary>
     private const string CodeKey = "code";
 
+    /// <summary>Where <see cref="Exception.Data"/> says whether the images were the problem.</summary>
+    private const string RefusedImagesKey = "refused images";
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
@@ -95,6 +98,9 @@ internal sealed class DiscordWebhookClient : IDisposable
     /// <summary>Whether Discord refused a message because it had a title, and the webhook doesn't belong to a forum.</summary>
     public static bool IsNotForum(HttpRequestException refusal) => refusal.Data[CodeKey] is 220003;
 
+    /// <summary>Whether Discord refused a message, and so didn't post it, because of its images.</summary>
+    public static bool RefusedImages(HttpRequestException refusal) => refusal.Data[RefusedImagesKey] is true;
+
     public void Dispose() => http.Dispose();
 
     private static string ThreadParameter(string threadId) => $"thread_id={Uri.EscapeDataString(threadId)}";
@@ -148,8 +154,23 @@ internal sealed class DiscordWebhookClient : IDisposable
         var token = address.Split('/')[^1];
         return new HttpRequestException($"Discord refused: {(int)response.StatusCode} {reason.Replace(token, "(webhook)")}", null, response.StatusCode)
         {
-            Data = { [CodeKey] = error?.Code }
+            Data = { [CodeKey] = error?.Code, [RefusedImagesKey] = IsAboutImages(response.StatusCode, error) }
         };
+    }
+
+    /// <summary>
+    /// Whether the images were the problem: they're too big, too many or not valid, or the Discord server can't have files.
+    /// See: https://docs.discord.com/developers/topics/opcodes-and-status-codes#json-json-error-codes
+    /// </summary>
+    private static bool IsAboutImages(HttpStatusCode status, DiscordError? error)
+    {
+        // after a server error, the message may have been posted
+        if (status >= HttpStatusCode.InternalServerError) { return false; }
+
+        return status == HttpStatusCode.RequestEntityTooLarge
+            || error?.Code is 30015 or 40005 or 50045 or 50046 or 50110 or 50123 or 400001
+            // names the part of the message that's wrong, eg. alt text that's too long
+            || (error?.Errors is { ValueKind: JsonValueKind.Object } errors && errors.TryGetProperty("attachments", out _));
     }
 
     /// <summary>What Discord says is wrong, or null if something else answered, such as a proxy.</summary>
