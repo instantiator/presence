@@ -114,8 +114,9 @@
               ]
             },
             "Visibility": {
-              "description": "Who can see posts. public: everyone. quiet-public: everyone, but it's left out of trends and public timelines. followers: only followers, and anyone mentioned. Default: the account's own preference.",
+              "description": "Who can see posts. public: everyone. quiet-public: everyone, but it's left out of trends and public timelines. followers: only followers, and anyone mentioned. Default, or if it's blank: the account's own preference.",
               "enum": [
+                "",
                 "public",
                 "quiet-public",
                 "followers"
@@ -156,8 +157,9 @@
               ]
             },
             "Forum": {
-              "description": "Whether the webhook belongs to a forum. Default: Presence finds out.",
+              "description": "Whether the webhook belongs to a forum. Default, or if it's blank: Presence finds out.",
               "enum": [
+                "",
                 true,
                 false,
                 "true",

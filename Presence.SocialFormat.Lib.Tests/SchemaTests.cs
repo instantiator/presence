@@ -35,12 +35,13 @@ public class SchemaTests
         }
     }
 
+    /// <summary>The schema can also allow a blank, which the tools accept for every setting, as not given.</summary>
     [TestMethod]
     public void Values_AreTheSame()
     {
         foreach (var (network, type, described) in AllSettings())
         {
-            var values = described.TryGetProperty("enum", out var listed) ? listed.EnumerateArray().Select(value => value.ToString().ToLowerInvariant()).Distinct() : [];
+            var values = described.TryGetProperty("enum", out var listed) ? listed.EnumerateArray().Select(value => value.ToString().ToLowerInvariant()).Where(value => value != string.Empty).Distinct() : [];
 
             Assert.AreSequenceEqual(type.Values.Order(), values.Order(), $"{network}.{type.Name}");
         }

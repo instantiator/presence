@@ -5,6 +5,7 @@ Configuration tells Presence which accounts to post to, how to sign in to them, 
 New to Presence? [Post your first thread](getting-started.md) first. This guide is for version 0.4.0 or later of the tools.
 
 - [The simplest example](#the-simplest-example)
+- [Start from an example](#start-from-an-example)
 - [Keep settings and secrets apart](#keep-settings-and-secrets-apart)
 - [Which value wins](#which-value-wins)
 - [Settings](#settings)
@@ -41,6 +42,41 @@ It prints this, and then a summary:
 test> Connected: TEST
 test> (3f2b...): Hello
 ```
+
+## Start from an example
+
+There's an example for each network, with every setting that it has:
+
+| Network | Example |
+| ------- | ------- |
+| `AT` (Bluesky) | [`at.example.json`](https://github.com/instantiator/presence/blob/main/config/at.example.json) |
+| `Mastodon` | [`mastodon.example.json`](https://github.com/instantiator/presence/blob/main/config/mastodon.example.json) |
+| `DiscordWebhook` | [`discordwebhook.example.json`](https://github.com/instantiator/presence/blob/main/config/discordwebhook.example.json) |
+| `Slack` | [`slack.example.json`](https://github.com/instantiator/presence/blob/main/config/slack.example.json) |
+| `SlackWebhook` | [`slackwebhook.example.json`](https://github.com/instantiator/presence/blob/main/config/slackwebhook.example.json) |
+| `Console` | [`console.example.json`](https://github.com/instantiator/presence/blob/main/config/console.example.json) |
+
+1. Save a copy, eg. as `mastodon.json`. Open the link and download it, or use this:
+
+   ```bash
+   curl -fsSL -o mastodon.json https://raw.githubusercontent.com/instantiator/presence/main/config/mastodon.example.json
+   ```
+
+2. Replace each value in `<` and `>` with your own. [Credentials](#credentials) says what each one is, and how to get it.
+3. Give the file to both tools:
+
+   ```bash
+   Presence.SocialFormat.Console -f thread.md -n Mastodon --json-path mastodon.json \
+     | Presence.Posting.Console --json-path mastodon.json
+   ```
+
+   The formatting tool needs it for settings such as `MaxLength`. It never passes on your credentials.
+
+Your copy has secrets in it, so keep it out of Git. If you cloned the Presence repository, put it in `config/`, where Git ignores everything but the examples.
+
+The [other settings](#settings) already have their usual values, so you can change them, remove them or leave them alone. `Visibility` and `Forum` are blank, which is the same as leaving them out.
+
+If you use your copy along with another file, first remove the settings that you don't need from it. Otherwise, its usual values can [override](#which-value-wins) those in the other file.
 
 ## Keep settings and secrets apart
 

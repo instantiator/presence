@@ -38,6 +38,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="..\docs\presence.schema.json" Link="presence.schema.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\config\*.example.json" LinkBase="config" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

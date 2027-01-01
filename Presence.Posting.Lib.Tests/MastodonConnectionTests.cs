@@ -145,10 +145,13 @@ public class MastodonConnectionTests
 
     /// <summary>So that Mastodon uses the account's own default for who sees the post.</summary>
     [TestMethod]
-    public async Task PlainPost_SendsOnlyItsText()
+    [DataRow(null)]
+    [DataRow("")]
+    public async Task PlainPost_SendsOnlyItsText(string? visibility)
     {
         var server = CreateFakeServer();
-        await using var connection = await ConnectAsync(server);
+        await using var connection = new MastodonConnection(CreateFakeAccount(visibility: visibility), server) { Time = new InstantTime() };
+        await connection.ConnectAsync();
 
         await connection.PostAsync(CreatePost());
 

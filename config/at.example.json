@@ -1,0 +1,11 @@
+{
+  "$schema": "https://instantiator.dev/presence/presence.schema.json",
+  "NEWS": {
+    "AT": {
+      "AccountName": "<your account's name, eg. someone.bsky.social>",
+      "AppPassword": "<your app password>",
+      "Server": "bsky.social",
+      "MaxLength": 300
+    }
+  }
+}

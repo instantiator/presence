@@ -1,0 +1,10 @@
+{
+  "$schema": "https://instantiator.dev/presence/presence.schema.json",
+  "NEWS": {
+    "SlackWebhook": {
+      "IncomingWebhookUrl": "<the webhook's address, from Slack>",
+      "MaxLength": 4000,
+      "IfImageRefused": "stop"
+    }
+  }
+}

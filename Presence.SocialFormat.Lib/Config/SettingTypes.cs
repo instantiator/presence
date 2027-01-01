@@ -5,7 +5,7 @@ namespace Presence.SocialFormat.Lib.Config;
 /// <summary>
 /// Every setting that an account can have, with its networks and values.
 ///
-/// To add a setting, add it here, to <c>NetworkCredentialType</c> in Presence.Posting.Lib, and to <c>docs/presence.schema.json</c>.
+/// To add a setting, add it here, to <c>NetworkCredentialType</c> in Presence.Posting.Lib, to <c>docs/presence.schema.json</c>, and to the examples in <c>config/</c>.
 /// Tests check that they agree.
 /// </summary>
 public static class SettingTypes

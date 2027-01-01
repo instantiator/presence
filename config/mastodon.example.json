@@ -1,0 +1,11 @@
+{
+  "$schema": "https://instantiator.dev/presence/presence.schema.json",
+  "NEWS": {
+    "Mastodon": {
+      "Server": "<your server, eg. mastodon.social>",
+      "AccessToken": "<your access token>",
+      "MaxLength": 500,
+      "Visibility": ""
+    }
+  }
+}

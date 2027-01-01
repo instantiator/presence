@@ -1,0 +1,11 @@
+{
+  "$schema": "https://instantiator.dev/presence/presence.schema.json",
+  "NEWS": {
+    "Slack": {
+      "BotToken": "<the app's Bot User OAuth Token>",
+      "Channel": "<the channel's name, eg. announcements>",
+      "MaxLength": 4000,
+      "IfImageRefused": "stop"
+    }
+  }
+}
