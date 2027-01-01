@@ -73,7 +73,7 @@ These take precedence over dev-qual's defaults where they differ.
   - Open it as a draft (`gh pr create --draft`), and leave it so until its independent review (below) is finished.
   - Mark it as ready for review (`gh pr ready <n>`) once the reviewer has made its fixes and the checks pass.
   - When work starts again, eg. on feedback, put it back to draft first (`gh pr ready <n> --undo`), and its issue back to In progress. Mark it as ready again when everything is done and the checks pass.
-  - The session that started the reviewer makes these changes, not the reviewer. Leave the state of anyone else's PR alone.
+  - The session working on the PR makes these changes, never the reviewer. Leave the state of anyone else's PR alone.
 - **Watch every open PR until it is merged or closed.** Run `scripts/watch-prs.sh` in the background at the start of each session, and again whenever you open a PR. It prints a line per event, remembers what it has printed, and exits when no PRs are open.
   - Claude Code: run it with the `Monitor` tool at the maximum timeout, and start it again each time it expires. Don't run a second copy in the same session.
 - **Have every new PR reviewed by an independent agent.** As soon as you open a PR, start a sub-agent with a fresh context. The point is a review without your assumptions, so never use a fork of your own session or the agent that wrote the change.
