@@ -47,6 +47,18 @@ public class ExampleConfigTests
         }
     }
 
+    /// <summary>These don't change how threads look, so <see cref="Defaults_ChangeNothing"/> can't check them.</summary>
+    [TestMethod]
+    [DataRow("Silent", "false")]
+    [DataRow("IfImageRefused", "stop")]
+    public void PostingSettings_HaveTheirDefaults(string name, string expected)
+    {
+        foreach (var network in SettingTypes.All.Single(type => type.Name == name).Networks)
+        {
+            Assert.AreEqual(expected, SettingsIn(network).GetProperty(name).ToString().ToLowerInvariant(), $"{network}");
+        }
+    }
+
     /// <summary>The thread is long enough to need several posts, with tags and numbers, on every network.</summary>
     [TestMethod]
     public void Defaults_ChangeNothing()

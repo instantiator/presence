@@ -74,9 +74,9 @@ There's an example for each network, with every setting that it has:
 
 Your copy has secrets in it, so keep it out of Git. If you cloned the Presence repository, put it in `config/`, where Git ignores everything but the examples.
 
-The [other settings](#settings) already have their usual values, so you can change them, remove them or leave them alone. `Visibility` and `Forum` are blank, which is the same as leaving them out.
+The [other settings](#settings) already have their usual values, so you can change them, remove them or leave them alone. `Visibility` and `Forum` are blank, which counts as not given.
 
-If you use your copy along with another file, first remove the settings that you don't need from it. Otherwise, its usual values can [override](#which-value-wins) those in the other file.
+If you use your copy along with another file, first remove the settings that you don't need from it. Otherwise, its usual values can [override](#which-value-wins) those in the other file. So can a blank: it would turn off `"Visibility": "followers"`, and your posts could be public.
 
 ## Keep settings and secrets apart
 

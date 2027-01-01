@@ -19,9 +19,9 @@ git ls-files -co --exclude-standard -- README.md docs | grep '\.md$' | while IFS
 done
 
 # These are what the posting tool prints, not configuration
-for file in "$TMP"/docs-*.json; do
+for file in "$TMP"/*-line-*.json; do
   if grep -qE '"(Summaries|Notifications)":' "$file"; then rm "$file"; fi
 done
 
 cd "$TMP"
-npx --yes --prefer-offline ajv-cli@5.0.0 validate -s presence.schema.json -d '*.example.json' -d 'docs-*.json'
+npx --yes --prefer-offline ajv-cli@5.0.0 validate -s presence.schema.json -d '*.example.json' -d '*-line-*.json'
