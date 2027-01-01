@@ -134,7 +134,8 @@ This is the same kind of file, with every network in it, and every setting that 
       "TagsOnAllPosts": false,
       "PostNumbers": true,
       "Silent": false,
-      "Forum": false
+      "Forum": false,
+      "IfImageRefused": "stop"
     },
     "Slack": {
       "BotToken": "xoxb-<the rest of the token>",
@@ -231,7 +232,7 @@ All of these are optional.
 | [`Visibility`](#visibility) | `Mastodon` | `public`, `quiet-public`, `followers` | The account's own preference |
 | [`Silent`](#silent) | `DiscordWebhook` | `true`, `false` | `false` |
 | [`Forum`](#forum) | `DiscordWebhook` | `true`, `false` | Presence finds out |
-| [`IfImageRefused`](#ifimagerefused) | `AT`, `Mastodon`, `Slack`, `SlackWebhook`, `Console` | `stop`, `skip` | `stop` |
+| [`IfImageRefused`](#ifimagerefused) | All | `stop`, `skip` | `stop` |
 
 Capital letters don't matter to the tools, in names or in these values. Numbers, `true` and `false` can be in quotes, or not.
 
@@ -335,7 +336,7 @@ These are always errors, even with `skip`:
 - an image that can't be found or read
 - a lost connection, as the post may have been sent, and sending it again could post it twice
 
-`Console` accepts this setting, but never refuses an image. [Discord](https://github.com/instantiator/presence/issues/108) doesn't have it yet.
+`Console` accepts this setting, but never refuses an image.
 
 ## Credentials
 

@@ -37,8 +37,14 @@ To post without notifying anyone, set [`Silent`](../configuration.md#silent). Fo
 - **Links and formatting** work as in Discord: `[the guide](https://example.com)` is a link, and `**bold**` is bold. If a link's text is itself a web address, Discord can't link it, so your post shows the address that it leads to instead.
 - **Hashtags** are ordinary text, as Discord doesn't have them.
 - **Mentions** never notify anyone. `@everyone` is only text.
-- **Images** are attached with their descriptions, up to 10 in each post. They can be files on your computer, or on the web.
+- **Images** are attached with their descriptions, up to 10 in each post. They can be files on your computer, or on the web. See [their limits](#images-on-discord).
 - **Long threads** in a text channel continue as separate messages, numbered `/1`, `/2` and so on. To leave the numbers out, set [`PostNumbers`](../configuration.md#postnumbers) to `false`. A webhook can't reply to a message ([#73](https://github.com/instantiator/presence/issues/73)). In a forum, they stay together in one forum post.
+
+## Images on `Discord`
+
+Each image can be up to 20 MB, or more if the server has been boosted. A whole post can be up to 25 MB.
+
+If Discord refuses a post's images, that's an error, and the thread stops there. To post the rest without them, set [`IfImageRefused`](../configuration.md#ifimagerefused) to `skip`. Discord may not say which image was the problem, so all of that post's images are left out.
 
 ## Post to a forum
 

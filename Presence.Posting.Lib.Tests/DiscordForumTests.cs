@@ -47,8 +47,8 @@ public class DiscordForumTests
         return connection;
     }
 
-    private static CommonPost CreatePost(string text, string? title = null)
-        => new(0, DiscordThreadComposer.DiscordPostRenderRules) { Title = title, Message = [new SocialSnippet(text)] };
+    private static CommonPost CreatePost(string text, string? title = null, params CommonPostImage[] images)
+        => new(0, DiscordThreadComposer.DiscordPostRenderRules) { Title = title, Message = [new SocialSnippet(text)], Images = images };
 
     private static CommonPost[] CreateThread() => [CreatePost("one", "The title"), CreatePost("two"), CreatePost("three")];
 
@@ -166,5 +166,38 @@ public class DiscordForumTests
         Assert.IsTrue(await connection.DeletePostAsync(posted));
 
         Assert.AreEqual($"DELETE {Webhook}/messages/message1?thread_id=forum-post1", $"{server.Requests.Last().Method} {server.Requests.Last().Url}");
+    }
+
+    /// <summary>Discord could check the images or the title first. Either way, only what was wrong is changed.</summary>
+    [TestMethod]
+    [DataRow(null, true, "one+image", "one", "one [The title]")]
+    [DataRow(null, false, "one+image", "one+image [The title]", "one [The title]")]
+    [DataRow("true", true, "one+image [The title]", "one [The title]")]
+    public async Task RefusedImages_AreLeftOut_AndTheForumPostKeepsItsTitle(string? setting, bool imagesFirst, params string[] expected)
+    {
+        var sent = new List<string>();
+        var server = new FakeServer(request =>
+        {
+            if (request.Method != "POST") { return (HttpStatusCode.OK, """{"guild_id":"server"}"""); }
+
+            var hasImage = request.ContentType == "multipart/form-data";
+            var json = hasImage ? DiscordWebhookConnectionTests.ReadJson(request) : request.Json;
+            var hasTitle = json.TryGetProperty("thread_name", out var title);
+            var isReply = request.Url.Contains("thread_id=");
+            sent.Add(json.GetProperty("content").GetString() + (hasImage ? "+image" : "") + (hasTitle ? $" [{title}]" : "") + request.Url[$"{Webhook}?wait=true".Length..]);
+
+            var needsTitle = !hasTitle && !isReply;
+            if (hasImage && (imagesFirst || !needsTitle)) { return (HttpStatusCode.RequestEntityTooLarge, "<html></html>"); }
+            return needsTitle ? Refusal(220001, IsAForum) : (HttpStatusCode.OK, """{"id":"message","channel_id":"forum-post1"}""");
+        });
+        var account = DiscordWebhookConnectionTests.CreateFakeAccount(Webhook, setting, ifImageRefused: "skip");
+        await using var connection = new DiscordWebhookConnection(account, server) { Time = new InstantTime() };
+        await connection.ConnectAsync();
+        var image = new CommonPostImage { SourceUrl = "file:///SampleData/icon.png", AltText = "alt text" };
+
+        var posted = await connection.PostAsync([CreatePost("one", "The title", image), CreatePost("two", null, image)]);
+
+        Assert.AreSequenceEqual([.. expected, "two+image&thread_id=forum-post1", "two&thread_id=forum-post1"], sent);
+        Assert.IsTrue(posted.All(post => post.NetworkReferences["thread_id"] == "forum-post1" && post.Notifications.Count() == 1));
     }
 }
