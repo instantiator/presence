@@ -30,7 +30,8 @@ public static class SettingTypes
         new(MaxLength, Enum.GetValues<SocialNetwork>())
         {
             Description = "The most characters in one post. Longer text continues in the next post. Used when the thread is formatted.",
-            Default = network => $"{UsualLength(network)}"
+            Default = network => $"{UsualLength(network)}",
+            IsForFormatting = true
         },
         new("Visibility", SocialNetwork.Mastodon)
         {

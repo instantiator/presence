@@ -44,7 +44,6 @@ public class AccountSettingsTests
     [DataRow(7)]
     [DataRow(8)]
     [DataRow(9)]
-    [DataRow(10)]
     public void EachSource_OverridesThoseBeforeIt(int strongest)
     {
         // an empty object stands for a source that doesn't mention the setting
@@ -56,14 +55,12 @@ public class AccountSettingsTests
             var variables = new Dictionary<string, string> { [AccountSettings.JsonName] = Json(1) };
             // capital letters make no difference
             if (strongest >= 7) { variables["NEWS_MASTODON_MAXLENGTH"] = "7"; }
-            var settings = new AccountSettings(
+            return new AccountSettings(
                 variables,
                 strongest >= 6 ? Variable("6") : None,
                 paths,
                 [JsonUpTo(4), JsonUpTo(5)],
-                [.. Given(9, "$.NEWS.Mastodon.MaxLength: 9"), .. Given(10, "$.news.mastodon.maxlength: 10")]);
-            if (strongest >= 8) { settings.AddFromThread(Variable("8")); }
-            return settings;
+                [.. Given(8, "$.NEWS.Mastodon.MaxLength: 8"), .. Given(9, "$.news.mastodon.maxlength: 9")]);
         }, JsonUpTo(2), JsonUpTo(3));
 
         Assert.AreEqual($"{strongest}", length);
@@ -201,6 +198,18 @@ public class AccountSettingsTests
         var error = Assert.ThrowsExactly<ArgumentException>(() => settings.AddFromThread(Variable(Secret, name)));
 
         Assert.AreEqual($"The formatted thread has a setting that it can't: {name}. Format it again.", error.Message);
+    }
+
+    /// <summary>So the posting tool can say that it had a different value, as it's too late to use either.</summary>
+    [TestMethod]
+    public void ThreadSettings_ForFormatting_DoNotReplaceWhatWasGiven()
+    {
+        var settings = Read(Json(300));
+
+        settings.AddFromThread(new Dictionary<string, string> { [Name] = "60", ["NEWS_Mastodon_Visibility"] = "followers" });
+
+        Assert.AreEqual("300", settings.All[Name]);
+        Assert.AreEqual("followers", settings.All["NEWS_Mastodon_Visibility"]);
     }
 
     [TestMethod]
