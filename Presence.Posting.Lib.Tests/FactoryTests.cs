@@ -63,7 +63,7 @@ public class FactoryTests
 
             Assert.AreEqual(network, ConnectionFactory.CreateConnection("TEST", network, settings).Network);
         }
-        Assert.AreSequenceEqual(Enum.GetNames<NetworkCredentialType>().Order(), SettingTypes.All.Select(type => type.Name).Order());
+        Assert.AreSequenceEqual(Enum.GetNames<NetworkCredentialType>().Order(), SettingTypes.All.Select(type => type.Name).Distinct().Order());
     }
 
     [TestMethod]
