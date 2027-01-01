@@ -9,7 +9,10 @@ public enum NetworkPostNotificationType
     ImageUpload,
 
     /// <summary>A hashtag that the network won't show as you wrote it.</summary>
-    Hashtag
+    Hashtag,
+
+    /// <summary>A setting that had no effect.</summary>
+    Setting
 }
 
 /// <summary>How much a notification matters.</summary>

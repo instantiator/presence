@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <Compile Include="..\Presence.SocialFormat.Lib.Tests\LocalServer.cs" Link="LocalServer.cs" />
+    <None Include="..\docs\cli\presence-*-console.md" LinkBase="docs" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

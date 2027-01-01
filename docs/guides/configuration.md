@@ -192,9 +192,19 @@ Presence.SocialFormat.Console -f long.md -n Console --json-path long.json --json
 
 It says `"Posts": 4`. The prefix is still `test>`, as only the length was overridden.
 
+There's also a warning, which is expected here:
+
+```text
+Warning: TEST Console: MaxLength is 300 here, but the thread was formatted with 60. It only affects formatting, so to change it, give it to the formatting tool.
+```
+
+The posting tool has only `long.json`, so its length isn't the one that the thread was formatted with. The thread is still posted as it was formatted. To avoid the warning, give the same `--json-parameter` to both tools.
+
 ### Settings go with the thread
 
 The formatting tool passes on the settings that it used, so they still apply when the thread is posted. They win over the posting tool's own, except for its `--json-parameter`. So a post that was meant for followers can't become public because of a variable somewhere else.
+
+Some settings only affect formatting, such as [`MaxLength`](#maxlength). By the time a thread is posted, it's too late for them. So the posting tool warns you if its value isn't the one that the thread was formatted with, wherever it was given. The thread is still posted, as it was formatted. To avoid this, give the same settings to both tools.
 
 **Credentials are never passed on,** as formatted threads are often saved or printed. Give those to the posting tool.
 
@@ -214,7 +224,7 @@ Capital letters don't matter to the tools, in names or in these values. Numbers,
 
 ### `MaxLength`
 
-The most characters in one post. Presence continues longer text in the next post of the thread. **Give this to the formatting tool,** as it changes nothing when posting.
+The most characters in one post. Presence continues longer text in the next post of the thread. **Give this to the formatting tool,** as it changes nothing when posting. The posting tool [warns you](#settings-go-with-the-thread) if it has a different value from the thread's, or if only it has one.
 
 | Network | Usual limit | Can it be higher? |
 | ------- | ----------- | ----------------- |
@@ -307,7 +317,7 @@ An account can be on several networks. It needs the credentials for each.
 
 ## Ways to give configuration
 
-Both tools have the same options:
+Both tools have the same options for this. See also: [what else the tools have in common](../cli/command-line-tools.md#what-they-have-in-common)
 
 | Option | What it takes | Repeat it? |
 | ------ | ------------- | ---------- |
@@ -325,7 +335,6 @@ Both tools have the same options:
 
 - **Never put a secret in `--json-config` or `--json-parameter`.** Other programs can see commands, and your shell keeps a history of them.
 - The `$.` at the start of a path is optional. Names joined by dots are all that it understands, not the rest of JSONPath.
-- If a value starts with `-`, join it with `=`, eg. `--json-path=-odd-name.json`
 
 For GitHub Actions, see [Format and post a thread with GitHub Actions](../gha/format-and-post-with-gha.md#configuration-options).
 
@@ -379,7 +388,7 @@ It prints `presence.json valid`, or what's wrong.
 
 ## What common errors mean
 
-Errors name the setting to look at, but never show its value, in case it's a secret. Nothing is posted until they're fixed, apart from the two below that mention other accounts.
+Errors name the setting to look at, but never show a value that could be a secret. Nothing is posted until they're fixed, apart from those below that say otherwise.
 
 | Error | What to do |
 | ----- | ---------- |
@@ -394,4 +403,6 @@ Errors name the setting to look at, but never show its value, in case it's a sec
 | `Missing credential: NEWS_Mastodon_AccessToken` | The account needs this, and no source had it. Did you forget `--json-path secrets.json`? |
 | `No thread was formatted for Mastodon. Add it to --networks when formatting, or remove this account.` | Add the network to `-n`. Or list only the accounts to use in `PRESENCE_ACCOUNTS`. Other accounts are still posted to. |
 | `Warning: CLUB is in the JSON configuration, but PRESENCE_ACCOUNTS doesn't list it...` | If you meant to post to it, add it to `PRESENCE_ACCOUNTS`. Other accounts are still posted to. |
+| `Warning: NEWS Mastodon: MaxLength only affects formatting, and the thread was formatted without it...` | Next time, give the setting to the formatting tool, or give both tools the same file. This thread was posted without it. |
+| `Warning: NEWS Mastodon: MaxLength is 500 here, but the thread was formatted with 300...` | If you meant to use 300 for this thread, there's nothing to do. Otherwise, next time, give both tools the same value. |
 | `The formatted thread has a setting that it can't: ...` | The thread was changed after it was formatted. Format it again. |
