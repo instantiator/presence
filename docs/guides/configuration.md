@@ -113,7 +113,8 @@ This is the same kind of file, with every network in it, and every setting that 
       "AppPassword": "<an app password>",
       "Server": "bsky.social",
       "MaxLength": 300,
-      "TagsOnAllPosts": false
+      "TagsOnAllPosts": false,
+      "IfImageRefused": "stop"
     },
     "Mastodon": {
       "Server": "mastodon.social",
@@ -222,7 +223,7 @@ All of these are optional.
 | [`Visibility`](#visibility) | `Mastodon` | `public`, `quiet-public`, `followers` | The account's own preference |
 | [`Silent`](#silent) | `DiscordWebhook` | `true`, `false` | `false` |
 | [`Forum`](#forum) | `DiscordWebhook` | `true`, `false` | Presence finds out |
-| [`IfImageRefused`](#ifimagerefused) | `Slack`, `SlackWebhook`, `Console` | `stop`, `skip` | `stop` |
+| [`IfImageRefused`](#ifimagerefused) | `AT`, `Slack`, `SlackWebhook`, `Console` | `stop`, `skip` | `stop` |
 
 Capital letters don't matter to the tools, in names or in these values. Numbers, `true` and `false` can be in quotes, or not.
 
@@ -305,10 +306,11 @@ If the network refuses the whole post because of its images, `skip` leaves them 
 These are always errors, even with `skip`:
 
 - a post with nothing but images
+- extra images in a post of their own, marked `(continued...)`, if none of them can be posted. The posts before it have been sent
 - an image that can't be found or read
 - a lost connection, as the post may have been sent, and sending it again could post it twice
 
-`Console` accepts this setting, but never refuses an image. The other networks don't have it yet: [Bluesky](https://github.com/instantiator/presence/issues/106), [Mastodon](https://github.com/instantiator/presence/issues/107) and [Discord](https://github.com/instantiator/presence/issues/108).
+`Console` accepts this setting, but never refuses an image. The other networks don't have it yet: [Mastodon](https://github.com/instantiator/presence/issues/107) and [Discord](https://github.com/instantiator/presence/issues/108).
 
 ## Credentials
 
@@ -335,7 +337,7 @@ An account can be on several networks. It needs the credentials for each.
 
 ## Ways to give configuration
 
-Both tools have the same options:
+Both tools have the same options for this. See also: [what else the tools have in common](../cli/command-line-tools.md#what-they-have-in-common)
 
 | Option | What it takes | Repeat it? |
 | ------ | ------------- | ---------- |
@@ -353,7 +355,6 @@ Both tools have the same options:
 
 - **Never put a secret in `--json-config` or `--json-parameter`.** Other programs can see commands, and your shell keeps a history of them.
 - The `$.` at the start of a path is optional. Names joined by dots are all that it understands, not the rest of JSONPath.
-- If a value starts with `-`, join it with `=`, eg. `--json-path=-odd-name.json`
 
 For GitHub Actions, see [Format and post a thread with GitHub Actions](../gha/format-and-post-with-gha.md#configuration-options).
 
