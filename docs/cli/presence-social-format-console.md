@@ -22,7 +22,7 @@ Only `--networks` is required.
 | `--help` | Prints the options | | `--help` |
 | `--version` | Prints the tool's version | | `--version` |
 
-You don't need any settings to format a thread. Two of them change how it's divided: an account with its own [`MaxLength`](../guides/configuration.md#maxlength) or [`TagsOnAllPosts`](../guides/configuration.md#tagsonallposts) gets a thread of its own, as well as the usual one for its network. You can also give settings [with variables](../guides/configuration.md#variables-and-env-files). [Configuration](../guides/configuration.md) describes each setting, and [which wins](../guides/configuration.md#which-value-wins) if you give it twice.
+You don't need any settings to format a thread. Three of them change how it's divided: an account with its own [`MaxLength`](../guides/configuration.md#maxlength), [`TagsOnAllPosts`](../guides/configuration.md#tagsonallposts) or [`PostNumbers`](../guides/configuration.md#postnumbers) gets a thread of its own, as well as the usual one for its network. You can also give settings [with variables](../guides/configuration.md#variables-and-env-files). [Configuration](../guides/configuration.md) describes each setting, and [which wins](../guides/configuration.md#which-value-wins) if you give it twice.
 
 ## Networks
 

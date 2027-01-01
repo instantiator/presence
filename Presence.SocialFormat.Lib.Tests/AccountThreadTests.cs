@@ -1,3 +1,4 @@
+using System.Globalization;
 using Presence.SocialFormat.Lib.Config;
 using Presence.SocialFormat.Lib.Constants;
 using Presence.SocialFormat.Lib.DTO;
@@ -88,6 +89,84 @@ public class AccountThreadTests
         Assert.IsFalse(response.FullSuccess);
         Assert.AreEqual("Insufficient space for text in post 1. Use fewer or shorter tags, or a higher MaxLength if the network allows it.",
             response.ThreadFor("NEWS", SocialNetwork.Mastodon)!.ExceptionMessage);
+    }
+
+    private static List<string> Texts(ThreadCompositionResponse response, string account, SocialNetwork network)
+        => response.ThreadFor(account, network)!.Posts.Select(post => post.ComposeText()).ToList();
+
+    /// <summary>NEWS has no numbers on each network, and CLUB and OTHER have them in the network's usual place.</summary>
+    [TestMethod]
+    [DataRow(SocialNetwork.AT, "^{0}\\. (twelve|chars) ")]
+    [DataRow(SocialNetwork.Mastodon, "^{0}\\. (twelve|chars) ")]
+    [DataRow(SocialNetwork.Console, "^{0}\\. (twelve|chars) ")]
+    [DataRow(SocialNetwork.DiscordWebhook, " (twelve|chars) /{0}$")]
+    [DataRow(SocialNetwork.Slack, " (twelve|chars) /{0}$")]
+    [DataRow(SocialNetwork.SlackWebhook, " (twelve|chars) /{0}$")]
+    public void AccountsOnOneNetwork_CanHavePostsWithNumbers_OrWithout(SocialNetwork network, string numbered)
+    {
+        var settings = Read($$$"""{ "NEWS": { "{{{network}}}": { "PostNumbers": "False" } }, "CLUB": { "{{{network}}}": { "PostNumbers": true } } }""");
+
+        var response = CreateBuilder(network).WithMessage(new SocialSnippet(string.Join(' ', Enumerable.Repeat("twelve chars", 700)))).WithSettings(settings).Build();
+
+        Assert.IsTrue(response.FullSuccess);
+        var (without, with) = (Texts(response, "NEWS", network), Texts(response, "CLUB", network));
+        Assert.IsGreaterThan(1, without.Count);
+        foreach (var text in without) { Assert.MatchesRegex("^(twelve|chars)( twelve| chars)*$", text); }
+        for (var i = 0; i < with.Count; i++) { Assert.MatchesRegex(string.Format(CultureInfo.InvariantCulture, numbered, i + 1), with[i]); }
+        Assert.AreSequenceEqual(Texts(response, "OTHER", network), with);
+    }
+
+    [TestMethod]
+    [DataRow("true")]
+    [DataRow("false")]
+    public void SinglePost_IsNeverNumbered(string postNumbers)
+    {
+        var settings = Read($$"""{ "NEWS": { "Mastodon": { "PostNumbers": {{postNumbers}} } } }""");
+
+        var response = new ThreadBuilder(SocialNetwork.Mastodon).WithMessage(new SocialSnippet("Hello")).WithSettings(settings).Build();
+
+        Assert.AreSequenceEqual(["Hello"], Texts(response, "NEWS", SocialNetwork.Mastodon));
+    }
+
+    [TestMethod]
+    public void BlankPostNumbers_CountsAsNotGiven()
+        => Assert.IsNull(CreateBuilder(SocialNetwork.Mastodon).WithSettings(Read("""{ "NEWS": { "Mastodon": { "PostNumbers": " " } } }""")).Build().AccountThreads);
+
+    /// <summary>A word that fills two posts exactly needs a third if they're numbered.</summary>
+    [TestMethod]
+    public void WithoutPostNumbers_TextUsesTheWholePost()
+    {
+        var settings = Read("""{ "NEWS": { "Mastodon": { "PostNumbers": false, "MaxLength": 200 } }, "CLUB": { "Mastodon": { "MaxLength": 200 } } }""");
+
+        var response = new ThreadBuilder(SocialNetwork.Mastodon).WithMessage(new SocialSnippet(new string('x', 400))).WithSettings(settings).Build();
+
+        Assert.AreSequenceEqual([200, 200], response.ThreadFor("NEWS", SocialNetwork.Mastodon)!.Posts.Select(post => post.Length));
+        Assert.AreEqual(3, Count(response, "CLUB"));
+    }
+
+    [TestMethod]
+    [DataRow(SocialNetwork.Mastodon)]
+    [DataRow(SocialNetwork.SlackWebhook)]
+    public void PostNumbers_WorksWithMaxLengthAndTagsOnAllPosts(SocialNetwork network)
+    {
+        var settings = Read($$$"""{ "NEWS": { "{{{network}}}": { "PostNumbers": false, "MaxLength": 200, "TagsOnAllPosts": true } } }""");
+
+        var response = CreateTaggedBuilder(network).WithSettings(settings).Build();
+
+        Assert.IsTrue(response.FullSuccess);
+        Assert.IsTrue(response.ThreadFor("NEWS", network)!.Posts.All(post => post.Length <= 200));
+        foreach (var text in Texts(response, "NEWS", network)) { Assert.MatchesRegex(@"^(twelve|chars)( twelve| chars)*(\n\n| )#news$", text); }
+    }
+
+    [TestMethod]
+    public void WithoutPostNumbers_PostsForExtraImagesStillSayTheyContinue()
+    {
+        var images = Enumerable.Range(1, 9).Select(i => new SocialSnippet($"Image {i}", SnippetType.Image, $"https://example.com/{i}.png"));
+        var settings = Read("""{ "NEWS": { "Mastodon": { "PostNumbers": false } } }""");
+
+        var response = new ThreadBuilder(SocialNetwork.Mastodon).WithMessage(new SocialSnippet("Pictures")).WithMessages(images).WithSettings(settings).Build();
+
+        Assert.AreSequenceEqual(["Pictures", "(continued...)", "(continued...)"], Texts(response, "NEWS", SocialNetwork.Mastodon));
     }
 
     [TestMethod]

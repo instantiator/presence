@@ -16,6 +16,9 @@ public static class SettingTypes
     /// <summary>Whether every post has the thread's tags, or only the first.</summary>
     public const string TagsOnAllPosts = "TagsOnAllPosts";
 
+    /// <summary>Whether the posts of a thread are numbered.</summary>
+    public const string PostNumbers = "PostNumbers";
+
     private static readonly string[] TrueOrFalse = ["true", "false"];
 
     private static readonly string[] StopOrSkip = ["stop", "skip"];
@@ -40,6 +43,13 @@ public static class SettingTypes
         {
             Description = "true: put the thread's tags on every post, so each has less room for text. false: only on the first post. Used when the thread is formatted.",
             Default = network => ComposerFactory.ForNetwork(network).ThreadRules.TagsOnAllPosts ? "true" : "false",
+            Values = TrueOrFalse,
+            IsForFormatting = true
+        },
+        new(PostNumbers, Enum.GetValues<SocialNetwork>())
+        {
+            Description = "true: number the posts of a thread. false: leave the numbers out, so each post has a little more room for text. A single post is never numbered. Used when the thread is formatted.",
+            Default = network => ComposerFactory.ForNetwork(network).ThreadRules is { PostCounterPrefix: true } or { PostCounterSuffix: true } ? "true" : "false",
             Values = TrueOrFalse,
             IsForFormatting = true
         },

@@ -173,14 +173,15 @@ public class AccountSettingsTests
     }
 
     [TestMethod]
-    [DataRow("""{ "NEWS": { "Mastodon": { "Visiblity": "SECRET" } } }""", "Setting not recognised: NEWS.Mastodon.Visiblity. Mastodon accounts accept: AccessToken, IfImageRefused, MaxLength, Server, TagsOnAllPosts, Visibility")]
+    [DataRow("""{ "NEWS": { "Mastodon": { "Visiblity": "SECRET" } } }""", "Setting not recognised: NEWS.Mastodon.Visiblity. Mastodon accounts accept: AccessToken, IfImageRefused, MaxLength, PostNumbers, Server, TagsOnAllPosts, Visibility")]
     [DataRow("""{ "NEWS": { "Mastodon": { "Visibility": "SECRET" } } }""", "NEWS.Mastodon.Visibility isn't valid. Use one of: public, quiet-public, followers")]
     [DataRow("""{ "NEWS": { "AT": { "MaxLength": 301 } } }""", "NEWS.AT.MaxLength isn't valid. Use a whole number, up to 300")]
     [DataRow("""{ "NEWS": { "AT": { "MaxLength": 0 } } }""", "NEWS.AT.MaxLength isn't valid. Use a whole number, up to 300")]
     [DataRow("""{ "NEWS": { "Mastodon": { "MaxLength": "SECRET" } } }""", "NEWS.Mastodon.MaxLength isn't valid. Use a whole number, eg. 500")]
-    [DataRow("""{ "NEWS": { "AT": { "Forum": "true" } } }""", "Setting not recognised: NEWS.AT.Forum. AT accounts accept: AccountName, AppPassword, IfImageRefused, MaxLength, Server, TagsOnAllPosts")]
+    [DataRow("""{ "NEWS": { "AT": { "Forum": "true" } } }""", "Setting not recognised: NEWS.AT.Forum. AT accounts accept: AccountName, AppPassword, IfImageRefused, MaxLength, PostNumbers, Server, TagsOnAllPosts")]
     [DataRow("""{ "NEWS": { "AT": { "TagsOnAllPosts": "SECRET" } } }""", "NEWS.AT.TagsOnAllPosts isn't valid. Use one of: true, false")]
     [DataRow("""{ "NEWS": { "AT": { "TagsOnAllPosts": 1 } } }""", "NEWS.AT.TagsOnAllPosts isn't valid. Use one of: true, false")]
+    [DataRow("""{ "NEWS": { "AT": { "PostNumbers": "SECRET" } } }""", "NEWS.AT.PostNumbers isn't valid. Use one of: true, false")]
     [DataRow("""{ "NEWS": { "Mastdon": { "Server": "SECRET" } } }""", "Network not recognised: NEWS.Mastdon. Use one of: Console, AT, SlackWebhook, Mastodon, DiscordWebhook, Slack")]
     [DataRow("""{ "NEWS": { "3": { "Server": "SECRET" } } }""", "Network not recognised: NEWS.3. Use one of: Console, AT, SlackWebhook, Mastodon, DiscordWebhook, Slack")]
     [DataRow("""{ "NEWS": { "Mastodon": "SECRET" } }""", """NEWS.Mastodon should hold settings, eg. { "MaxLength": 300 }""")]
