@@ -53,7 +53,7 @@ public class ExampleConfigTests
     [DataRow("IfImageRefused", "stop")]
     public void PostingSettings_HaveTheirDefaults(string name, string expected)
     {
-        foreach (var network in SettingTypes.All.Single(type => type.Name == name).Networks)
+        foreach (var network in Networks.Where(network => SettingTypes.Find(network, name) != null))
         {
             Assert.AreEqual(expected, SettingsIn(network).GetProperty(name).ToString().ToLowerInvariant(), $"{network}");
         }
