@@ -2,7 +2,7 @@
 
 Configuration tells Presence which accounts to post to, how to sign in to them, and how you'd like your posts to look.
 
-New to Presence? [Post your first thread](getting-started.md) first.
+New to Presence? [Post your first thread](getting-started.md) first. This guide is for version 0.4.0 or later of the tools.
 
 - [The simplest example](#the-simplest-example)
 - [Keep settings and secrets apart](#keep-settings-and-secrets-apart)
@@ -375,7 +375,7 @@ It prints `presence.json valid`, or what's wrong.
 
 ## What common errors mean
 
-Errors name the setting to look at, but never show its value, in case it's a secret. Nothing is posted until all of these are fixed.
+Errors name the setting to look at, but never show its value, in case it's a secret. Nothing is posted until they're fixed, apart from the two below that mention other accounts.
 
 | Error | What to do |
 | ----- | ---------- |
@@ -389,5 +389,5 @@ Errors name the setting to look at, but never show its value, in case it's a sec
 | `No credentials found for account: CLUB...` | `PRESENCE_ACCOUNTS` lists an account that isn't configured. Check its spelling. |
 | `Missing credential: NEWS_Mastodon_AccessToken` | The account needs this, and no source had it. Did you forget `--json-path secrets.json`? |
 | `No thread was formatted for Mastodon. Add it to --networks when formatting, or remove this account.` | Add the network to `-n`. Or list only the accounts to use in `PRESENCE_ACCOUNTS`. Other accounts are still posted to. |
-| `Warning: CLUB is in the JSON configuration, but PRESENCE_ACCOUNTS doesn't list it...` | If you meant to post to it, add it to `PRESENCE_ACCOUNTS`. |
+| `Warning: CLUB is in the JSON configuration, but PRESENCE_ACCOUNTS doesn't list it...` | If you meant to post to it, add it to `PRESENCE_ACCOUNTS`. Other accounts are still posted to. |
 | `The formatted thread has a setting that it can't: ...` | The thread was changed after it was formatted. Format it again. |

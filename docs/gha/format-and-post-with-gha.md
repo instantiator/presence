@@ -1,5 +1,7 @@
 # Format and post a thread with GitHub Actions
 
+<!-- Without this, GitHub Pages would remove the GitHub Actions expressions from this page. {% raw %} -->
+
 This process is split into two steps, each served by a different GitHub Action:
 
 1. `instantiator/presence/format-thread` - formats thread content for each social network specified
@@ -122,11 +124,11 @@ For more than one file, put each on its own line. Later files win:
       overrides.json
 ```
 
-`config-path`, and `config` for `format-thread`, need version 0.4.0 or later of the tools.
+This needs version 0.4.0 or later of the tools. Earlier versions of `post-thread` only accept `config` with [long names](../guides/configuration.md#variables-and-env-files), eg. `"NEWS_Mastodon_AccessToken"`, along with `PRESENCE_ACCOUNTS`, and then ignore any variables.
 
 #### 2. Everything in the workflow, as JSON
 
-Use `config` by itself:
+Use `config` by itself. This layout also needs version 0.4.0 or later:
 
 ```yaml
 with:
@@ -172,3 +174,5 @@ with:
 The step still fails if any account does. Running it again would post a second time to the accounts that worked.
 
 This needs version 0.4.0 or later of the tools. Earlier versions always post to the accounts that can connect, and refuse this option.
+
+<!-- {% endraw %} -->
