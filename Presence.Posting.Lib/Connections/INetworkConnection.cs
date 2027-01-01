@@ -38,11 +38,11 @@ public interface INetworkConnection : IAsyncDisposable
     /// Some networks wait to send a post again after a failure. Cancelling stops that wait, and the error says that the post may have arrived.
     /// </summary>
     /// <param name="post">The post, composed with the rules for this network.</param>
-    /// <param name="replyTo">A post on the same network to reply to. Leave out to start a new thread. Webhooks ignore this.</param>
+    /// <param name="replyTo">A post on the same network to reply to. Leave out to start a new thread. Webhooks ignore this, except in a Discord forum.</param>
     /// <param name="cancellationToken">Stops waiting, or uploading images.</param>
     /// <returns>Identifies the post on the network.</returns>
     /// <exception cref="InvalidOperationException">You haven't connected.</exception>
-    /// <exception cref="ArgumentException">An image can't be found, or a link has no address.</exception>
+    /// <exception cref="ArgumentException">An image can't be found, a link has no address, or a post that needs a title has none.</exception>
     /// <exception cref="HttpRequestException">The network couldn't be reached, or refused the post.</exception>
     public Task<INetworkPostReference> PostAsync(CommonPost post, INetworkPostReference? replyTo = default, CancellationToken cancellationToken = default);
 

@@ -29,5 +29,8 @@ public enum NetworkCredentialType
     BotToken,
 
     /// <summary>The Slack channel to post in: its name, or its ID if it's private.</summary>
-    Channel
+    Channel,
+
+    /// <summary>Whether a Discord webhook belongs to a forum: <c>true</c> or <c>false</c>. Leave out for Presence to find out.</summary>
+    Forum
 }

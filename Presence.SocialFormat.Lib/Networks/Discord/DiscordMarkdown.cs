@@ -9,6 +9,9 @@ namespace Presence.SocialFormat.Lib.Networks.Discord;
 /// </summary>
 public static partial class DiscordMarkdown
 {
+    /// <summary>The greatest length of the title of a thread in a forum.</summary>
+    private const int MaxTitleLength = 100;
+
     /// <summary>The post's text, with its links kept. Formatting such as <c>**bold**</c> is left for Discord to apply.</summary>
     /// <exception cref="ArgumentException">A link has no text or address.</exception>
     public static string Compose(CommonPost post)
@@ -20,6 +23,14 @@ public static partial class DiscordMarkdown
             text.RequireText("Link text");
         }
         return string.Concat(parts.Select(part => Write(part.Snippet, part.Text)));
+    }
+
+    /// <summary>The post's title, cut at a whole word if it's longer than Discord allows.</summary>
+    /// <exception cref="ArgumentException">The post has no title.</exception>
+    public static string ComposeTitle(CommonPost post)
+    {
+        post.Title.RequireText("The title of a post that starts a thread in a forum");
+        return new SocialSnippet(post.Title.Trim()).Truncate(MaxTitleLength, DiscordThreadComposer.DiscordPostRenderRules).Text ?? string.Empty;
     }
 
     /// <summary>The length of one part of a post as it's sent, for <see cref="PostRenderRules.CountLength"/>.</summary>

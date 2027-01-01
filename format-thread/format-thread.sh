@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Formats a thread for the format-thread action, which gives its inputs as variables:
-# NETWORKS, INPUT_FILE, INPUT_CONTENT, INPUT_FORMAT and OUTPUT_FORMAT.
+# NETWORKS, INPUT_FILE, INPUT_CONTENT, INPUT_FORMAT, OUTPUT_FORMAT and TITLE.
 set -euo pipefail
 
 fail() {
@@ -16,6 +16,10 @@ OPTIONS=(--networks "$NETWORKS")
 if [ -n "$INPUT_FILE" ]; then OPTIONS+=(--input-file "$INPUT_FILE"); fi
 if [ -n "$INPUT_FORMAT" ]; then OPTIONS+=(--input-format "$INPUT_FORMAT"); fi
 if [ -n "$OUTPUT_FORMAT" ]; then OPTIONS+=(--output-format "$OUTPUT_FORMAT"); fi
+# The tool refuses a title that has line breaks, or begins with a space
+TITLE="$(tr -s '[:space:]' ' ' <<<"$TITLE" | sed 's/^ //; s/ $//')"
+# Versions before 0.4.0 refuse this option, so only pass it when asked. With =, a title can begin with a dash.
+if [ -n "$TITLE" ]; then OPTIONS+=("--title=$TITLE"); fi
 
 # Without an input file, the tool reads the content from stdin. If it fails, still pass on what it printed.
 SUCCESS=true

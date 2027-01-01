@@ -50,7 +50,7 @@ jobs:
       - name: Run integration tests
         run: ./scripts/run-integration-tests.sh
         env:
-          PRESENCE_ACCOUNTS: TEST0,TEST1,TEST2,TEST3,TEST4
+          PRESENCE_ACCOUNTS: TEST0,TEST1,TEST2,TEST3,TEST4,TEST5
           TEST0_Console_PrintPrefix: ${{ secrets.TEST0_Console_PrintPrefix }}
           TEST1_AT_AccountName: ${{ secrets.TEST1_AT_AccountName }}
           TEST1_AT_AppPassword: ${{ secrets.TEST1_AT_AppPassword }}
@@ -60,3 +60,4 @@ jobs:
           TEST3_Mastodon_Server: mastodon.social
           TEST3_Mastodon_AccessToken: ${{ secrets.TEST3_Mastodon_AccessToken }}
           TEST4_DiscordWebhook_IncomingWebhookUrl: ${{ secrets.TEST4_DiscordWebhook_IncomingWebhookUrl }}
+          TEST5_DiscordWebhook_IncomingWebhookUrl: ${{ secrets.TEST5_DiscordWebhook_IncomingWebhookUrl }}

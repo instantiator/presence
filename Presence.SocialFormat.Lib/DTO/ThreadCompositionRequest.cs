@@ -6,6 +6,9 @@ namespace Presence.SocialFormat.Lib.DTO;
 /// <summary>What to say in a thread, before it is composed for any social network.</summary>
 public class ThreadCompositionRequest
 {
+    /// <summary>A title, for networks that need one, such as a Discord forum. Leave out to use the first sentence.</summary>
+    public string? Title { get; set; }
+
     /// <summary>The text, links and images of the thread, in order. A <see cref="SnippetType.Break"/> starts a new post.</summary>
     public IEnumerable<SocialSnippet> Message { get; set; } = new List<SocialSnippet>();
 

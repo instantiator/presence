@@ -18,9 +18,23 @@ public class MarkdownFormatParser : IFormatParser
     /// <summary>A tag, a web address, an opening bracket or quote before a web address, or else anything up to the next space.</summary>
     private static readonly Regex Word = new($@"{RegexConstants.TagRegex}|{RegexConstants.WebAddressRegex}|[(\[<'""‘“*]+(?=(?i:https?)://)|\S[^ ]*");
 
+    /// <summary>Settings at the very start of the markdown, between two lines of <c>---</c>.</summary>
+    private static readonly Regex FrontMatter = new(@"^---[ \t]*\r?\n(.*\n)*?---[ \t]*(\r?\n|$)");
+
+    /// <summary>The title in front matter, with or without quotes.</summary>
+    private static readonly Regex FrontMatterTitle = new(@"^title[ \t]*:[ \t]*(?<quote>[""']?)(?<title>.*?)\k<quote>[ \t]*\r?$", RegexOptions.Multiline | RegexOptions.IgnoreCase);
+
+    /// <summary>A title in front matter that continues on the next line, or uses YAML's <c>&gt;</c> or <c>|</c> to say that it will.</summary>
+    private static readonly Regex LongFrontMatterTitle = new(@"^title[ \t]*:[ \t]*([|>][-+\d]*[ \t]*\r?$|.*\n[ \t]+\S)", RegexOptions.Multiline | RegexOptions.IgnoreCase);
+
+    /// <summary>A main heading, if nothing comes before it.</summary>
+    private static readonly Regex OpeningHeading = new(@"^\s*#[ \t]+(?<title>.+)");
+
     /// <summary>
-    /// Reads a thread's message and its tags.
+    /// Reads a thread's title, message and tags.
     /// <list type="bullet">
+    /// <item>The title is from the front matter, or else a <c># heading</c> at the top, which also stays in the message.</item>
+    /// <item>Front matter isn't part of the message.</item>
     /// <item>A blank line starts a new post.</item>
     /// <item><c>#tag</c> adds a tag to the thread, wherever it's written.</item>
     /// <item><c>[text](address)</c> is a link, and so is a web address by itself.</item>
@@ -29,14 +43,32 @@ public class MarkdownFormatParser : IFormatParser
     /// </list>
     /// </summary>
     /// <param name="text">The markdown. If it's empty, so is the request.</param>
+    /// <exception cref="FormatException">The title in the front matter is on more than one line.</exception>
     public ThreadCompositionRequest ToRequest(string text)
     {
-        var snippets = text.Split('\n').SelectMany(ToSnippets).ToList();
+        // standard input can begin with a byte order mark, which would hide the front matter
+        text = text.TrimStart('\uFEFF');
+        var frontMatter = FrontMatter.Match(text).Value;
+        var content = text[frontMatter.Length..];
+        var snippets = content.Split('\n').SelectMany(ToSnippets).ToList();
         return new ThreadCompositionRequest
         {
+            Title = FindTitle(frontMatter, content),
             Message = snippets.Where(s => s.SnippetType != SnippetType.Tag).ToList(),
             Tags = snippets.Where(s => s.SnippetType == SnippetType.Tag).ToList()
         };
+    }
+
+    /// <returns>The title, or null if neither place has one.</returns>
+    private static string? FindTitle(string frontMatter, string content)
+    {
+        if (LongFrontMatterTitle.IsMatch(frontMatter)) { throw new FormatException("The title in the front matter has to be on one line, eg. title: Version 2 is out"); }
+
+        var title = FrontMatterTitle.Match(frontMatter).Groups["title"].Value;
+        if (!string.IsNullOrWhiteSpace(title)) { return title; }
+
+        var heading = OpeningHeading.Match(content);
+        return heading.Success ? LinkOrImage.Replace(heading.Groups["title"].Value, "${text}") : null;
     }
 
     /// <summary>

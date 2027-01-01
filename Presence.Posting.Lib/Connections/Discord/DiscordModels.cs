@@ -7,7 +7,10 @@ namespace Presence.Posting.Lib.Connections.Discord;
 internal sealed record DiscordWebhook(string GuildId);
 
 /// <summary>A message to send. It needs text or an attachment, but not both.</summary>
-internal sealed record DiscordMessage(string? Content, IReadOnlyList<DiscordAttachment>? Attachments)
+/// <param name="Content">The text.</param>
+/// <param name="Attachments">Describes the images.</param>
+/// <param name="ThreadName">The title of the forum post to start. Discord refuses this in an ordinary channel.</param>
+internal sealed record DiscordMessage(string? Content, IReadOnlyList<DiscordAttachment>? Attachments, string? ThreadName = null)
 {
     /// <summary>Stops text such as <c>@everyone</c> from notifying anyone. It still shows.</summary>
     public DiscordMentions AllowedMentions { get; } = new([]);
@@ -22,10 +25,13 @@ internal sealed record DiscordMentions(IReadOnlyList<string> Parse);
 internal sealed record DiscordAttachment(int Id, string Description);
 
 /// <summary>A message that was sent.</summary>
+/// <param name="Id">Discord's id for the message.</param>
+/// <param name="ChannelId">Where it is. In a forum, that's the forum post.</param>
 internal sealed record DiscordSentMessage(string Id, string ChannelId);
 
 /// <summary>Why Discord refused a request.</summary>
+/// <param name="Code">Discord's number for the reason.</param>
 /// <param name="Message">The reason.</param>
 /// <param name="Errors">What's wrong with each part of the message.</param>
 /// <param name="RetryAfter">How many seconds to wait, after too many requests.</param>
-internal sealed record DiscordError(string? Message, JsonElement? Errors, double? RetryAfter);
+internal sealed record DiscordError(int? Code, string? Message, JsonElement? Errors, double? RetryAfter);

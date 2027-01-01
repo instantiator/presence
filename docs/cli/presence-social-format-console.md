@@ -21,6 +21,7 @@ The prebuilt binary is either `Presence.SocialFormat.Console` (Mac OS or Linux),
 - Input formats accepted are:
   - `-i JSON` - a JSON-formatted [`ThreadCompositionRequest`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/DTO/ThreadCompositionRequest.cs) describing the content
   - `-i MD` - a [pseudo-markdown](https://instantiator.dev/presence/guides/create-with-markdown.html) formatted file describing the content
+- A title may be given with the `-t` / `--title` parameter, for networks that need one, such as a Discord forum. Without it, the title comes from [the content](../guides/create-with-markdown.md#titles)
 - Networks may be specified with the `-n` / `--networks` parameter
 - Provide networks as a comma-separated list of network codes, each listed only once
 - Supported networks are listed in the `--help` text, or see: [Network specific configuration](../guides/network-specifics.md)
@@ -30,7 +31,7 @@ Examples of supported networks are:
 - `Console` - the 'Console' network (prints to console, useful for testing)
 - `AT` - an AT-network (ie. BlueSky)
 - `Mastodon` - a Mastodon server
-- `DiscordWebhook` - a Discord channel
+- `DiscordWebhook` - a Discord channel or forum
 - `Slack` - a Slack channel, through a Slack app
 
 ### Outputs

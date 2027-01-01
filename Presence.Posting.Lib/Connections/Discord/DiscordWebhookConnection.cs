@@ -6,12 +6,19 @@ using Presence.SocialFormat.Lib.Post;
 
 namespace Presence.Posting.Lib.Connections.Discord;
 
-/// <summary>Posts to a Discord channel through a webhook.</summary>
+/// <summary>
+/// Posts to a Discord channel through a webhook.
+///
+/// If the channel is a forum, each thread starts a forum post there, with a title, and the rest of the thread goes inside it.
+/// </summary>
 public partial class DiscordWebhookConnection : AbstractNetworkConnection
 {
     private readonly HttpMessageHandler? handler;
     private DiscordWebhookClient? client;
     private DiscordWebhook? webhook;
+
+    /// <summary>Whether the settings say that the channel is a forum, or null if they don't say.</summary>
+    private bool? forum;
 
     /// <summary>Creates a connection. It doesn't connect until you ask it to.</summary>
     public DiscordWebhookConnection(DiscordWebhookAccount account) : this(account, null)
@@ -46,9 +53,20 @@ public partial class DiscordWebhookConnection : AbstractNetworkConnection
             throw new ArgumentException($"Invalid credential: {NetworkCredentialType.IncomingWebhookUrl}. It should be the address copied from Discord, eg. https://discord.com/api/webhooks/<id>/<token>");
         }
 
+        account.TryGetValue(NetworkCredentialType.Forum, out var forumSetting);
+        forum = ReadForum(forumSetting);
         client = new DiscordWebhookClient(address, Time, handler);
         webhook = await client.CheckAsync(cancellationToken);
         return Connected;
+    }
+
+    /// <summary>The name of the setting for <see cref="forum"/>, for errors.</summary>
+    private string ForumSetting => $"{Prefix}_{Network}_{NetworkCredentialType.Forum}";
+
+    private bool? ReadForum(string? setting)
+    {
+        if (string.IsNullOrWhiteSpace(setting)) { return null; }
+        return bool.TryParse(setting, out var value) ? value : throw new ArgumentException($"Invalid setting: {ForumSetting}. It should be true or false. Or remove it, and Presence finds out by itself.");
     }
 
     /// <inheritdoc/>
@@ -59,7 +77,7 @@ public partial class DiscordWebhookConnection : AbstractNetworkConnection
         client = null;
     }
 
-    // A webhook can't reply, so this ignores replyTo (see #73)
+    // A webhook can't reply, so replyTo only says which forum post to continue (see #73)
     /// <inheritdoc/>
     public override async Task<INetworkPostReference> PostAsync(CommonPost post, INetworkPostReference? replyTo = null, CancellationToken cancellationToken = default)
     {
@@ -73,11 +91,34 @@ public partial class DiscordWebhookConnection : AbstractNetworkConnection
             string.IsNullOrWhiteSpace(text) ? null : text,
             images.Count == 0 ? null : post.Images.Select((image, id) => new DiscordAttachment(id, image.AltText)).ToList());
 
-        await RateLimitAsync(cancellationToken);
-        var sent = await client.PostAsync(message, images, cancellationToken);
+        var threadId = (replyTo as DiscordWebhookPostReference)?.ThreadId;
+        var needsTitle = forum == true && threadId == null;
+        DiscordSentMessage sent;
+        try
+        {
+            sent = await SendAsync(needsTitle);
+        }
+        catch (HttpRequestException e) when (forum == null && threadId == null && DiscordWebhookClient.IsForum(e))
+        {
+            // nothing was posted, so this doesn't post it twice
+            needsTitle = true;
+            sent = await SendAsync(needsTitle);
+        }
+        catch (HttpRequestException e) when (forum != null && (DiscordWebhookClient.IsForum(e) || DiscordWebhookClient.IsNotForum(e)))
+        {
+            var problem = forum.Value ? "This webhook doesn't belong to a forum" : "This webhook belongs to a forum";
+            throw new HttpRequestException($"{problem}. Change {ForumSetting} to {(forum.Value ? "false" : "true")}, or remove it.", e, e.StatusCode);
+        }
         foreach (var image in post.Images) { image.Uploaded = true; }
 
-        return new DiscordWebhookPostReference(sent.Id, $"https://discord.com/channels/{webhook.GuildId}/{sent.ChannelId}/{sent.Id}", post);
+        return new DiscordWebhookPostReference(sent.Id, $"https://discord.com/channels/{webhook.GuildId}/{sent.ChannelId}/{sent.Id}", post, threadId: needsTitle ? sent.ChannelId : threadId);
+
+        async Task<DiscordSentMessage> SendAsync(bool withTitle)
+        {
+            var titled = message with { ThreadName = withTitle ? DiscordMarkdown.ComposeTitle(post) : null };
+            await RateLimitAsync(cancellationToken);
+            return await client.PostAsync(titled, images, threadId, cancellationToken);
+        }
     }
 
     /// <inheritdoc/>
@@ -89,7 +130,7 @@ public partial class DiscordWebhookConnection : AbstractNetworkConnection
             throw new ArgumentException($"Not a Discord post reference: {reference.Network}", nameof(reference));
         }
         await RateLimitAsync(cancellationToken);
-        await client.DeleteAsync(post.Id, cancellationToken);
+        await client.DeleteAsync(post.Id, post.ThreadId, cancellationToken);
         return true;
     }
 }
