@@ -3,10 +3,10 @@ using Presence.SocialFormat.Lib.Networks;
 namespace Presence.SocialFormat.Lib.Config;
 
 /// <summary>
-/// Every setting that an account can have, with its networks and values.
+/// Every setting that an account can have, with its networks, values and description.
 ///
-/// To add a setting, add it here, to <c>NetworkCredentialType</c> in Presence.Posting.Lib, and to <c>docs/presence.schema.json</c>.
-/// Tests check that they agree.
+/// To add a setting, add it here, and to <c>NetworkCredentialType</c> in Presence.Posting.Lib. A test checks that they agree.
+/// The JSON schema is generated from this, by <c>scripts/update-schema.sh</c>.
 /// </summary>
 public static class SettingTypes
 {
@@ -15,24 +15,79 @@ public static class SettingTypes
 
     private static readonly string[] TrueOrFalse = ["true", "false"];
 
-    /// <summary>The settings. NB. Anything secret has to be a credential, as the others are written in the formatted thread.</summary>
+    private static readonly string[] StopOrSkip = ["stop", "skip"];
+
+    /// <summary>Begins the description of anything secret.</summary>
+    private const string SecretWarning = "Secret: keep it out of source control, and don't share it.";
+
+    /// <summary>
+    /// The settings. If one means something else on another network, it has an entry for each.
+    ///
+    /// NB. Anything secret has to be a credential, as the others are written in the formatted thread.
+    /// </summary>
     public static IReadOnlyList<SettingType> All { get; } =
     [
-        new(MaxLength, Enum.GetValues<SocialNetwork>()),
-        new("Visibility", SocialNetwork.Mastodon) { Values = ["public", "quiet-public", "followers"] },
-        new("Silent", SocialNetwork.DiscordWebhook) { Values = TrueOrFalse },
-        new("Forum", SocialNetwork.DiscordWebhook) { Values = TrueOrFalse },
-        new("IfImageRefused", SocialNetwork.Console, SocialNetwork.AT, SocialNetwork.Mastodon, SocialNetwork.Slack, SocialNetwork.SlackWebhook) { Values = ["stop", "skip"] },
+        new(MaxLength, Enum.GetValues<SocialNetwork>())
+        {
+            Description = "The most characters in one post. Longer text continues in the next post. Used when the thread is formatted.",
+            Default = network => $"{UsualLength(network)}"
+        },
+        new("Visibility", SocialNetwork.Mastodon)
+        {
+            Description = "Who can see posts. public: everyone. quiet-public: everyone, but it's left out of trends and public timelines. followers: only followers, and anyone mentioned.",
+            Default = _ => "the account's own preference",
+            Values = ["public", "quiet-public", "followers"]
+        },
+        new("Silent", SocialNetwork.DiscordWebhook)
+        {
+            Description = "true: post without notifying people.",
+            Default = _ => "false",
+            Values = TrueOrFalse
+        },
+        new("Forum", SocialNetwork.DiscordWebhook)
+        {
+            Description = "Whether the webhook belongs to a forum.",
+            Default = _ => "Presence finds out",
+            Values = TrueOrFalse
+        },
+        new("IfImageRefused", SocialNetwork.AT, SocialNetwork.Mastodon, SocialNetwork.Slack, SocialNetwork.SlackWebhook)
+        {
+            Description = "What to do if the network refuses an image. stop: an error, and the post isn't sent. skip: send the post without the image, and give a warning.",
+            Default = _ => "stop",
+            Values = StopOrSkip
+        },
+        new("IfImageRefused", SocialNetwork.Console)
+        {
+            Description = "Accepted so that you can try a configuration, but it does nothing here, as no image is ever refused.",
+            Values = StopOrSkip
+        },
 
-        new("AccountName", SocialNetwork.AT) { IsCredential = true },
-        new("AppPassword", SocialNetwork.AT) { IsCredential = true },
-        new("Server", SocialNetwork.AT, SocialNetwork.Mastodon) { IsCredential = true },
-        new("AccessToken", SocialNetwork.Mastodon) { IsCredential = true },
-        new("IncomingWebhookUrl", SocialNetwork.DiscordWebhook, SocialNetwork.SlackWebhook) { IsCredential = true },
-        new("BotToken", SocialNetwork.Slack) { IsCredential = true },
-        new("Channel", SocialNetwork.Slack) { IsCredential = true },
-        new("PrintPrefix", SocialNetwork.Console) { IsCredential = true }
+        new("AccountName", SocialNetwork.AT) { IsCredential = true, Description = "The account's name, eg. someone.bsky.social." },
+        new("AppPassword", SocialNetwork.AT) { IsCredential = true, Description = $"{SecretWarning} An app password, not the one you sign in with." },
+        new("Server", SocialNetwork.AT)
+        {
+            IsCredential = true,
+            Description = "The server that hosts the account, eg. pds.example.com.",
+            Default = _ => "bsky.social"
+        },
+        new("Server", SocialNetwork.Mastodon) { IsCredential = true, Description = "The server where you sign in, eg. mastodon.social." },
+        new("AccessToken", SocialNetwork.Mastodon)
+        {
+            IsCredential = true,
+            Description = $"{SecretWarning} The access token of an application that you made in the account's preferences."
+        },
+        new("IncomingWebhookUrl", SocialNetwork.DiscordWebhook) { IsCredential = true, Description = $"{SecretWarning} The webhook's address, copied from Discord." },
+        new("IncomingWebhookUrl", SocialNetwork.SlackWebhook) { IsCredential = true, Description = $"{SecretWarning} The webhook's address, copied from Slack." },
+        new("BotToken", SocialNetwork.Slack) { IsCredential = true, Description = $"{SecretWarning} The app's Bot User OAuth Token, which starts with xoxb-." },
+        new("Channel", SocialNetwork.Slack) { IsCredential = true, Description = "The channel's name, eg. announcements. For a private channel, its ID." },
+        new("PrintPrefix", SocialNetwork.Console) { IsCredential = true, Description = "What to print before each post, eg. news>." }
     ];
+
+    /// <summary>The most that <see cref="MaxLength"/> can be. Null if there's no fixed limit: Mastodon's is each server's own choice, and the console has none.</summary>
+    public static int? LongestPost(SocialNetwork network)
+        => network is SocialNetwork.Mastodon or SocialNetwork.Console ? null : UsualLength(network);
+
+    private static int UsualLength(SocialNetwork network) => ComposerFactory.ForNetwork(network).PostRules.MaxLength;
 
     /// <summary>The settings that an account on a network can have.</summary>
     public static IEnumerable<SettingType> For(SocialNetwork network) => All.Where(type => type.Networks.Contains(network));
