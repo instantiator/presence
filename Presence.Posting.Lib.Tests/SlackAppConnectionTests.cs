@@ -502,8 +502,8 @@ public class SlackAppConnectionTests
         Assert.HasCount(sent, server.Requests);
     }
 
-    private static FakeServer CreateServerThatRefusesImages() => CreateFakeServer(request
-        => MethodOf(request) == "chat.postMessage" && request.Json.TryGetProperty("blocks", out _) ? (HttpStatusCode.OK, Refusal("invalid_blocks")) : null);
+    private static FakeServer CreateServerThatRefusesImages(string code) => CreateFakeServer(request
+        => MethodOf(request) == "chat.postMessage" && request.Json.TryGetProperty("blocks", out _) ? (HttpStatusCode.OK, Refusal(code)) : null);
 
     /// <summary>The first image is refused, at each step of uploading it, or for what it is.</summary>
     [TestMethod]
@@ -547,16 +547,19 @@ public class SlackAppConnectionTests
             posted.Notifications.Select(warning => warning.Message));
     }
 
+    /// <summary>Slack may still be processing an invalid image, so that's tried 10 times first. The other is an administrator's choice.</summary>
     [TestMethod]
-    public async Task PostRefusedForItsImages_IsSentWithoutThem_WithAWarningForEach()
+    [DataRow("invalid_blocks", 11)]
+    [DataRow("slack_connect_file_link_sharing_blocked", 2)]
+    public async Task PostRefusedForItsImages_IsSentWithoutThem_WithAWarningForEach(string code, int attempts)
     {
-        var server = CreateServerThatRefusesImages();
+        var server = CreateServerThatRefusesImages(code);
         await using var connection = await ConnectAsync(server, "skip");
 
         var posted = await connection.PostAsync(CreatePost("Hello", CreateImage(), CreateImage()));
 
         Assert.AreEqual("Hello", CallsTo(server, "chat.postMessage")[^1].Json.GetProperty("text").GetString());
-        Assert.HasCount(11, CallsTo(server, "chat.postMessage"));
+        Assert.HasCount(attempts, CallsTo(server, "chat.postMessage"));
         Assert.HasCount(2, CallsTo(server, "files.delete"));
         Assert.HasCount(2, posted.Notifications);
         Assert.IsNull(posted.NetworkReferences["files"]);

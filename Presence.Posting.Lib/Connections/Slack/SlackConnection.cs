@@ -101,7 +101,7 @@ public partial class SlackConnection : AbstractNetworkConnection
         {
             posted = await SendAsync(connected, message, cancellationToken);
         }
-        catch (SlackException e) when (e.Code == "invalid_blocks" && uploaded.Count > 0 && MaySkipImages(post))
+        catch (SlackException e) when (e.RefusedPostForImages && uploaded.Count > 0 && MaySkipImages(post))
         {
             // Slack posts nothing when it refuses, so this doesn't post it twice. It doesn't say which image was the problem
             await DeleteImagesAsync(connected, uploaded.Select(upload => upload.File.Id));
