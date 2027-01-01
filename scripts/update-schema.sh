@@ -7,5 +7,6 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+touch docs/presence.schema.json # the build fails if it's missing
 UPDATE_SCHEMA_PATH="$PWD/docs/presence.schema.json" \
   dotnet test Presence.Posting.Lib.Tests --nologo --verbosity quiet --filter "FullyQualifiedName~Schema_IsUpToDate"

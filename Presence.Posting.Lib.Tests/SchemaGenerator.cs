@@ -107,9 +107,12 @@ internal static class SchemaGenerator
         return $"^({string.Join('|', [$"[1-9][0-9]{{0,{longest.Length - 2}}}", .. lower, longest])})$";
     }
 
-    /// <summary>The network's summary in <see cref="SocialNetwork"/>.</summary>
+    /// <summary>The network's summary in <see cref="SocialNetwork"/>, on one line.</summary>
     private static string DescriptionOf(SocialNetwork network)
-        => Comments.Descendants("member").Single(member => member.Attribute("name")?.Value == $"F:{typeof(SocialNetwork).FullName}.{network}").Element("summary")!.Value;
+    {
+        var summary = Comments.Descendants("member").Single(member => member.Attribute("name")?.Value == $"F:{typeof(SocialNetwork).FullName}.{network}").Element("summary")!.Value;
+        return string.Join(' ', summary.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    }
 
     /// <summary>The names of the settings that a network can't do without. Only an account can say, so this creates one.</summary>
     private static IEnumerable<string> RequiredBy(SocialNetwork network)

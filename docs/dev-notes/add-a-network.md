@@ -6,7 +6,7 @@ To support another social network, add a few small classes. Presence finds them 
 
 ## 1. Name the network
 
-Add it to the [`SocialNetwork`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Networks/SocialNetwork.cs) enum. This is the name people use for `--networks`, and in their account settings. Editors show its summary when people write their configuration, so write it for them.
+Add it to the [`SocialNetwork`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Networks/SocialNetwork.cs) enum. This is the name people use for `--networks`, and in their account settings. Editors show its summary when people write their configuration, so write it for them, in plain text.
 
 ## 2. Format threads for it
 
@@ -19,6 +19,8 @@ In `Presence.SocialFormat.Lib/Networks/<network>/`:
 If the network counts anything besides the characters a post shows, eg. the address of each link, set `CountLength` in the composer's `PostRenderRules`. For an example, see how Slack's uses [`SlackMrkdwn`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Networks/Slack/SlackMrkdwn.cs).
 
 If the network can't link text, set `ShowLinkUrls`, so that each link's address follows its text. For an example, see [`MastodonThreadComposer`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Networks/Mastodon/MastodonThreadComposer.cs).
+
+If each server chooses how long a post can be, add the network to `LongestPost` in [`SettingTypes`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Config/SettingTypes.cs). Otherwise, an account's `MaxLength` can't be higher than in the composer's rules.
 
 Give every parameter of its constructor a default value.
 
