@@ -22,7 +22,7 @@ Only `--networks` is required.
 | `--help` | Prints the options | | `--help` |
 | `--version` | Prints the tool's version | | `--version` |
 
-You don't need any settings to format a thread. They change how it looks for one account, eg. the [greatest length of a post](../guides/configuration.md#maxlength). That account then gets a thread of its own, as well as the usual one for its network. [Configuration](../guides/configuration.md) describes each setting, and [which wins](../guides/configuration.md#which-value-wins) if you give it twice.
+You don't need any settings to format a thread. One of them changes how it's divided: an account with its own [`MaxLength`](../guides/configuration.md#maxlength) gets a thread of its own, as well as the usual one for its network. You can also give settings [with variables](../guides/configuration.md#variables-and-env-files). [Configuration](../guides/configuration.md) describes each setting, and [which wins](../guides/configuration.md#which-value-wins) if you give it twice.
 
 ## Networks
 
