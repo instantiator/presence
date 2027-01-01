@@ -298,4 +298,63 @@ public class SlackWebhookConnectionTests
 
         Assert.AreEqual("Posting to Slack failed: BadRequest invalid_payload", error.Message);
     }
+
+    /// <summary>Posts an image to a stand-in for Slack, which gives each of these answers in turn, then closes.</summary>
+    /// <returns>What was sent each time, and what the caller gets.</returns>
+    private static async Task<(List<JsonElement> Sent, Task<INetworkPostReference> Posting)> SendImage(string text, string setting, params int[] answers)
+    {
+        var url = FreeLocalUrl();
+        using var webhook = StartWebhook(url);
+        var connection = new SlackWebhookConnection(new SlackWebhookAccount("TEST", new Dictionary<NetworkCredentialType, string?>
+        {
+            [NetworkCredentialType.IncomingWebhookUrl] = url,
+            [NetworkCredentialType.IfImageRefused] = setting
+        }))
+        { Time = new InstantTime() };
+        await connection.ConnectAsync();
+        var post = CreatePost(new SocialSnippet(text));
+        post.Images = [Image("https://example.com/1.png"), Image("https://example.com/2.png")];
+
+        var posting = connection.PostAsync(post);
+        var sent = new List<JsonElement>();
+        foreach (var answer in answers)
+        {
+            var request = await webhook.GetContextAsync().WaitAsync(TimeSpan.FromSeconds(10));
+            sent.Add(await JsonSerializer.DeserializeAsync<JsonElement>(request.Request.InputStream));
+            request.Response.StatusCode = answer;
+            request.Response.Close();
+        }
+        // if it were sent again, this would wait for an answer
+        await Task.WhenAny(posting, Task.Delay(TimeSpan.FromSeconds(10)));
+        Assert.IsTrue(posting.IsCompleted);
+        return (sent, posting);
+    }
+
+    [TestMethod]
+    public async Task PostRefusedForItsImages_IsSentWithoutThem_IfTheyMayBeSkipped()
+    {
+        var (sent, posting) = await SendImage("Hello", "skip", 400, 200);
+
+        Assert.AreEqual("""{"text":"Hello"}""", sent[1].GetRawText());
+        Assert.AreSequenceEqual(
+            ["Image not posted: https://example.com/1.png. Slack refused this post's images. Each must be a public PNG, JPEG or GIF.",
+                "Image not posted: https://example.com/2.png. Slack refused this post's images. Each must be a public PNG, JPEG or GIF."],
+            (await posting).Notifications.Select(warning => warning.Message));
+    }
+
+    /// <summary>Only a clear refusal means that nothing was posted. Otherwise, sending it again could post it twice.</summary>
+    [TestMethod]
+    [DataRow("Hello", "stop", 400)]
+    [DataRow("", "skip", 400)]
+    [DataRow("Hello", "skip", 404)]
+    [DataRow("Hello", "skip", 503)]
+    [DataRow("Hello", "skip", 400, 400)]
+    [DataRow("Hello", "skip", 400, 503)]
+    public async Task OtherFailures_AreNotTriedAgain(string text, string setting, params int[] answers)
+    {
+        var (sent, posting) = await SendImage(text, setting, answers);
+
+        await Assert.ThrowsExactlyAsync<HttpRequestException>(() => posting);
+        Assert.HasCount(answers.Length, sent);
+    }
 }

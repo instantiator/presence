@@ -1,13 +1,11 @@
 ﻿using System.Text.Json;
-using System.Text.RegularExpressions;
 using CommandLine;
-using DotEnv.Core;
+using Presence.Console;
 using Presence.Posting.Lib.Connections;
-using Presence.Posting.Lib.Constants;
 using Presence.Posting.Lib.DTO;
+using Presence.SocialFormat.Lib.Config;
 using Presence.SocialFormat.Lib.DTO;
 using Presence.SocialFormat.Lib.IO;
-using Presence.SocialFormat.Lib.Networks;
 
 namespace Presence.Posting.Console;
 
@@ -15,16 +13,10 @@ internal sealed class Program
 {
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
 
-    public sealed class Options
+    public sealed class Options : ConfigOptions
     {
         [Option('f', "input-file", Required = false, HelpText = "Path to input file containing a thread composition response (leave blank to use stdin).")]
         public string? InputPath { get; set; }
-
-        [Option('e', "env-file", Required = false, HelpText = "Path to a file containing environment variables to use for connections.", SetName = "config")]
-        public string? EnvPath { get; set; }
-
-        [Option('j', "json-config", Required = false, HelpText = "JSON configuration string, defining accounts and account credentials.", SetName = "config")]
-        public string? JsonConfig { get; set; }
 
         [Option('p', "allow-partial", Required = false, HelpText = "Post to the accounts that can connect, even if others can't. (By default, nothing is posted unless every account can connect.)")]
         public bool AllowPartial { get; set; }
@@ -33,26 +25,22 @@ internal sealed class Program
     /// <returns>0 if every account was posted to, or 1 if anything failed.</returns>
     public static async Task<int> Main(string[] args)
     {
-        var parser = new Parser((with) =>
-        {
-            with.AutoHelp = true;
-            with.AutoVersion = true;
-            with.CaseSensitive = false;
-            with.HelpWriter = System.Console.Error;
-        });
-
-        return await parser
-            .ParseArguments<Options>(args)
-            .MapResult(HandleOptions, errors => Task.FromResult(errors.IsHelp() || errors.IsVersion() ? 0 : 1));
+        return await ConfigOptions.RunAsync<Options>(args, HandleOptions, errors => errors.IsHelp() || errors.IsVersion() ? 0 : 1);
     }
 
     private static async Task<int> HandleOptions(Options options)
     {
         try
         {
-            LoadConfig(options);
+            var settings = options.ReadSettings();
             var threads = ReadThreads(options.InputPath);
-            var response = await PostThreads(threads, options.AllowPartial);
+            settings.AddFromThread(threads.Settings);
+            foreach (var account in settings.UnusedAccounts)
+            {
+                System.Console.Error.WriteLine($"Warning: {account} is in the JSON configuration, but {AccountSettings.AccountsName} doesn't list it. Nothing will be posted to it.");
+            }
+
+            var response = await PostThreads(settings, threads, options.AllowPartial);
             return response.FullSuccess ? 0 : 1;
         }
         catch (Exception e)
@@ -63,48 +51,14 @@ internal sealed class Program
     }
 
     /// <summary>
-    /// Adds any configuration given in the options to the environment.
+    /// Reads the formatted threads, all of which must have been composed successfully.
     /// </summary>
-    private static void LoadConfig(Options options)
+    private static ThreadCompositionResponse ReadThreads(string? inputPath)
     {
-        if (options.EnvPath != null)
-        {
-            LoadEnvFile(options.EnvPath);
-        }
-        if (options.JsonConfig != null)
-        {
-            Environment.SetEnvironmentVariable(ConfigKeys.JsonDataEnvKey, options.JsonConfig);
-        }
-    }
-
-    private static void LoadEnvFile(string path)
-    {
-        try
-        {
-            // DotEnv's own EnvLoader misreads relative paths, and names without an extension
-            new EnvParser().Parse(File.ReadAllText(path));
-        }
-        catch (FileNotFoundException e)
-        {
-            throw new FileNotFoundException($"Environment file not found: {path}", path, e);
-        }
-        catch (ParserException e)
-        {
-            // The original error quotes the file, which holds credentials, so only the positions are kept
-            var positions = Regex.Matches(e.Message, @"line \d+, col \d+").Select(match => match.Value);
-            throw new InvalidDataException($"Environment file isn't valid: {path}. Each line should be: NAME=\"value\". Check: {string.Join("; ", positions)}");
-        }
-    }
-
-    /// <summary>
-    /// Reads the thread for each network, all of which must have been composed successfully.
-    /// </summary>
-    private static Dictionary<SocialNetwork, ComposedThread> ReadThreads(string? inputPath)
-    {
-        var threads = ThreadCompositionResponseInputReader.Decode(inputPath).Threads;
-        var problems = threads
-            .Where(thread => !thread.Value.Success)
-            .Select(thread => $"{thread.Key}: {thread.Value.ExceptionMessage}")
+        var threads = ThreadCompositionResponseInputReader.Decode(inputPath);
+        var problems = threads.ListThreads()
+            .Where(thread => !thread.Thread.Success)
+            .Select(thread => $"{thread.Name}: {thread.Thread.ExceptionMessage}")
             .ToList();
 
         return problems.Count == 0
@@ -115,7 +69,7 @@ internal sealed class Program
     /// <summary>
     /// Posts to the accounts, and prints a summary.
     /// </summary>
-    private static async Task<ThreadPostingResponse> PostThreads(Dictionary<SocialNetwork, ComposedThread> threads, bool allowPartial)
+    private static async Task<ThreadPostingResponse> PostThreads(AccountSettings settings, ThreadCompositionResponse threads, bool allowPartial)
     {
         using var cancellation = new CancellationTokenSource();
         System.Console.CancelKeyPress += (_, pressed) =>
@@ -125,7 +79,7 @@ internal sealed class Program
             cancellation.Cancel();
         };
 
-        var connections = ConnectionFactory.CreateConnections(Environment.GetEnvironmentVariables());
+        var connections = ConnectionFactory.CreateConnections(settings.All);
         try
         {
             var response = Summarise(await ThreadPoster.PostToAllAsync(connections, threads, allowPartial, cancellation.Token));

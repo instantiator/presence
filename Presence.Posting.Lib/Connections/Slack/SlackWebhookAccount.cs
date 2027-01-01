@@ -18,13 +18,6 @@ public class SlackWebhookAccount : AbstractNetworkAccount
     public override SocialNetwork SocialNetwork => SocialNetwork.SlackWebhook;
 
     /// <inheritdoc/>
-    public override IEnumerable<NetworkCredentialType> AcceptedCredentials =>
-    [
-        NetworkCredentialType.IncomingWebhookUrl,
-
-    ];
-
-    /// <inheritdoc/>
     public override IEnumerable<NetworkCredentialType> RequiredCredentials =>
     [
         NetworkCredentialType.IncomingWebhookUrl,

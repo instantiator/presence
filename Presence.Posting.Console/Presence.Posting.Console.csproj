@@ -16,6 +16,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Presence.SocialFormat.Console\ConfigOptions.cs" Link="ConfigOptions.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Presence.Posting.Lib\Presence.Posting.Lib.csproj" />
   </ItemGroup>
 

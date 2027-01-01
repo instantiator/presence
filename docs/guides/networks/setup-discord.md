@@ -12,29 +12,25 @@ You need the **Manage Webhooks** permission in the Discord server. If you made t
 
 > **Keep the URL secret.** Anyone who has it can post to the channel. If it leaks, delete the webhook and create another.
 
-## Network credentials
+## Configure it
 
-| Credential type      | Req      | Value                               |
-| -------------------- | -------- | ----------------------------------- |
-| `IncomingWebhookUrl` | Required | The webhook URL copied from Discord |
-| `Forum`              | Optional | [Whether the channel is a forum](#say-that-its-a-forum): `true` or `false` |
+Save this as `secrets.json`, with your own address:
 
-The Network part of each configuration key is always: `DiscordWebhook`
-
-eg. For an account with the prefix `NEWS`, in the format of a `.env` configuration file:
-
-```env
-PRESENCE_ACCOUNTS="NEWS"
-NEWS_DiscordWebhook_IncomingWebhookUrl="https://discord.com/api/webhooks/<id>/<token>"
+```json
+{
+  "NEWS": {
+    "DiscordWebhook": { "IncomingWebhookUrl": "https://discord.com/api/webhooks/<id>/<token>" }
+  }
+}
 ```
 
 Then format and post a thread:
 
 ```bash
-Presence.SocialFormat.Console -f thread.md -n DiscordWebhook | Presence.Posting.Console -e .env
+Presence.SocialFormat.Console -f thread.md -n DiscordWebhook | Presence.Posting.Console --json-path secrets.json
 ```
 
-For more examples, see: [Network specific configuration](../network-specifics.md)
+To post without notifying anyone, set [`Silent`](../configuration.md#silent). For every setting, see: [Configuration](../configuration.md)
 
 ## How your posts look
 
@@ -78,8 +74,8 @@ There are [other ways to give a title](../create-with-markdown.md#titles). Witho
 
 You don't need to, but it saves a request to Discord for each thread. Otherwise, Presence first sends the thread without a title, and sends it again with one if Discord says that it's a forum. Nothing is posted twice.
 
-```env
-NEWS_DiscordWebhook_Forum="true"
+```json
+{ "NEWS": { "DiscordWebhook": { "Forum": true } } }
 ```
 
 If the setting is wrong, nothing is posted, and the error names the setting.

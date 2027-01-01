@@ -82,7 +82,8 @@ public partial class SlackConnection : AbstractNetworkConnection
         var connected = RequireClient();
         var text = SlackMrkdwn.Compose(post);
         var parent = replyTo as SlackPostReference;
-        var files = post.Images.Count == 0 ? [] : await UploadImagesAsync(connected, post.Images, cancellationToken);
+        var warnings = new List<NetworkPostNotification>();
+        var uploaded = await UploadImagesAsync(connected, post, warnings, cancellationToken);
 
         var message = new SlackMessage
         {
@@ -90,27 +91,35 @@ public partial class SlackConnection : AbstractNetworkConnection
             // Slack only accepts the first message of a thread here, not another reply
             ThreadTs = parent?.ThreadTs ?? parent?.Ts,
             Text = text,
-            Blocks = files.Count == 0 ? null : [
+            Blocks = uploaded.Count == 0 ? null : [
                 .. SlackSectionBlock.Divide(text),
-                .. post.Images.Zip(files, (image, file) => new SlackImageBlock(image.AltText) { File = file })]
+                .. uploaded.Select(upload => new SlackImageBlock(upload.Image.AltText) { File = upload.File })]
         };
 
-        var fileIds = files.Select(file => file.Id).ToList();
         SlackPosted posted;
         try
         {
             posted = await SendAsync(connected, message, cancellationToken);
         }
+        catch (SlackException e) when (e.RefusedPostForImages && uploaded.Count > 0 && MaySkipImages(post))
+        {
+            // Slack posts nothing when it refuses, so this doesn't post it twice. It doesn't say which image was the problem
+            await DeleteImagesAsync(connected, uploaded.Select(upload => upload.File.Id));
+            warnings.AddRange(uploaded.Select(upload => ImageRefused(upload.Image, e.Message)));
+            uploaded.Clear();
+            posted = await SendAsync(connected, message with { Blocks = null }, cancellationToken);
+        }
         catch (HttpRequestException e) when (e is SlackException { MayHaveWorked: false } || e.StatusCode == HttpStatusCode.TooManyRequests)
         {
             // nothing shows the images now. If one can't be deleted, why the post failed still matters more
-            await DeleteImagesAsync(connected, fileIds);
+            await DeleteImagesAsync(connected, uploaded.Select(upload => upload.File.Id));
             throw;
         }
-        foreach (var image in post.Images) { image.Uploaded = true; }
+        foreach (var (image, _) in uploaded) { image.Uploaded = true; }
 
         var link = await FindLinkAsync(connected, posted, cancellationToken);
-        return new SlackPostReference(posted.Channel, posted.Ts, message.ThreadTs, post, link: link, files: fileIds.Count == 0 ? null : string.Join(',', fileIds));
+        var fileIds = uploaded.Count == 0 ? null : string.Join(',', uploaded.Select(upload => upload.File.Id));
+        return new SlackPostReference(posted.Channel, posted.Ts, message.ThreadTs, post, warnings, link, fileIds);
     }
 
     /// <summary>
@@ -132,24 +141,68 @@ public partial class SlackConnection : AbstractNetworkConnection
     }
 
     /// <summary>Uploads a post's images, once it has checked that they can all be used.</summary>
-    private static async Task<IReadOnlyList<SlackFile>> UploadImagesAsync(SlackClient connected, IList<CommonPostImage> images, CancellationToken cancellationToken)
+    /// <param name="connected">The client.</param>
+    /// <param name="post">The post.</param>
+    /// <param name="warnings">Gains a warning for each image that's left out, if the account's settings allow that.</param>
+    /// <param name="cancellationToken">Stops reading and uploading.</param>
+    private async Task<List<(CommonPostImage Image, SlackFile File)>> UploadImagesAsync(SlackClient connected, CommonPost post, List<NetworkPostNotification> warnings, CancellationToken cancellationToken)
     {
+        var images = new List<CommonPostImage>();
         var contents = new List<(byte[] Data, string MimeType)>();
-        foreach (var image in images)
+        foreach (var image in post.Images)
         {
-            if (image.AltText.Length > MaxAltTextLength)
-            {
-                throw new ArgumentException($"Slack accepts up to {MaxAltTextLength} characters of alt text for an image, and this has {image.AltText.Length}: {image.SourceUrl}");
-            }
             var content = await image.ReadAsync(cancellationToken);
-            if (content.MimeType is not ("image/png" or "image/jpeg" or "image/gif"))
+            if (FindProblem(image, content.MimeType) is { } problem)
             {
-                throw new ArgumentException($"Slack can only show PNG, JPEG and GIF images: {image.SourceUrl}");
+                if (!MaySkipImages(post)) { throw new ArgumentException($"{problem}: {image.SourceUrl}"); }
+                warnings.Add(ImageRefused(image, $"{problem}."));
+                continue;
             }
+            images.Add(image);
             contents.Add(content);
         }
 
-        return await connected.UploadImagesAsync(contents, cancellationToken);
+        if (images.Count == 0) { return []; }
+        return MaySkipImages(post)
+            ? await UploadSeparatelyAsync(connected, images, contents, warnings, cancellationToken)
+            : [.. images.Zip(await connected.UploadImagesAsync(contents, cancellationToken))];
+    }
+
+    /// <summary>Uploads images one at a time, so that if Slack refuses one, only that is left out.</summary>
+    private async Task<List<(CommonPostImage Image, SlackFile File)>> UploadSeparatelyAsync(SlackClient connected, List<CommonPostImage> images, List<(byte[] Data, string MimeType)> contents, List<NetworkPostNotification> warnings, CancellationToken cancellationToken)
+    {
+        var uploaded = new List<(CommonPostImage Image, SlackFile File)>();
+        try
+        {
+            foreach (var (image, content) in images.Zip(contents))
+            {
+                try
+                {
+                    uploaded.Add((image, (await connected.UploadImagesAsync([content], cancellationToken))[0]));
+                }
+                catch (HttpRequestException e) when (SlackClient.RefusedImage(e))
+                {
+                    warnings.Add(ImageRefused(image, e.Message));
+                }
+            }
+            return uploaded;
+        }
+        catch (Exception)
+        {
+            // the post won't be sent, so nothing will show the images before this one
+            await DeleteImagesAsync(connected, uploaded.Select(upload => upload.File.Id));
+            throw;
+        }
+    }
+
+    /// <summary>Says why Slack would refuse an image, or returns null if it should accept it.</summary>
+    private static string? FindProblem(CommonPostImage image, string mimeType)
+    {
+        if (image.AltText.Length > MaxAltTextLength)
+        {
+            return $"Slack accepts up to {MaxAltTextLength} characters of alt text for an image, and this has {image.AltText.Length}";
+        }
+        return mimeType is "image/png" or "image/jpeg" or "image/gif" ? null : "Slack can only show PNG, JPEG and GIF images";
     }
 
     /// <summary>

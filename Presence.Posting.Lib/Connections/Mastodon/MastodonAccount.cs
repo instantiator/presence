@@ -15,9 +15,6 @@ public class MastodonAccount : AbstractNetworkAccount
     }
 
     /// <inheritdoc/>
-    public override IEnumerable<NetworkCredentialType> AcceptedCredentials => RequiredCredentials;
-
-    /// <inheritdoc/>
     public override IEnumerable<NetworkCredentialType> RequiredCredentials =>
     [
         NetworkCredentialType.Server,

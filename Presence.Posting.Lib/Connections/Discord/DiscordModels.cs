@@ -10,8 +10,12 @@ internal sealed record DiscordWebhook(string GuildId);
 /// <param name="Content">The text.</param>
 /// <param name="Attachments">Describes the images.</param>
 /// <param name="ThreadName">The title of the forum post to start. Discord refuses this in an ordinary channel.</param>
-internal sealed record DiscordMessage(string? Content, IReadOnlyList<DiscordAttachment>? Attachments, string? ThreadName = null)
+/// <param name="Flags">Changes how it's sent, or null. See <see cref="Silent"/>.</param>
+internal sealed record DiscordMessage(string? Content, IReadOnlyList<DiscordAttachment>? Attachments, string? ThreadName = null, int? Flags = null)
 {
+    /// <summary>The flag that stops a message from notifying people. Discord calls it SUPPRESS_NOTIFICATIONS.</summary>
+    public const int Silent = 1 << 12;
+
     /// <summary>Stops text such as <c>@everyone</c> from notifying anyone. It still shows.</summary>
     public DiscordMentions AllowedMentions { get; } = new([]);
 }

@@ -24,7 +24,8 @@ The prebuilt binary is either `Presence.SocialFormat.Console` (Mac OS or Linux),
 - A title may be given with the `-t` / `--title` parameter, for networks that need one, such as a Discord forum. Without it, the title comes from [the content](../guides/create-with-markdown.md#titles)
 - Networks may be specified with the `-n` / `--networks` parameter
 - Provide networks as a comma-separated list of network codes, each listed only once
-- Supported networks are listed in the `--help` text, or see: [Network specific configuration](../guides/network-specifics.md)
+- Supported networks are listed in the `--help` text, or see: [Network support](../index.md#network-support)
+- To change how posts look, eg. their greatest length, use `--json-path`, `--json-config`, `--json-parameter`, `--env-file` or variables. See: [Configuration](../guides/configuration.md)
 
 Examples of supported networks are:
 
@@ -43,6 +44,8 @@ Examples of supported networks are:
   - `-o HR` - a friendlier human-readable format (useful for inspecting output)
 
 NB. JSON is most useful if you intend to post using `Presence.Posting.Console`. Use the same version of both tools, as the posting tool may refuse a thread from another version of the formatter.
+
+An account with its own [`MaxLength`](../guides/configuration.md#maxlength) gets its own thread. Otherwise, accounts on the same network share one. The JSON also has any settings that the posting tool needs, but never credentials.
 
 Only the formatted thread goes to `stdout`. Errors go to `stderr`.
 

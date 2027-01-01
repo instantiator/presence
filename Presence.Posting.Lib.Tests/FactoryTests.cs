@@ -6,6 +6,7 @@ using Presence.Posting.Lib.Connections.Discord;
 using Presence.Posting.Lib.Connections.Mastodon;
 using Presence.Posting.Lib.Connections.Slack;
 using Presence.Posting.Lib.Constants;
+using Presence.SocialFormat.Lib.Config;
 using Presence.SocialFormat.Lib.Networks;
 
 namespace Presence.Posting.Lib.Tests;
@@ -50,6 +51,27 @@ public class FactoryTests
         Assert.IsInstanceOfType(connection, expectedType);
         Assert.AreEqual(network, connection.Network);
         Assert.IsFalse(connection.Connected);
+    }
+
+    /// <summary>Gives each network every setting in the formatting library's list. Each has to be known here too.</summary>
+    [TestMethod]
+    public void EverySetting_IsAccepted_ByItsNetworks()
+    {
+        foreach (var network in Enum.GetValues<SocialNetwork>())
+        {
+            var settings = SettingTypes.For(network).ToDictionary(type => Enum.Parse<NetworkCredentialType>(type.Name), type => (string?)(type.Values.Count > 0 ? type.Values[0] : "300"));
+
+            Assert.AreEqual(network, ConnectionFactory.CreateConnection("TEST", network, settings).Network);
+        }
+        Assert.AreSequenceEqual(Enum.GetNames<NetworkCredentialType>().Order(), SettingTypes.All.Select(type => type.Name).Distinct().Order());
+    }
+
+    [TestMethod]
+    public void WrongValue_IsExplained_WithoutIt()
+    {
+        var error = Assert.ThrowsExactly<ArgumentException>(() => ConnectionFactory.CreateConnections(new Dictionary<string, string>(config) { ["TEST3_Mastodon_Visibility"] = "SECRET" }));
+
+        Assert.AreEqual("TEST3_Mastodon_Visibility isn't valid. Use one of: public, quiet-public, followers", error.Message);
     }
 
     [TestMethod]

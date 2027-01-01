@@ -46,7 +46,7 @@ public class ConnectionFactory
     /// The settings, usually from <see cref="Environment.GetEnvironmentVariables()"/>. <c>PRESENCE_ACCOUNTS</c> lists the prefix of
     /// each account, eg. <c>TEST1,TEST2</c>. Each credential is named <c>prefix_network_credential</c>, eg. <c>TEST1_AT_AccountName</c>.
     /// See <see cref="SocialNetwork"/> and <see cref="NetworkCredentialType"/> for the names, which can be in any case.
-    /// Or give all of them as JSON, in <c>PRESENCE_CONFIG_JSON</c>.
+    /// They can also be given as JSON, in <c>PRESENCE_CONFIG_JSON</c>. Any given by name override those.
     /// </param>
     /// <exception cref="ArgumentException">No accounts are listed, or one isn't set up correctly.</exception>
     /// <exception cref="System.Text.Json.JsonException">The JSON isn't valid.</exception>

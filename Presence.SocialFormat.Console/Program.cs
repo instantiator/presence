@@ -1,4 +1,5 @@
 ﻿using CommandLine;
+using Presence.Console;
 using Presence.SocialFormat.Lib.Constants;
 using Presence.SocialFormat.Lib.IO;
 using Presence.SocialFormat.Lib.Networks;
@@ -8,7 +9,7 @@ namespace Presence.SocialFormat.Console;
 
 internal sealed class Program
 {
-    public sealed class Options
+    public sealed class Options : ConfigOptions
     {
         [Option('f', "input-file", Required = false, HelpText = "Path to input file containing a composition request (leave blank to use stdin).")]
         public string? InputPath { get; set; }
@@ -29,17 +30,7 @@ internal sealed class Program
     /// <returns>0 if a thread was composed for every network, or 1 if anything failed.</returns>
     public static async Task<int> Main(string[] args)
     {
-        var parser = new Parser((with) =>
-        {
-            with.AutoHelp = true;
-            with.AutoVersion = true;
-            with.CaseSensitive = false;
-            with.HelpWriter = System.Console.Error;
-        });
-
-        return await parser
-            .ParseArguments<Options>(args)
-            .MapResult(HandleOptions, errors => Task.FromResult(HandleErrors(errors)));
+        return await ConfigOptions.RunAsync<Options>(args, HandleOptions, HandleErrors);
     }
 
     private static int HandleErrors(IEnumerable<Error> errors)
@@ -55,18 +46,19 @@ internal sealed class Program
     {
         try
         {
+            var settings = options.ReadSettings();
             var inputFormat = options.InputFormat ?? ThreadCompositionRequestInputReader.DetectFormat(options.InputPath);
             if (inputFormat == null) { throw new ArgumentException($"Please specify the input format with -i. Use one of: {Helpers.EnumAsCSV(typeof(ThreadCompositionRequestInputFormat))}"); }
             var request = ThreadCompositionRequestInputReader.Decode(inputFormat.Value, options.InputPath);
             if (!string.IsNullOrWhiteSpace(options.Title)) { request.Title = options.Title; }
             if (inputFormat == ThreadCompositionRequestInputFormat.MD) { await request.CheckLinksAsync(); }
             var composers = options.Network.Select(ComposerFactory.ForNetwork);
-            var response = new ThreadBuilder(composers).WithRequest(request).Build();
+            var response = new ThreadBuilder(composers).WithRequest(request).WithSettings(settings).Build();
             System.Console.WriteLine(ThreadCompositionResponseOutputWriter.Encode(options.OutputFormat, response));
 
-            foreach (var (network, thread) in response.Threads.Where(t => !t.Value.Success))
+            foreach (var (name, thread) in response.ListThreads().Where(t => !t.Thread.Success))
             {
-                System.Console.Error.WriteLine($"Error: The thread for {network} couldn't be composed: {thread.ExceptionMessage}");
+                System.Console.Error.WriteLine($"Error: The thread for {name} couldn't be composed: {thread.ExceptionMessage}");
             }
             return response.FullSuccess ? 0 : 1;
         }

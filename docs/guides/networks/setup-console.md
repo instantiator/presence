@@ -2,18 +2,16 @@
 
 The Console network is used to test threads by printing to your console instead of posting to a social network.
 
-The Network part of each configuration key is always: `Console`
+It needs one value: what to print before each post.
 
-## Network credentials
-
-| Credential type | Req      | Value                                                         |
-| --------------- | -------- | ------------------------------------------------------------- |
-| `PrintPrefix`   | Required | A short piece of text to print at the beginning of each line. |
-
-eg. The following line defines the `PrintPrefix` key and value in a `.env` configuration file:
-
-```env
-TEST0_Console_PrintPrefix="Console>"
+```json
+{
+  "TEST": {
+    "Console": { "PrintPrefix": "test>" }
+  }
+}
 ```
 
-For examples, see: [Network specific configuration](../network-specifics.md)
+To see it work, follow [Post your first thread](../getting-started.md#3-try-it-out).
+
+For every setting, see: [Configuration](../configuration.md)

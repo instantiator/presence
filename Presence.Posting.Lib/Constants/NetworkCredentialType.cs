@@ -1,7 +1,11 @@
+using Presence.SocialFormat.Lib.Config;
+
 namespace Presence.Posting.Lib.Constants;
 
 /// <summary>
-/// What an account may need in order to connect. Each network uses only some of these.
+/// What an account can be given: what it needs in order to connect, and settings that change how threads are posted.
+///
+/// Each network uses only some of these. <see cref="SettingTypes"/> says which, and what values they can have.
 ///
 /// These names are also the end of the name of each setting, eg. <c>TEST1_AT_AccountName</c>.
 /// </summary>
@@ -32,5 +36,17 @@ public enum NetworkCredentialType
     Channel,
 
     /// <summary>Whether a Discord webhook belongs to a forum: <c>true</c> or <c>false</c>. Leave out for Presence to find out.</summary>
-    Forum
+    Forum,
+
+    /// <summary>The most characters in one post. This is used when the thread is formatted, so it changes nothing when posting.</summary>
+    MaxLength,
+
+    /// <summary>Who can see a Mastodon post: <c>public</c>, <c>quiet-public</c> or <c>followers</c>. Leave out for the account's own choice.</summary>
+    Visibility,
+
+    /// <summary>Whether to post to Discord without notifying people: <c>true</c> or <c>false</c>, which is the default.</summary>
+    Silent,
+
+    /// <summary>What to do if the network refuses an image: <c>stop</c> with an error, which is the default, or <c>skip</c> the image.</summary>
+    IfImageRefused
 }

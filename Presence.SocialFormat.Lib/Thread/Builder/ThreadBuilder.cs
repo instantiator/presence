@@ -1,3 +1,5 @@
+using System.Globalization;
+using Presence.SocialFormat.Lib.Config;
 using Presence.SocialFormat.Lib.DTO;
 using Presence.SocialFormat.Lib.Networks;
 using Presence.SocialFormat.Lib.Post;
@@ -36,6 +38,8 @@ public class ThreadBuilder
 
     /// <summary>A title for the thread, or null to use its first sentence. Usually set with <see cref="WithTitle"/>.</summary>
     public string? Title { get; set; }
+
+    private AccountSettings? settings;
 
     /// <summary>Creates a builder with no networks. Add at least one before you call <see cref="Build"/>.</summary>
     public ThreadBuilder()
@@ -146,23 +150,59 @@ public class ThreadBuilder
     }
 
     /// <summary>
-    /// Composes the thread for each network.
+    /// Uses accounts' settings. An account gets a thread of its own if its settings change how it looks, eg. <c>MaxLength</c>.
+    ///
+    /// Those for posting are kept in <see cref="ThreadCompositionResponse.Settings"/>, without any credentials.
+    /// </summary>
+    public ThreadBuilder WithSettings(AccountSettings settings)
+    {
+        this.settings = settings;
+        return this;
+    }
+
+    /// <summary>
+    /// Composes the thread for each network, and for each account that needs its own.
     ///
     /// NB. This doesn't raise an error if a thread can't be composed, eg. if its tags fill a whole post.
     /// Check <see cref="ThreadCompositionResponse.FullSuccess"/> before you use the threads.
     /// </summary>
-    /// <exception cref="ArgumentException">There are no networks, or one was given more than once.</exception>
+    /// <exception cref="ArgumentException">There are no networks, or one was given more than once, or a setting isn't valid.</exception>
     public ThreadCompositionResponse Build()
     {
         if (Composers.Count == 0) { throw new ArgumentException("No composers specified."); }
         var repeated = Composers.CountBy(composer => composer.Identity.Network).Where(count => count.Value > 1).Select(count => count.Key).ToList();
         if (repeated.Count > 0) { throw new ArgumentException($"Each network can be given only once, but these are repeated: {string.Join(", ", repeated)}"); }
 
+        var request = new ThreadCompositionRequest() { Title = Title, Message = Message, Tags = Tags };
+        var threadSettings = new Dictionary<string, string>();
+        var accountThreads = new Dictionary<string, Dictionary<SocialNetwork, ComposedThread>>();
+        foreach (var account in settings?.Accounts ?? [])
+        {
+            var own = new Dictionary<SocialNetwork, ComposedThread>();
+            foreach (var composer in Composers)
+            {
+                var network = composer.Identity.Network;
+                var found = settings!.ForThread(account, network);
+                foreach (var (name, value) in found) { threadSettings[SettingName.Start(account, network) + name] = value; }
+                if (ForAccount(composer, found) is { } accountComposer) { own[network] = accountComposer.Compose(request); }
+            }
+            if (own.Count > 0) { accountThreads[account] = own; }
+        }
+
         return new ThreadCompositionResponse
         {
-            Threads = Composers.ToDictionary(
-                composer => composer.Identity.Network,
-                composer => composer.Compose(new ThreadCompositionRequest() { Title = Title, Message = Message, Tags = Tags }))
+            Threads = Composers.ToDictionary(composer => composer.Identity.Network, composer => composer.Compose(request)),
+            AccountThreads = accountThreads.Count > 0 ? accountThreads : null,
+            Settings = threadSettings.Count > 0 ? threadSettings : null
         };
     }
+
+    /// <summary>
+    /// Changes the network's rules to suit an account's settings. To support another setting, change a rule here.
+    /// </summary>
+    /// <returns>The composer, or null if the account has no settings that change how its threads look.</returns>
+    private static SimpleThreadComposer? ForAccount(IThreadComposer usual, Dictionary<string, string> settings)
+        => settings.TryGetValue(SettingTypes.MaxLength, out var maxLength)
+            ? new(usual.Identity.Network, usual.ThreadRules, usual.PostRules with { MaxLength = int.Parse(maxLength, CultureInfo.InvariantCulture) })
+            : null;
 }

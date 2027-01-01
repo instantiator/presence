@@ -1,0 +1,215 @@
+using System.Text.Json;
+using Presence.SocialFormat.Lib.Config;
+using Presence.SocialFormat.Lib.Networks;
+
+namespace Presence.SocialFormat.Lib.Tests;
+
+[TestClass]
+[TestCategory("Unit")]
+public class AccountSettingsTests
+{
+    private const string Secret = "tOpSecret";
+    private const string Name = "NEWS_Mastodon_MaxLength";
+
+    private static readonly Dictionary<string, string> None = [];
+
+    private static string Json(int length) => $$"""{ "NEWS": { "Mastodon": { "MaxLength": {{length}} } } }""";
+
+    private static Dictionary<string, string> Variable(string value, string name = Name) => new() { [name] = value };
+
+    private static AccountSettings Read(string json) => new(None, jsonTexts: [json]);
+
+    private static string WithJsonFiles(Func<string[], AccountSettings> read, params string[] contents)
+    {
+        var paths = contents.Select(_ => Path.GetTempFileName()).ToArray();
+        try
+        {
+            foreach (var (path, json) in paths.Zip(contents)) { File.WriteAllText(path, json); }
+            return read(paths).ForThread("NEWS", SocialNetwork.Mastodon)["MaxLength"];
+        }
+        finally
+        {
+            foreach (var path in paths) { File.Delete(path); }
+        }
+    }
+
+    /// <summary>Gives every source a value of its own, apart from the strongest, and checks who wins. Each is numbered by its strength.</summary>
+    [TestMethod]
+    [DataRow(1)]
+    [DataRow(2)]
+    [DataRow(3)]
+    [DataRow(4)]
+    [DataRow(5)]
+    [DataRow(6)]
+    [DataRow(7)]
+    [DataRow(8)]
+    [DataRow(9)]
+    [DataRow(10)]
+    public void EachSource_OverridesThoseBeforeIt(int strongest)
+    {
+        // an empty object stands for a source that doesn't mention the setting
+        string JsonUpTo(int strength) => strength <= strongest ? Json(strength) : "{}";
+        T[] Given<T>(int strength, T source) => strength <= strongest ? [source] : [];
+
+        var length = WithJsonFiles(paths =>
+        {
+            var variables = new Dictionary<string, string> { [AccountSettings.JsonName] = Json(1) };
+            // capital letters make no difference
+            if (strongest >= 7) { variables["NEWS_MASTODON_MAXLENGTH"] = "7"; }
+            var settings = new AccountSettings(
+                variables,
+                strongest >= 6 ? Variable("6") : None,
+                paths,
+                [JsonUpTo(4), JsonUpTo(5)],
+                [.. Given(9, "$.NEWS.Mastodon.MaxLength: 9"), .. Given(10, "$.news.mastodon.maxlength: 10")]);
+            if (strongest >= 8) { settings.AddFromThread(Variable("8")); }
+            return settings;
+        }, JsonUpTo(2), JsonUpTo(3));
+
+        Assert.AreEqual($"{strongest}", length);
+    }
+
+    [TestMethod]
+    public void JsonVariable_InAnEnvFile_IsStillTheWeakest()
+    {
+        var file = new Dictionary<string, string> { [AccountSettings.JsonName] = Json(1) };
+
+        Assert.AreEqual("2", new AccountSettings(None, file, jsonTexts: [Json(2)]).All[Name]);
+        Assert.AreEqual("3", new AccountSettings(Variable(Json(3), AccountSettings.JsonName), file).All[Name]);
+    }
+
+    [TestMethod]
+    public void Sources_AreCombined_OneSettingAtATime()
+    {
+        var settings = new AccountSettings(Variable("public", "NEWS_Mastodon_Visibility"), jsonTexts: [Json(300), """{ "NEWS": { "Mastodon": { "Server": "a.example" } } }"""]);
+
+        Assert.AreEqual("a.example", settings.All["NEWS_Mastodon_Server"]);
+        Assert.AreSequenceEqual(["MaxLength=300", "Visibility=public"], settings.ForThread("NEWS", SocialNetwork.Mastodon).Select(s => $"{s.Key}={s.Value}"));
+    }
+
+    [TestMethod]
+    [DataRow("""{ "NEWS": { "Mastodon": { "MaxLength": 300 } } }""", Name, "300")]
+    [DataRow("""{ "NEWS": { "Mastodon": { "MaxLength": "300" } } }""", Name, "300")]
+    [DataRow("""{ "NEWS_Mastodon_MaxLength": 300 }""", Name, "300")]
+    [DataRow("""{ "NEWS": { "DiscordWebhook": { "Silent": true } } }""", "NEWS_DiscordWebhook_Silent", "true")]
+    [DataRow("""{ "MY_AT_NEWS": { "Mastodon": { "Server": null } } }""", "MY_AT_NEWS_Mastodon_Server", null)]
+    public void Json_CanHaveEitherShape_WithOrWithoutQuotes(string json, string name, string? expected)
+    {
+        var settings = Read(json);
+
+        Assert.AreEqual(expected, settings.All[name]);
+        Assert.AreEqual(name[..name.IndexOf(expected == null ? "_Mastodon" : "_", StringComparison.Ordinal)], settings.Accounts.Single());
+    }
+
+    /// <summary>Files can name their schema. People also pass objects that hold unrelated secrets.</summary>
+    [TestMethod]
+    public void OtherNames_AreIgnored()
+        => Assert.AreEqual("NEWS", Read("""{ "$schema": "https://example.com", "NUGET_KEY": "x", "NEWS": { "AT": { "MaxLength": 10 } } }""").Accounts.Single());
+
+    [TestMethod]
+    [DataRow(null, "B,A", "")]
+    [DataRow(" ", "B,A", "")]
+    [DataRow("a, C", "a,C", "B")]
+    public void Accounts_AreThoseInTheJson_UnlessTheyAreListed(string? listed, string expected, string unused)
+    {
+        const string json = """{ "B": { "AT": { "MaxLength": 10 } }, "A": { "AT": { "MaxLength": 10 } } }""";
+        var variables = new Dictionary<string, string?> { [AccountSettings.AccountsName] = listed };
+
+        var settings = new AccountSettings(variables, jsonTexts: [json]);
+
+        Assert.AreEqual(expected, string.Join(',', settings.Accounts));
+        Assert.AreEqual(unused, string.Join(',', settings.UnusedAccounts));
+    }
+
+    [TestMethod]
+    [DataRow("""{ "NEWS": { "Mastodon": { "Visiblity": "SECRET" } } }""", "Setting not recognised: NEWS.Mastodon.Visiblity. Mastodon accounts accept: AccessToken, MaxLength, Server, Visibility")]
+    [DataRow("""{ "NEWS": { "Mastodon": { "Visibility": "SECRET" } } }""", "NEWS.Mastodon.Visibility isn't valid. Use one of: public, quiet-public, followers")]
+    [DataRow("""{ "NEWS": { "AT": { "MaxLength": 301 } } }""", "NEWS.AT.MaxLength isn't valid. Use a whole number, up to 300")]
+    [DataRow("""{ "NEWS": { "AT": { "MaxLength": 0 } } }""", "NEWS.AT.MaxLength isn't valid. Use a whole number, up to 300")]
+    [DataRow("""{ "NEWS": { "Mastodon": { "MaxLength": "SECRET" } } }""", "NEWS.Mastodon.MaxLength isn't valid. Use a whole number, eg. 500")]
+    [DataRow("""{ "NEWS": { "AT": { "IfImageRefused": "skip" } } }""", "Setting not recognised: NEWS.AT.IfImageRefused. AT accounts accept: AccountName, AppPassword, MaxLength, Server")]
+    [DataRow("""{ "NEWS": { "Mastdon": { "Server": "SECRET" } } }""", "Network not recognised: NEWS.Mastdon. Use one of: Console, AT, SlackWebhook, Mastodon, DiscordWebhook, Slack")]
+    [DataRow("""{ "NEWS": { "3": { "Server": "SECRET" } } }""", "Network not recognised: NEWS.3. Use one of: Console, AT, SlackWebhook, Mastodon, DiscordWebhook, Slack")]
+    [DataRow("""{ "NEWS": { "Mastodon": "SECRET" } }""", """NEWS.Mastodon should hold settings, eg. { "MaxLength": 300 }""")]
+    [DataRow("""{ "NEWS": { "Mastodon": { "Server": ["SECRET"] } } }""", "NEWS.Mastodon.Server should be text, a number, true or false.")]
+    [DataRow("""{ "NEWS": { "Mastodon": { "Server": { "a": "SECRET" } } } }""", "NEWS.Mastodon.Server should be text, a number, true or false.")]
+    [DataRow("""{ "NEWS": { "Mastodon": { "Server": "SECRET", "server": "SECRET" } } }""", "--json-config gives a setting more than once: NEWS.Mastodon.server. Remove all but one.")]
+    [DataRow("""{ "NEWS": { "Mastodon": { "Server": "SECRET" } }, "NEWS_Mastodon_Server": "SECRET" }""", "--json-config gives a setting more than once: NEWS_Mastodon_Server. Remove all but one.")]
+    public void MistakeInJson_IsExplained_WithoutItsValue(string json, string expected)
+    {
+        var error = Assert.ThrowsExactly<ArgumentException>(() => Read(json));
+
+        Assert.AreEqual(expected, error.Message);
+    }
+
+    [TestMethod]
+    [DataRow("{ SECRET }", "--json-config isn't valid JSON. Check line 1, near character 3.")]
+    [DataRow("\"SECRET\"", """--json-config isn't a JSON object, eg. { "NEWS": { "Mastodon": { "MaxLength": 500 } } }""")]
+    public void InvalidJson_IsExplained_WithoutItsContent(string json, string expected)
+        => Assert.AreEqual(expected, Assert.ThrowsExactly<JsonException>(() => Read(json)).Message);
+
+    [TestMethod]
+    public void MissingFile_IsNamed()
+        => Assert.AreEqual("Configuration file not found: missing.json", Assert.ThrowsExactly<FileNotFoundException>(() => new AccountSettings(None, jsonPaths: ["missing.json"])).Message);
+
+    [TestMethod]
+    [DataRow("$.NEWS.Mastodon.Server: https://a.example:8080", "NEWS_Mastodon_Server", "https://a.example:8080")]
+    [DataRow("NEWS.Mastodon.MaxLength:5", Name, "5")]
+    [DataRow("NEWS_Mastodon_MaxLength: 5", Name, "5")]
+    [DataRow("MY_Slack_NEWS.Mastodon.MaxLength: 5", "MY_Slack_NEWS_Mastodon_MaxLength", "5")]
+    [DataRow("PRESENCE_ACCOUNTS: NEWS", "PRESENCE_ACCOUNTS", "NEWS")]
+    public void Parameter_IsAPathAndAValue(string parameter, string name, string expected)
+        => Assert.AreEqual(expected, new AccountSettings(None, jsonParameters: [parameter]).All[name]);
+
+    [TestMethod]
+    [DataRow(Secret)]
+    [DataRow("$.NEWS.Mastodon.MaxLength")]
+    [DataRow("$.NEWS.Mastodon.MaxLength: ")]
+    [DataRow("$.NEWS.Mastodon: " + Secret)]
+    [DataRow("$.NEWS..MaxLength: " + Secret)]
+    [DataRow("MaxLength: " + Secret)]
+    public void ParameterInAnotherForm_IsExplained(string parameter)
+        => Assert.AreEqual("--json-parameter needs a path and a value, eg. '$.NEWS.Mastodon.MaxLength: 500'",
+            Assert.ThrowsExactly<ArgumentException>(() => new AccountSettings(None, jsonParameters: [parameter])).Message);
+
+    [TestMethod]
+    public void BlankVariable_TurnsASettingOff()
+        => Assert.IsEmpty(new AccountSettings(Variable(""), jsonTexts: [Json(300)]).ForThread("NEWS", SocialNetwork.Mastodon));
+
+    /// <summary>Variables often end with a line break, eg. when they come from a file or a workflow.</summary>
+    [TestMethod]
+    [DataRow("300\n", Name, "MaxLength", "300")]
+    [DataRow(" public ", "NEWS_Mastodon_Visibility", "Visibility", "public")]
+    public void SpaceAroundAValue_IsIgnored(string value, string name, string setting, string expected)
+        => Assert.AreEqual(expected, new AccountSettings(Variable(value, name)).ForThread("NEWS", SocialNetwork.Mastodon)[setting]);
+
+    [TestMethod]
+    public void WrongValueInAVariable_IsExplained_WithoutIt()
+        => Assert.AreEqual("NEWS_Mastodon_MaxLength isn't valid. Use a whole number, eg. 500",
+            Assert.ThrowsExactly<ArgumentException>(() => new AccountSettings(Variable(Secret)).ForThread("NEWS", SocialNetwork.Mastodon)).Message);
+
+    /// <summary>Otherwise, a thread from somebody else could have the account's token sent to their server.</summary>
+    [TestMethod]
+    [DataRow("NEWS_Mastodon_Server")]
+    [DataRow("NEWS_Mastodon_AccessToken")]
+    [DataRow("NEWS_Mastodon_Unknown")]
+    [DataRow("PRESENCE_ACCOUNTS")]
+    public void Thread_CannotSetAnythingElse(string name)
+    {
+        var settings = Read(Json(300));
+
+        var error = Assert.ThrowsExactly<ArgumentException>(() => settings.AddFromThread(Variable(Secret, name)));
+
+        Assert.AreEqual($"The formatted thread has a setting that it can't: {name}. Format it again.", error.Message);
+    }
+
+    [TestMethod]
+    public void ThreadSettings_ForANetworkThatIsNotUsed_AreIgnored()
+    {
+        var settings = Read(Json(300));
+
+        settings.AddFromThread(Variable("true", "NEWS_DiscordWebhook_Silent"));
+
+        Assert.IsFalse(settings.All.ContainsKey("NEWS_DiscordWebhook_Silent"));
+    }
+}

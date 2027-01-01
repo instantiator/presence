@@ -15,9 +15,6 @@ public class SlackAccount : AbstractNetworkAccount
     }
 
     /// <inheritdoc/>
-    public override IEnumerable<NetworkCredentialType> AcceptedCredentials => RequiredCredentials;
-
-    /// <inheritdoc/>
     public override IEnumerable<NetworkCredentialType> RequiredCredentials =>
     [
         NetworkCredentialType.BotToken,

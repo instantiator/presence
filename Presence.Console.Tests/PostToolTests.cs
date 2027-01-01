@@ -115,8 +115,8 @@ public class PostToolTests
 
     [TestMethod]
     [DataRow("TEST1_AT_AccountName", "someone", "Missing credential: TEST1_AT_AppPassword")]
-    [DataRow("TEST1_AT_Password", Secret, "Credential not recognised: TEST1_AT_Password")]
-    [DataRow("TEST1_SlackWebhook_AppPassword", Secret, "Unexpected credential: TEST1_SlackWebhook_AppPassword")]
+    [DataRow("TEST1_AT_Password", Secret, "Setting not recognised: TEST1_AT_Password")]
+    [DataRow("TEST1_SlackWebhook_AppPassword", Secret, "Setting not recognised: TEST1_SlackWebhook_AppPassword")]
     [DataRow("TEST1_SlackWebhook_IncomingWebhookUrl", "", "Missing credential: TEST1_SlackWebhook_IncomingWebhookUrl")]
     [DataRow("TEST_AT_AccountName", "someone", "No credentials found for account: TEST1")]
     public async Task AccountSetUpWrongly_StopsEveryPost(string name, string value, string expected)

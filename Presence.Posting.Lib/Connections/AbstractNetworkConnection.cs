@@ -1,4 +1,5 @@
 using Presence.Posting.Lib.Constants;
+using Presence.SocialFormat.Lib.Config;
 using Presence.SocialFormat.Lib.Networks;
 using Presence.SocialFormat.Lib.Post;
 
@@ -75,6 +76,37 @@ public abstract class AbstractNetworkConnection : INetworkConnection
         => Account.TryGetValue(type, out var value) && !string.IsNullOrWhiteSpace(value)
             ? value
             : throw new ArgumentException($"Missing credential: {type}");
+
+    /// <summary>
+    /// The value of a setting, without the spaces around it. Null if it isn't given, or is blank.
+    ///
+    /// If <see cref="SettingTypes"/> lists the values that it can have, it's in lower case, as they can be written in any case.
+    /// Otherwise, its capital letters may matter, so they're kept.
+    /// </summary>
+    protected string? Setting(NetworkCredentialType type)
+    {
+        if (!Account.TryGetValue(type, out var value) || string.IsNullOrWhiteSpace(value)) { return null; }
+        var hasList = SettingTypes.Find(Network, $"{type}")?.Values.Count > 0;
+        return hasList ? value.Trim().ToLowerInvariant() : value.Trim();
+    }
+
+    /// <summary>
+    /// Whether to send a post without an image that the network refuses, as <see cref="NetworkCredentialType.IfImageRefused"/> says.
+    ///
+    /// NB. Only do so if nothing was posted, or it could appear twice. This is never true for a post with nothing but images.
+    /// </summary>
+    protected bool MaySkipImages(CommonPost post)
+        => Setting(NetworkCredentialType.IfImageRefused) == "skip" && post.Message.Any(snippet => !string.IsNullOrWhiteSpace(snippet.Text));
+
+    /// <summary>The warning for an image that was left out because the network refused it.</summary>
+    /// <param name="image">The image.</param>
+    /// <param name="reason">What the network said.</param>
+    protected static NetworkPostNotification ImageRefused(CommonPostImage image, string reason) => new()
+    {
+        Message = $"Image not posted: {image.SourceUrl ?? image.AltText}. {reason}",
+        NotificationType = NetworkPostNotificationType.ImageUpload,
+        Severity = NetworkPostNotificationSeverity.Warning
+    };
 
     /// <summary>The error to raise if you're asked to do something before connecting.</summary>
     protected static InvalidOperationException NotConnected() => new("Not connected: call ConnectAsync first");

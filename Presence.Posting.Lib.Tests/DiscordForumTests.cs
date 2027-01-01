@@ -128,7 +128,7 @@ public class DiscordForumTests
 
         var error = await Assert.ThrowsExactlyAsync<ArgumentException>(() => ConnectAsync(server, setting));
 
-        Assert.AreEqual("Invalid setting: TEST4_DiscordWebhook_Forum. It should be true or false. Or remove it, and Presence finds out by itself.", error.Message);
+        Assert.AreEqual("TEST4_DiscordWebhook_Forum isn't valid. Use one of: true, false", error.Message);
         Assert.IsEmpty(server.Requests);
     }
 

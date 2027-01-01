@@ -19,8 +19,12 @@ public class DiscordWebhookConnectionTests
     private const string Webhook = $"https://discord.example/api/webhooks/123/{Token}";
     private const string Icon = "file:///SampleData/icon.png";
 
-    internal static DiscordWebhookAccount CreateFakeAccount(string webhook = Webhook, string? forum = null)
-        => new("TEST4", new Dictionary<NetworkCredentialType, string?> { [NetworkCredentialType.IncomingWebhookUrl] = webhook, [NetworkCredentialType.Forum] = forum });
+    internal static DiscordWebhookAccount CreateFakeAccount(string webhook = Webhook, string? forum = null, string? silent = null) => new("TEST4", new Dictionary<NetworkCredentialType, string?>
+    {
+        [NetworkCredentialType.IncomingWebhookUrl] = webhook,
+        [NetworkCredentialType.Forum] = forum,
+        [NetworkCredentialType.Silent] = silent
+    });
 
     /// <summary>A webhook that accepts everything, and numbers its messages from 1.</summary>
     internal static FakeServer CreateFakeServer()
@@ -133,6 +137,22 @@ public class DiscordWebhookConnectionTests
         var request = PostsSentTo(server).Single();
         Assert.AreEqual($"{Webhook}?wait=true", request.Url);
         Assert.AreEqual("""{"content":"Hello @everyone","allowed_mentions":{"parse":[]}}""", Encoding.UTF8.GetString(request.Body));
+    }
+
+    /// <summary>4096 is what Discord's documentation calls SUPPRESS_NOTIFICATIONS.</summary>
+    [TestMethod]
+    [DataRow("true", 4096)]
+    [DataRow("false", null)]
+    [DataRow(null, null)]
+    public async Task SilentPost_HasTheFlag(string? setting, int? expected)
+    {
+        var server = CreateFakeServer();
+        await using var connection = new DiscordWebhookConnection(CreateFakeAccount(silent: setting), server) { Time = new InstantTime() };
+        await connection.ConnectAsync();
+
+        await connection.PostAsync([CreatePost("one"), CreatePost("two")]);
+
+        Assert.AreSequenceEqual([expected, expected], PostsSentTo(server).Select(post => post.Json.TryGetProperty("flags", out var flags) ? flags.GetInt32() : (int?)null));
     }
 
     [TestMethod]

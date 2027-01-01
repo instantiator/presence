@@ -15,9 +15,6 @@ public class DiscordWebhookAccount : AbstractNetworkAccount
     }
 
     /// <inheritdoc/>
-    public override IEnumerable<NetworkCredentialType> AcceptedCredentials => [.. RequiredCredentials, NetworkCredentialType.Forum];
-
-    /// <inheritdoc/>
     public override IEnumerable<NetworkCredentialType> RequiredCredentials => [NetworkCredentialType.IncomingWebhookUrl];
 
     /// <inheritdoc/>

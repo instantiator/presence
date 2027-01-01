@@ -22,8 +22,9 @@ public class SlackAppConnectionTests
     private const string Permalink = "https://example.slack.com/archives/C123/p10";
     private const string Icon = "file:///SampleData/icon.png";
 
-    internal static SlackAccount CreateFakeAccount(string token = Token) => new("TEST2", new Dictionary<NetworkCredentialType, string?>
+    internal static SlackAccount CreateFakeAccount(string token = Token, string? ifImageRefused = null) => new("TEST2", new Dictionary<NetworkCredentialType, string?>
     {
+        [NetworkCredentialType.IfImageRefused] = ifImageRefused,
         [NetworkCredentialType.BotToken] = token,
         [NetworkCredentialType.Channel] = "announcements"
     });
@@ -55,9 +56,9 @@ public class SlackAppConnectionTests
 
     private static string BodyOf(SentRequest request) => Encoding.UTF8.GetString(request.Body);
 
-    private static async Task<SlackConnection> ConnectAsync(FakeServer server)
+    private static async Task<SlackConnection> ConnectAsync(FakeServer server, string? ifImageRefused = null)
     {
-        var connection = new SlackConnection(CreateFakeAccount(), server) { Time = new InstantTime() };
+        var connection = new SlackConnection(CreateFakeAccount(ifImageRefused: ifImageRefused), server) { Time = new InstantTime() };
         Assert.IsTrue(await connection.ConnectAsync());
         return connection;
     }
@@ -499,6 +500,126 @@ public class SlackAppConnectionTests
 
         Assert.AreEqual($"Slack accepts up to 2000 characters of alt text for an image, and this has 2001: {Icon}", error.Message);
         Assert.HasCount(sent, server.Requests);
+    }
+
+    private static FakeServer CreateServerThatRefusesImages(string code) => CreateFakeServer(request
+        => MethodOf(request) == "chat.postMessage" && request.Json.TryGetProperty("blocks", out _) ? (HttpStatusCode.OK, Refusal(code)) : null);
+
+    /// <summary>The first image is refused, at each step of uploading it, or for what it is.</summary>
+    [TestMethod]
+    [DataRow("files.getUploadURLExternal", 200, "file_upload_size_restricted", "Slack refused: file_upload_size_restricted")]
+    [DataRow(UploadAddress + "/1", 413, "", "Slack refused an image: 413 Request Entity Too Large")]
+    [DataRow("files.completeUploadExternal", 200, "file_type_not_allowed", "Slack refused: file_type_not_allowed")]
+    public async Task ImageRefusedAsItIsUploaded_IsLeftOutByItself_WithAWarning(string method, int status, string code, string reason)
+    {
+        var refused = false;
+        var server = CreateFakeServer(request =>
+        {
+            if (MethodOf(request) != method || refused) { return null; }
+            refused = true;
+            return ((HttpStatusCode)status, Refusal(code));
+        });
+        await using var connection = await ConnectAsync(server, "skip");
+        CommonPostImage[] images = [CreateImage("first"), CreateImage("second")];
+
+        var posted = await connection.PostAsync(CreatePost("Hello", images));
+
+        var blocks = CallsTo(server, "chat.postMessage").Single().Json.GetProperty("blocks");
+        Assert.AreEqual("second", blocks[1].GetProperty("alt_text").GetString());
+        Assert.AreEqual(2, blocks.GetArrayLength());
+        Assert.AreEqual($"Image not posted: {Icon}. {reason}", posted.Notifications.Single().Message);
+        Assert.AreEqual(NetworkPostNotificationSeverity.Warning, posted.Notifications.Single().Severity);
+        Assert.AreSequenceEqual([false, true], images.Select(image => image.Uploaded));
+    }
+
+    [TestMethod]
+    public async Task ImageThatSlackCannotShow_IsLeftOut_WithAWarning()
+    {
+        using var site = new LocalServer();
+        var server = CreateFakeServer();
+        await using var connection = await ConnectAsync(server, "skip");
+
+        var posted = await connection.PostAsync(CreatePost("Hello", CreateImage(address: $"{site.Url}/drawing"), CreateImage(new string('a', 2001))));
+
+        Assert.IsFalse(CallsTo(server, "chat.postMessage").Single().Json.TryGetProperty("blocks", out _));
+        Assert.AreSequenceEqual(
+            [$"Image not posted: {site.Url}/drawing. Slack can only show PNG, JPEG and GIF images.", $"Image not posted: {Icon}. Slack accepts up to 2000 characters of alt text for an image, and this has 2001."],
+            posted.Notifications.Select(warning => warning.Message));
+    }
+
+    /// <summary>Slack may still be processing an invalid image, so that's tried 10 times first. The other is an administrator's choice.</summary>
+    [TestMethod]
+    [DataRow("invalid_blocks", 11)]
+    [DataRow("slack_connect_file_link_sharing_blocked", 2)]
+    public async Task PostRefusedForItsImages_IsSentWithoutThem_WithAWarningForEach(string code, int attempts)
+    {
+        var server = CreateServerThatRefusesImages(code);
+        await using var connection = await ConnectAsync(server, "skip");
+
+        var posted = await connection.PostAsync(CreatePost("Hello", CreateImage(), CreateImage()));
+
+        Assert.AreEqual("Hello", CallsTo(server, "chat.postMessage")[^1].Json.GetProperty("text").GetString());
+        Assert.HasCount(attempts, CallsTo(server, "chat.postMessage"));
+        Assert.HasCount(2, CallsTo(server, "files.delete"));
+        Assert.HasCount(2, posted.Notifications);
+        Assert.IsNull(posted.NetworkReferences["files"]);
+    }
+
+    /// <summary>Each of these is an error, even if images may be skipped.</summary>
+    [TestMethod]
+    [DataRow("stop", "Hello", "chat.postMessage", "invalid_blocks")]
+    [DataRow("skip", "", "chat.postMessage", "invalid_blocks")]
+    [DataRow("skip", " ", "files.completeUploadExternal", "file_type_not_allowed")]
+    [DataRow("skip", "Hello", "files.getUploadURLExternal", "missing_scope")]
+    [DataRow("skip", "Hello", "chat.postMessage", "not_in_channel")]
+    public async Task OtherRefusals_StopThePost(string setting, string text, string method, string code)
+    {
+        var server = CreateServerThatAnswers(method, HttpStatusCode.OK, Refusal(code));
+        await using var connection = await ConnectAsync(server, setting);
+
+        var error = await Assert.ThrowsExactlyAsync<SlackException>(() => connection.PostAsync(CreatePost(text, CreateImage())));
+
+        Assert.AreEqual(code, error.Code);
+        Assert.IsTrue(CallsTo(server, "chat.postMessage").All(request => request.Json.TryGetProperty("blocks", out _)));
+    }
+
+    /// <summary>The post may have been sent, so sending it again could post it twice.</summary>
+    [TestMethod]
+    [DataRow(502)]
+    [DataRow(null)]
+    public async Task LostConnection_IsNeverTriedAgain(int? status)
+    {
+        var server = CreateFakeServer(request => MethodOf(request) != "chat.postMessage" ? null
+            : status is { } code ? ((HttpStatusCode)code, "") : throw new HttpRequestException("Connection lost"));
+        await using var connection = await ConnectAsync(server, "skip");
+
+        await Assert.ThrowsExactlyAsync<HttpRequestException>(() => connection.PostAsync(CreatePost("Hello", CreateImage())));
+
+        Assert.HasCount(1, CallsTo(server, "chat.postMessage"));
+    }
+
+    [TestMethod]
+    public async Task UploadThatFailsPartWay_DeletesTheImagesBeforeIt()
+    {
+        var server = CreateServerThatAnswers($"{UploadAddress}/2", HttpStatusCode.BadGateway, "");
+        await using var connection = await ConnectAsync(server, "skip");
+
+        await Assert.ThrowsExactlyAsync<HttpRequestException>(() => connection.PostAsync(CreatePost("Hello", CreateImage(), CreateImage())));
+
+        Assert.AreEqual("file=F1", BodyOf(CallsTo(server, "files.delete").Single()));
+        Assert.IsEmpty(CallsTo(server, "chat.postMessage"));
+    }
+
+    [TestMethod]
+    public async Task MissingImage_IsAnError_EvenIfImagesMayBeSkipped()
+    {
+        using var site = new LocalServer();
+        var server = CreateFakeServer();
+        await using var connection = await ConnectAsync(server, "skip");
+
+        await Assert.ThrowsExactlyAsync<ArgumentException>(() => connection.PostAsync(CreatePost("Hello", CreateImage(address: $"{site.Url}/gone.png"))));
+
+        Assert.HasCount(1, server.Requests);
     }
 
     [TestMethod]

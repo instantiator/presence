@@ -1,19 +1,23 @@
 #!/usr/bin/env bash
 # Posts a thread for the post-thread action, which gives its inputs as variables:
-# THREAD, CONFIG and ALLOW_PARTIAL.
+# THREAD, CONFIG, CONFIG_PATH and ALLOW_PARTIAL.
 set -euo pipefail
 
-# The tool reads its accounts from here, or from separate variables if there's no config. NB. Never pass
+# The tool reads this variable, along with any separate ones. NB. Never pass
 # credentials as a parameter, as other processes can see those.
 if [ -n "$CONFIG" ]; then export PRESENCE_CONFIG_JSON="$CONFIG"; fi
 
 # Versions before 0.4.0 refuse this option, so only pass it when asked
-OPTION=""
-if [ "$ALLOW_PARTIAL" = true ]; then OPTION=--allow-partial; fi
+OPTIONS=()
+if [ "$ALLOW_PARTIAL" = true ]; then OPTIONS+=(--allow-partial); fi
+# One file on each line. Versions before 0.4.0 refuse this option, so only pass it when asked
+while read -r FILE; do
+  if [ -n "$FILE" ]; then OPTIONS+=("--json-path=$FILE"); fi
+done <<<"$CONFIG_PATH"
 
-# If the tool fails, still pass on its summary, as some posts may have been sent
+# Older versions of bash refuse an empty list of options. If the tool fails, still pass on its summary, as some posts may have been sent
 SUCCESS=true
-SUMMARY="$(./bin/Presence.Posting.Console ${OPTION:+"$OPTION"} <<<"$THREAD")" || SUCCESS=false
+SUMMARY="$(./bin/Presence.Posting.Console ${OPTIONS[@]+"${OPTIONS[@]}"} <<<"$THREAD")" || SUCCESS=false
 
 # Releases up to 0.3.4 report failure only in the summary
 if [ "$(jq -r .FullSuccess <<<"$SUMMARY")" != true ]; then SUCCESS=false; fi

@@ -31,7 +31,7 @@ A link's address can't be shortened. If it's too long for a post by itself (near
 
 Mastodon counts a web address as 23 characters, however long it is. The exception is an address that it doesn't make a link of, eg. `http://localhost:5000` or `https://printer.local`, which counts in full. It counts an emoji as 1, but Presence counts most as 2 or more, so a post can end a little early.
 
-Some servers allow longer posts than 500 characters, but Presence doesn't use the extra room.
+Some servers allow longer posts than 500 characters. To use the extra room, set [`MaxLength`](configuration.md#maxlength).
 
 Mastodon counts an animated GIF as a video, and refuses a post that has one along with any other image.
 

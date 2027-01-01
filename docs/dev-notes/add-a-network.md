@@ -6,7 +6,7 @@ To support another social network, add a few small classes. Presence finds them 
 
 ## 1. Name the network
 
-Add it to the [`SocialNetwork`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Networks/SocialNetwork.cs) enum. This is the name people use for `--networks`, and in their account settings.
+Add it to the [`SocialNetwork`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Networks/SocialNetwork.cs) enum. This is the name people use for `--networks`, and in their account settings. Editors show its summary when people write their configuration, so write it for them, in plain text.
 
 ## 2. Format threads for it
 
@@ -20,6 +20,8 @@ If the network counts anything besides the characters a post shows, eg. the addr
 
 If the network can't link text, set `ShowLinkUrls`, so that each link's address follows its text. For an example, see [`MastodonThreadComposer`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Networks/Mastodon/MastodonThreadComposer.cs).
 
+If each server chooses how long a post can be, add the network to `LongestPost` in [`SettingTypes`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Config/SettingTypes.cs). Otherwise, an account's `MaxLength` can't be higher than in the composer's rules.
+
 Give every parameter of its constructor a default value.
 
 ## 3. Post to it
@@ -28,11 +30,11 @@ In `Presence.Posting.Lib/Connections/<network>/`:
 
 | Add a class for | Example | What it does |
 | --------------- | ------- | ------------ |
-| The account | [`SlackWebhookAccount`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/Connections/Slack/SlackWebhookAccount.cs) | Extends `AbstractNetworkAccount`, to say which credentials it accepts, and which it needs. |
+| The account | [`SlackWebhookAccount`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/Connections/Slack/SlackWebhookAccount.cs) | Extends `AbstractNetworkAccount`, to say which credentials it needs. |
 | The connection | [`SlackWebhookConnection`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/Connections/Slack/SlackWebhookConnection.cs) | Extends `AbstractNetworkConnection`, to connect, post and delete. |
 | A reference to a post | [`SlackWebhookPostReference`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/Connections/Slack/SlackWebhookPostReference.cs) | Implements `INetworkPostReference`, to identify a post, so that it can be replied to or deleted. |
 
-If the network needs a new kind of credential, add it to [`NetworkCredentialType`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/Constants/NetworkCredentialType.cs).
+Say which settings and credentials the network has in [`SettingTypes`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Config/SettingTypes.cs). See [Add a setting](#add-a-setting).
 
 For the connection:
 
@@ -54,5 +56,31 @@ The base class does the rest, including sending threads, and checking that the a
 
 ## 5. Document it
 
-- Add a page to `docs/guides/networks/` about setting up an account, and link to it from [Network specific configuration](../guides/network-specifics.md) and [the index](../index.md).
+- Add a page to `docs/guides/networks/` about setting up an account, and link to it from [Configuration](../guides/configuration.md) and [the index](../index.md).
 - Add the network to the tables in [Network constraints](../guides/network-constraints.md) and [the index](../index.md).
+
+## Add a setting
+
+1. Add it to [`SettingTypes`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Config/SettingTypes.cs), the one list of settings. It has each one's networks, values, description and default.
+2. If it's new, add its name to [`NetworkCredentialType`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/Constants/NetworkCredentialType.cs) too.
+3. Use it. A connection reads it with `Setting`, which makes it lower case if it has a list of values, and otherwise leaves it as it was written. If it changes how threads are formatted, use it in `ForAccount`, in [`ThreadBuilder`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Thread/Builder/ThreadBuilder.cs).
+4. Describe it in [Configuration](../guides/configuration.md).
+
+## The JSON schema
+
+Don't edit `docs/presence.schema.json`. It's generated from the list of settings, and from the networks' usual rules, required credentials, and summaries in `SocialNetwork`.
+
+To update it, run:
+
+```bash
+scripts/update-schema.sh
+```
+
+If you [use dev-qual's git hooks](../CONTRIBUTING.md#git-hooks), this happens by itself when you commit a change to the settings. It uses what you've staged, so if you hold back part of a file, the schema doesn't include that part yet. `SchemaTests` fails if the schema is out of date.
+
+To change anything else about the schema, edit [`SchemaGenerator`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib.Tests/SchemaGenerator.cs). Then check that the schema is valid, and that it accepts an example:
+
+```bash
+pipx run check-jsonschema==0.40.0 --check-metaschema docs/presence.schema.json
+pipx run check-jsonschema==0.40.0 --schemafile docs/presence.schema.json example.json
+```

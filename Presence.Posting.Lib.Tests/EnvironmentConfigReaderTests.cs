@@ -89,7 +89,7 @@ public class EnvironmentConfigReaderTests
 
     [TestMethod]
     [TestCategory("Unit")]
-    public void EnvironmentConfigReader_JsonConfiguration_Supersedes_OtherKeys()
+    public void JsonVariable_IsOverriddenByOtherVariables_OneAtATime()
     {
         var env = new Dictionary<string, string>()
         {
@@ -102,17 +102,14 @@ public class EnvironmentConfigReaderTests
                     ""TEST1_AT_APPPASSWORD"": ""json:password:test1""
                 }"
             },
-            { "PRESENCE_ACCOUNTS", "TEST0" },
-            { "TEST0_CONSOLE_PRINTPREFIX", "ignored:printprefix:test0" },
-            { "TEST1_AT_ACCOUNTNAME", "ignored:account:test1" },
-            { "TEST1_AT_APPPASSWORD", "ignored:password:test1" }
+            { "TEST1_AT_ACCOUNTNAME", "variable:account:test1" }
         };
         var reader = new EnvironmentConfigReader(env);
         Assert.AreEqual(2, reader.Count, JsonSerializer.Serialize(reader));
         Assert.IsTrue(reader.ContainsKey("TEST0"));
         Assert.IsTrue(reader.ContainsKey("TEST1"));
         Assert.AreEqual("json:printprefix:test0", reader["TEST0"][SocialNetwork.Console][NetworkCredentialType.PrintPrefix]);
-        Assert.AreEqual("json:account:test1", reader["TEST1"][SocialNetwork.AT][NetworkCredentialType.AccountName]);
+        Assert.AreEqual("variable:account:test1", reader["TEST1"][SocialNetwork.AT][NetworkCredentialType.AccountName]);
         Assert.AreEqual("json:password:test1", reader["TEST1"][SocialNetwork.AT][NetworkCredentialType.AppPassword]);
     }
 
@@ -152,7 +149,7 @@ public class EnvironmentConfigReaderTests
     [DataRow("A,a", "A_Console_PrintPrefix", "lists an account more than once: A")]
     [DataRow("A,B", "A_Console_PrintPrefix", "No credentials found for account: B")]
     [DataRow("A", "A_Slak_IncomingWebhookUrl", "No credentials found for account: A")]
-    [DataRow("A", "A_Console_Prefix", "Credential not recognised: A_Console_Prefix")]
+    [DataRow("A", "A_Console_Prefix", "Setting not recognised: A_Console_Prefix. Console accounts accept: IfImageRefused, MaxLength, PrintPrefix")]
     [DataRow(" , ", "A_Console_PrintPrefix", ConfigKeys.AccountsEnvKey)]
     public void Mistakes_AreExplained_WithoutTheValue(string accounts, string name, string expected)
     {
