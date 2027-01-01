@@ -64,7 +64,7 @@ The base class does the rest, including sending threads, and checking that the a
 
 1. Add it to [`SettingTypes`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Config/SettingTypes.cs), the one list of settings. It has each one's networks, values, description and default.
 2. If it's new, add its name to [`NetworkCredentialType`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/Constants/NetworkCredentialType.cs) too.
-3. Use it. A connection reads it with `Setting`, which makes it lower case if it has a list of values, and otherwise leaves it as it was written. If it changes how threads are formatted, use it in `ForAccount`, in [`ThreadBuilder`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Thread/Builder/ThreadBuilder.cs).
+3. Use it. A connection reads it with `Setting`, which makes it lower case if it has a list of values, and otherwise leaves it as it was written. If it changes how threads are formatted, use it in `ForAccount`, in [`ThreadBuilder`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Thread/Builder/ThreadBuilder.cs), and set `IsForFormatting` in the list. The posting tool then warns if its value isn't the one that the thread was formatted with.
 4. Describe it in [Configuration](../guides/configuration.md).
 5. Add it to the example for each of its networks, in [`config/`](https://github.com/instantiator/presence/tree/main/config). Give its default. If it has none, use a placeholder in `<` and `>` for a credential, or a blank for anything else. `ExampleConfigTests` fails if it's missing, or changes how threads look.
 

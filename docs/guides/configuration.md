@@ -148,13 +148,15 @@ This is the same kind of file, with every network in it, and every setting that 
       "AccountName": "someone.bsky.social",
       "AppPassword": "<an app password>",
       "Server": "bsky.social",
-      "MaxLength": 300
+      "MaxLength": 300,
+      "IfImageRefused": "stop"
     },
     "Mastodon": {
       "Server": "mastodon.social",
       "AccessToken": "<an access token>",
       "MaxLength": 500,
-      "Visibility": "public"
+      "Visibility": "public",
+      "IfImageRefused": "stop"
     }
   },
   "TEAM": {
@@ -162,7 +164,8 @@ This is the same kind of file, with every network in it, and every setting that 
       "IncomingWebhookUrl": "https://discord.com/api/webhooks/<id>/<token>",
       "MaxLength": 2000,
       "Silent": false,
-      "Forum": false
+      "Forum": false,
+      "IfImageRefused": "stop"
     },
     "Slack": {
       "BotToken": "xoxb-<the rest of the token>",
@@ -225,6 +228,14 @@ Presence.SocialFormat.Console -f long.md -n Console --json-path long.json --json
 
 It says `"Posts": 4`. The prefix is still `test>`, as only the length was overridden.
 
+There's also a warning, which is expected here:
+
+```text
+Warning: TEST Console: MaxLength is 300 here, but the thread was formatted with 60. It only affects formatting, so to change it, give it to the formatting tool.
+```
+
+The posting tool has only `long.json`, so its length isn't the one that the thread was formatted with. The thread is still posted as it was formatted. To avoid the warning, give the same `--json-parameter` to both tools.
+
 ### Leave a value blank, or clear it
 
 **A blank is ignored,** wherever it is. That's `""`, or only spaces. So these leave `NEWS` with the `Visibility` that an earlier source gave it:
@@ -256,6 +267,8 @@ Variables have no `null`. There, it's just a word.
 
 The formatting tool passes on the settings that it used, so they still apply when the thread is posted. They win over the posting tool's own, except for its `--json-parameter`. So a post that was meant for followers can't become public because of a variable somewhere else.
 
+Some settings only affect formatting, such as [`MaxLength`](#maxlength). By the time a thread is posted, it's too late for them. So the posting tool warns you if its value isn't the one that the thread was formatted with, wherever it was given. The thread is still posted, as it was formatted. To avoid this, give the same settings to both tools.
+
 **Credentials are never passed on,** as formatted threads are often saved or printed. Give those to the posting tool.
 
 ## Settings
@@ -268,13 +281,13 @@ All of these are optional.
 | [`Visibility`](#visibility) | `Mastodon` | `public`, `quiet-public`, `followers` | The account's own preference |
 | [`Silent`](#silent) | `DiscordWebhook` | `true`, `false` | `false` |
 | [`Forum`](#forum) | `DiscordWebhook` | `true`, `false` | Presence finds out |
-| [`IfImageRefused`](#ifimagerefused) | `Slack`, `SlackWebhook`, `Console` | `stop`, `skip` | `stop` |
+| [`IfImageRefused`](#ifimagerefused) | All | `stop`, `skip` | `stop` |
 
 Capital letters don't matter to the tools, in names or in these values. Numbers, `true` and `false` can be in quotes, or not.
 
 ### `MaxLength`
 
-The most characters in one post. Presence continues longer text in the next post of the thread. **Give this to the formatting tool,** as it changes nothing when posting.
+The most characters in one post. Presence continues longer text in the next post of the thread. **Give this to the formatting tool,** as it changes nothing when posting. The posting tool [warns you](#settings-go-with-the-thread) if it has a different value from the thread's, or if only it has one.
 
 | Network | Usual limit | Can it be higher? |
 | ------- | ----------- | ----------------- |
@@ -336,10 +349,11 @@ If the network refuses the whole post because of its images, `skip` leaves them 
 These are always errors, even with `skip`:
 
 - a post with nothing but images
+- extra images in a post of their own, marked `(continued...)`, if none of them can be posted. The posts before it have been sent
 - an image that can't be found or read
 - a lost connection, as the post may have been sent, and sending it again could post it twice
 
-`Console` accepts this setting, but never refuses an image. The other networks don't have it yet: [Bluesky](https://github.com/instantiator/presence/issues/106), [Mastodon](https://github.com/instantiator/presence/issues/107) and [Discord](https://github.com/instantiator/presence/issues/108).
+`Console` accepts this setting, but never refuses an image.
 
 ## Credentials
 
@@ -366,7 +380,7 @@ An account can be on several networks. It needs the credentials for each.
 
 ## Ways to give configuration
 
-Both tools have the same options:
+Both tools have the same options for this. See also: [what else the tools have in common](../cli/command-line-tools.md#what-they-have-in-common)
 
 | Option | What it takes | Repeat it? |
 | ------ | ------------- | ---------- |
@@ -384,7 +398,6 @@ Both tools have the same options:
 
 - **Never put a secret in `--json-config` or `--json-parameter`.** Other programs can see commands, and your shell keeps a history of them.
 - The `$.` at the start of a path is optional. Names joined by dots are all that it understands, not the rest of JSONPath.
-- If a value starts with `-`, join it with `=`, eg. `--json-path=-odd-name.json`
 
 For GitHub Actions, see [Format and post a thread with GitHub Actions](../gha/format-and-post-with-gha.md#configuration-options).
 
@@ -437,7 +450,7 @@ It prints `ok -- validation done`, or what's wrong.
 
 ## What common errors mean
 
-Errors name the setting to look at, but never show its value, in case it's a secret. Nothing is posted until they're fixed, apart from the two below that mention other accounts.
+Errors name the setting to look at, but never show a value that could be a secret. Nothing is posted until they're fixed, apart from those below that say otherwise.
 
 | Error | What to do |
 | ----- | ---------- |
@@ -452,4 +465,6 @@ Errors name the setting to look at, but never show its value, in case it's a sec
 | `Missing credential: NEWS_Mastodon_AccessToken` | The account needs this, and no source had it. Did you forget `--json-path secrets.json`? |
 | `No thread was formatted for Mastodon. Add it to --networks when formatting, or remove this account.` | Add the network to `-n`. Or list only the accounts to use in `PRESENCE_ACCOUNTS`. Other accounts are still posted to. |
 | `Warning: CLUB is in the JSON configuration, but PRESENCE_ACCOUNTS doesn't list it...` | If you meant to post to it, add it to `PRESENCE_ACCOUNTS`. Other accounts are still posted to. |
+| `Warning: NEWS Mastodon: MaxLength only affects formatting, and the thread was formatted without it...` | Next time, give the setting to the formatting tool, or give both tools the same file. This thread was posted without it. |
+| `Warning: NEWS Mastodon: MaxLength is 500 here, but the thread was formatted with 300...` | If you meant to use 300 for this thread, there's nothing to do. Otherwise, next time, give both tools the same value. |
 | `The formatted thread has a setting that it can't: ...` | The thread was changed after it was formatted. Format it again. |

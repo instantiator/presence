@@ -16,7 +16,7 @@ public class ATThreadComposer : SimpleThreadComposer
         PostCounterSuffix = false,
         MaxImagesPerPost = 4,
         ImageOverflowRule = ImageOverflowRule.OverflowIntoNextPost,
-        ImageOverflowText = "(continued...)",
+        ImageOverflowText = ThreadCompositionRules.DefaultImageOverflowText,
     };
 
     /// <summary>The usual rules for a post: up to 300 characters, with links shown as their text.</summary>

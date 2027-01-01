@@ -5,7 +5,8 @@
       "Server": "<your server, eg. mastodon.social>",
       "AccessToken": "<your access token>",
       "MaxLength": 500,
-      "Visibility": ""
+      "Visibility": "",
+      "IfImageRefused": "stop"
     }
   }
 }

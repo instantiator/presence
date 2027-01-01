@@ -44,7 +44,6 @@ public class AccountSettingsTests
     [DataRow(7)]
     [DataRow(8)]
     [DataRow(9)]
-    [DataRow(10)]
     public void EachSource_OverridesThoseBeforeIt(int strongest)
     {
         // an empty object stands for a source that doesn't mention the setting
@@ -56,14 +55,12 @@ public class AccountSettingsTests
             var variables = new Dictionary<string, string> { [AccountSettings.JsonName] = Json(1) };
             // capital letters make no difference
             if (strongest >= 7) { variables["NEWS_MASTODON_MAXLENGTH"] = "7"; }
-            var settings = new AccountSettings(
+            return new AccountSettings(
                 variables,
                 strongest >= 6 ? Variable("6") : None,
                 paths,
                 [JsonUpTo(4), JsonUpTo(5)],
-                [.. Given(9, "$.NEWS.Mastodon.MaxLength: 9"), .. Given(10, "$.news.mastodon.maxlength: 10")]);
-            if (strongest >= 8) { settings.AddFromThread(Variable("8")); }
-            return settings;
+                [.. Given(8, "$.NEWS.Mastodon.MaxLength: 8"), .. Given(9, "$.news.mastodon.maxlength: 9")]);
         }, JsonUpTo(2), JsonUpTo(3));
 
         Assert.AreEqual($"{strongest}", length);
@@ -101,6 +98,60 @@ public class AccountSettingsTests
         Assert.AreEqual(name[..name.IndexOf(expected == null ? "_Mastodon" : "_", StringComparison.Ordinal)], settings.Accounts.Single());
     }
 
+    /// <summary>A setting from each place that it can be given, apart from a formatted thread.</summary>
+    private static Func<AccountSettings>[] FromEachSource(string setting, string value) =>
+    [
+        () => Read($$"""{ "NEWS": { "DiscordWebhook": { "{{setting}}": "{{value}}" } } }"""),
+        () => new(None, Variable(value, $"NEWS_DiscordWebhook_{setting}")),
+        () => new(Variable(value, $"NEWS_DiscordWebhook_{setting}")),
+        () => new(None, jsonParameters: [$"$.NEWS.DiscordWebhook.{setting}: {value}"])
+    ];
+
+    [TestMethod]
+    [DataRow("true")]
+    [DataRow("True")]
+    [DataRow("FALSE")]
+    public void TrueOrFalse_CanBeInAnyCase(string value)
+    {
+        foreach (var setting in new[] { "Silent", "Forum" })
+        {
+            foreach (var read in FromEachSource(setting, value))
+            {
+                Assert.AreEqual(value, read().ForThread("NEWS", SocialNetwork.DiscordWebhook)[setting]);
+            }
+        }
+    }
+
+    [TestMethod]
+    [DataRow("yes")]
+    [DataRow("1")]
+    [DataRow("ture")]
+    public void AnythingButTrueOrFalse_IsRefused(string value)
+    {
+        foreach (var setting in new[] { "Silent", "Forum" })
+        {
+            foreach (var read in FromEachSource(setting, value))
+            {
+                var error = Assert.ThrowsExactly<ArgumentException>(() => read().ForThread("NEWS", SocialNetwork.DiscordWebhook));
+
+                Assert.Contains($"{setting} isn't valid. Use one of: true, false", error.Message);
+            }
+        }
+    }
+
+    /// <summary>A blank single value has its own error, so it's left out here.</summary>
+    [TestMethod]
+    public void BlankTrueOrFalse_CountsAsNotGiven()
+    {
+        foreach (var setting in new[] { "Silent", "Forum" })
+        {
+            foreach (var read in FromEachSource(setting, "")[..^1])
+            {
+                Assert.IsEmpty(read().ForThread("NEWS", SocialNetwork.DiscordWebhook));
+            }
+        }
+    }
+
     /// <summary>Files can name their schema. People also pass objects that hold unrelated secrets.</summary>
     [TestMethod]
     public void OtherNames_AreIgnored()
@@ -122,12 +173,12 @@ public class AccountSettingsTests
     }
 
     [TestMethod]
-    [DataRow("""{ "NEWS": { "Mastodon": { "Visiblity": "SECRET" } } }""", "Setting not recognised: NEWS.Mastodon.Visiblity. Mastodon accounts accept: AccessToken, MaxLength, Server, Visibility")]
+    [DataRow("""{ "NEWS": { "Mastodon": { "Visiblity": "SECRET" } } }""", "Setting not recognised: NEWS.Mastodon.Visiblity. Mastodon accounts accept: AccessToken, IfImageRefused, MaxLength, Server, Visibility")]
     [DataRow("""{ "NEWS": { "Mastodon": { "Visibility": "SECRET" } } }""", "NEWS.Mastodon.Visibility isn't valid. Use one of: public, quiet-public, followers")]
     [DataRow("""{ "NEWS": { "AT": { "MaxLength": 301 } } }""", "NEWS.AT.MaxLength isn't valid. Use a whole number, up to 300")]
     [DataRow("""{ "NEWS": { "AT": { "MaxLength": 0 } } }""", "NEWS.AT.MaxLength isn't valid. Use a whole number, up to 300")]
     [DataRow("""{ "NEWS": { "Mastodon": { "MaxLength": "SECRET" } } }""", "NEWS.Mastodon.MaxLength isn't valid. Use a whole number, eg. 500")]
-    [DataRow("""{ "NEWS": { "AT": { "IfImageRefused": "skip" } } }""", "Setting not recognised: NEWS.AT.IfImageRefused. AT accounts accept: AccountName, AppPassword, MaxLength, Server")]
+    [DataRow("""{ "NEWS": { "AT": { "Forum": "true" } } }""", "Setting not recognised: NEWS.AT.Forum. AT accounts accept: AccountName, AppPassword, IfImageRefused, MaxLength, Server")]
     [DataRow("""{ "NEWS": { "Mastdon": { "Server": "SECRET" } } }""", "Network not recognised: NEWS.Mastdon. Use one of: Console, AT, SlackWebhook, Mastodon, DiscordWebhook, Slack")]
     [DataRow("""{ "NEWS": { "3": { "Server": "SECRET" } } }""", "Network not recognised: NEWS.3. Use one of: Console, AT, SlackWebhook, Mastodon, DiscordWebhook, Slack")]
     [DataRow("""{ "NEWS": { "Mastodon": "SECRET" } }""", """NEWS.Mastodon should hold settings, eg. { "MaxLength": 300 }""")]
@@ -151,6 +202,10 @@ public class AccountSettingsTests
     [TestMethod]
     public void MissingFile_IsNamed()
         => Assert.AreEqual("Configuration file not found: missing.json", Assert.ThrowsExactly<FileNotFoundException>(() => new AccountSettings(None, jsonPaths: ["missing.json"])).Message);
+
+    [TestMethod]
+    public void JsonInsteadOfAPath_IsNotShown()
+        => Assert.DoesNotContain(Secret, Assert.ThrowsExactly<ArgumentException>(() => new AccountSettings(None, jsonPaths: ["{\"NEWS\":{\"Mastodon\":{\"AccessToken\":\"" + Secret + "\"}}}"])).Message);
 
     [TestMethod]
     [DataRow("$.NEWS.Mastodon.Server: https://a.example:8080", "NEWS_Mastodon_Server", "https://a.example:8080")]
@@ -226,19 +281,20 @@ public class AccountSettingsTests
     [TestMethod]
     public void NullParameter_ClearsEverySource_EvenTheThread()
     {
-        const string cleared = "$.NEWS.Mastodon.MaxLength: null";
+        const string name = "NEWS_Mastodon_Visibility";
+        const string cleared = "$.NEWS.Mastodon.Visibility: null";
 
         Dictionary<string, string> Settings(params string[] parameters)
         {
-            var settings = new AccountSettings(Variable("3"), Variable("2"), jsonTexts: [Json(1)], jsonParameters: parameters);
-            settings.AddFromThread(Variable("4"));
+            var settings = new AccountSettings(Variable("public", name), Variable("public", name), jsonTexts: ["""{ "NEWS": { "Mastodon": { "Visibility": "public" } } }"""], jsonParameters: parameters);
+            settings.AddFromThread(Variable("followers", name));
             return settings.ForThread("NEWS", SocialNetwork.Mastodon);
         }
 
-        Assert.AreEqual("4", Settings()["MaxLength"]);
+        Assert.AreEqual("followers", Settings()["Visibility"]);
         Assert.IsEmpty(Settings(cleared));
-        Assert.IsEmpty(Settings(cleared, "$.NEWS.Mastodon.MaxLength: "));
-        Assert.AreEqual("5", Settings(cleared, "$.NEWS.Mastodon.MaxLength: 5")["MaxLength"]);
+        Assert.IsEmpty(Settings(cleared, "$.NEWS.Mastodon.Visibility: "));
+        Assert.AreEqual("quiet-public", Settings(cleared, "$.NEWS.Mastodon.Visibility: quiet-public")["Visibility"]);
     }
 
     [TestMethod]
@@ -277,6 +333,18 @@ public class AccountSettingsTests
         var error = Assert.ThrowsExactly<ArgumentException>(() => settings.AddFromThread(Variable(Secret, name)));
 
         Assert.AreEqual($"The formatted thread has a setting that it can't: {name}. Format it again.", error.Message);
+    }
+
+    /// <summary>So the posting tool can say that it had a different value, as it's too late to use either.</summary>
+    [TestMethod]
+    public void ThreadSettings_ForFormatting_DoNotReplaceWhatWasGiven()
+    {
+        var settings = Read(Json(300));
+
+        settings.AddFromThread(new Dictionary<string, string> { [Name] = "60", ["NEWS_Mastodon_Visibility"] = "followers" });
+
+        Assert.AreEqual("300", settings.All[Name]);
+        Assert.AreEqual("followers", settings.All["NEWS_Mastodon_Visibility"]);
     }
 
     [TestMethod]

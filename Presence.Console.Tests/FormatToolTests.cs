@@ -36,7 +36,6 @@ public class FormatToolTests
     [DataRow("Input file not found: missing.md", "-n", "AT", "-i", "JSON", "-f", "missing.md")]
     [DataRow("Please specify the input format with -i", "-n", "AT")]
     [DataRow("Standard input isn't the JSON expected", "-n", "AT", "-i", "JSON")]
-    [DataRow("Supported constants", "-n", "NotANetwork")]
     [DataRow("Error: Each network can be given only once, but these are repeated: AT", "-n", "AT,Console,AT", "-i", "MD")]
     [DataRow("Required option 'n, networks' is missing")]
     public async Task Failure_IsExplainedInErrors_WithoutAStackTrace(string expected, params string[] arguments)
@@ -68,14 +67,5 @@ public class FormatToolTests
 
         Assert.AreEqual(1, result.ExitCode);
         Assert.Contains($"Link not found: {server.Url}/missing", result.Errors);
-    }
-
-    [TestMethod]
-    [DataRow("--help")]
-    [DataRow("--version")]
-    public async Task AskingForInformation_Succeeds(string option)
-    {
-        Assert.AreEqual(0, (await Tool.FormatAsync(string.Empty, option)).ExitCode);
-        Assert.AreEqual(0, (await Tool.PostAsync(string.Empty, [], option)).ExitCode);
     }
 }

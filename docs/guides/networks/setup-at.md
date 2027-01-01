@@ -33,4 +33,10 @@ Then format and post a thread:
 Presence.SocialFormat.Console -f thread.md -n AT | Presence.Posting.Console --json-path secrets.json
 ```
 
+## Images on `AT`
+
+Each image can be up to 2,000,000 bytes (2 MB).
+
+If an image is bigger than that, or the server refuses it, that's an error, and the thread stops there. To post the rest without it, set [`IfImageRefused`](../configuration.md#ifimagerefused) to `skip`.
+
 For every setting, see: [Configuration](../configuration.md). For limits, see: [Network constraints](../network-constraints.md)

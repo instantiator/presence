@@ -68,7 +68,8 @@ public sealed class AccountSettings
     /// <summary>
     /// Adds the settings that came with a formatted thread. They override all but single values.
     ///
-    /// Those for an account or network that has no settings here are ignored, as nothing will be posted to it.
+    /// Those for an account or network that has no settings here are ignored, as nothing will be posted to it. So are those that
+    /// only affect formatting, as that's done. What was given here is kept, to compare with what the thread was formatted with.
     /// </summary>
     /// <exception cref="ArgumentException">There's a credential, or a setting that isn't recognised or valid.</exception>
     public void AddFromThread(IReadOnlyDictionary<string, string>? settings)
@@ -82,6 +83,7 @@ public sealed class AccountSettings
                 throw new ArgumentException($"The formatted thread has a setting that it can't: {name}. Format it again.");
             }
             if (type.FindProblem(parts.Network, value) is { } problem) { throw new ArgumentException($"{name} isn't valid. {problem}"); }
+            if (type.IsForFormatting) { continue; }
 
             var start = SettingName.Start(parts.Account, parts.Network);
             if (All.Keys.Any(known => known.StartsWith(start, StringComparison.OrdinalIgnoreCase)))
@@ -116,6 +118,8 @@ public sealed class AccountSettings
     private static Dictionary<string, string?> ReadFile(string path)
         => File.Exists(path)
             ? JsonSettings.Read(File.ReadAllText(path), path)
+            // It may hold credentials, so don't repeat it
+            : path.Contains('{') ? throw new ArgumentException("--json-path needs the path of a file, but it was given JSON. Put that in a file, or use --json-config if it has no credentials.")
             : throw new FileNotFoundException($"Configuration file not found: {path}", path);
 
     /// <summary>

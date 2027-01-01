@@ -5,7 +5,8 @@
       "IncomingWebhookUrl": "<the webhook's address, from Discord>",
       "MaxLength": 2000,
       "Silent": false,
-      "Forum": ""
+      "Forum": "",
+      "IfImageRefused": "stop"
     }
   }
 }

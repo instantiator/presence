@@ -1,3 +1,4 @@
+using System.Net;
 using Presence.Posting.Lib.Constants;
 using Presence.Posting.Lib.Helpers;
 using Presence.SocialFormat.Lib.Post;
@@ -73,26 +74,64 @@ public class MastodonConnection : AbstractNetworkConnection
     public override async Task<INetworkPostReference> PostAsync(CommonPost post, INetworkPostReference? replyTo = null, CancellationToken cancellationToken = default)
     {
         var connected = RequireClient();
-        var mediaIds = new List<string>();
-        foreach (var image in post.Images)
-        {
-            mediaIds.Add(await UploadImageAsync(connected, image, cancellationToken));
-        }
+        var warnings = new List<NetworkPostNotification>();
+        var uploaded = await UploadImagesAsync(connected, post, warnings, cancellationToken);
 
-        await RateLimitAsync(cancellationToken);
-        var posted = await connected.PostAsync(new MastodonPost(
+        var mastodonPost = new MastodonPost(
             post.ComposeText(),
             (replyTo as MastodonPostReference)?.Id,
-            mediaIds.Count > 0 ? mediaIds : null,
-            Visibility), cancellationToken);
-        return new MastodonPostReference(posted.Id, posted.Url, post, MastodonHashtags.FindProblems(post));
+            uploaded.Count > 0 ? [.. uploaded.Select(upload => upload.MediaId)] : null,
+            Visibility);
+        MastodonStatus posted;
+        try
+        {
+            await RateLimitAsync(cancellationToken);
+            posted = await connected.PostAsync(mastodonPost, cancellationToken);
+        }
+        // With an inner exception, this was refused after an earlier try that may have been posted
+        catch (HttpRequestException e) when (e is { StatusCode: HttpStatusCode.UnprocessableEntity, InnerException: null } && uploaded.Count > 0 && MaySkipImages(post))
+        {
+            // The server posts nothing when it refuses, so this doesn't post it twice. It doesn't reliably say which image was the problem
+            foreach (var (image, _) in uploaded)
+            {
+                image.Uploaded = false;
+                SkipImage(post, image, $"The server refused this post's images. {e.Message}", warnings);
+            }
+            await RateLimitAsync(cancellationToken);
+            posted = await connected.PostAsync(mastodonPost with { MediaIds = null }, cancellationToken);
+        }
+        return new MastodonPostReference(posted.Id, posted.Url, post, [.. warnings, .. MastodonHashtags.FindProblems(post)]);
+    }
+
+    /// <summary>Uploads a post's images.</summary>
+    /// <param name="connected">The client to upload them with.</param>
+    /// <param name="post">The post.</param>
+    /// <param name="warnings">Gains a warning for each image that's left out, if the account's settings allow that.</param>
+    /// <param name="cancellationToken">Stops reading and uploading.</param>
+    private async Task<List<(CommonPostImage Image, string MediaId)>> UploadImagesAsync(MastodonClient connected, CommonPost post, List<NetworkPostNotification> warnings, CancellationToken cancellationToken)
+    {
+        var uploaded = new List<(CommonPostImage Image, string MediaId)>();
+        foreach (var image in post.Images)
+        {
+            var (data, mimeType) = await image.ReadAsync(cancellationToken);
+            try
+            {
+                uploaded.Add((image, await UploadImageAsync(connected, image, data, mimeType, cancellationToken)));
+            }
+            // Mastodon answers 500 if it can't make a thumbnail of the image
+            catch (HttpRequestException e) when (MaySkipImages(post)
+                && e.StatusCode is HttpStatusCode.RequestEntityTooLarge or HttpStatusCode.UnprocessableEntity or HttpStatusCode.InternalServerError)
+            {
+                SkipImage(post, image, $"The server refused it. {e.Message}", warnings);
+            }
+        }
+        return uploaded;
     }
 
     /// <summary>Uploads an image, and waits until it can be posted.</summary>
     /// <returns>Mastodon's id for the image.</returns>
-    private async Task<string> UploadImageAsync(MastodonClient connected, CommonPostImage image, CancellationToken cancellationToken)
+    private async Task<string> UploadImageAsync(MastodonClient connected, CommonPostImage image, byte[] data, string mimeType, CancellationToken cancellationToken)
     {
-        var (data, mimeType) = await image.ReadAsync(cancellationToken);
         await RateLimitAsync(cancellationToken);
         var media = await connected.UploadAsync(data, mimeType, image.AltText, cancellationToken);
 

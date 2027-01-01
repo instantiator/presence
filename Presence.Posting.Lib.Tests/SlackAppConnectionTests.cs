@@ -565,6 +565,38 @@ public class SlackAppConnectionTests
         Assert.IsNull(posted.NetworkReferences["files"]);
     }
 
+    /// <summary>A post that was only added to hold extra images makes no sense without any. They're refused one by one, or with the post.</summary>
+    [TestMethod]
+    [DataRow("files.completeUploadExternal", "file_type_not_allowed", 0)]
+    [DataRow("chat.postMessage", "slack_connect_file_link_sharing_blocked", 2)]
+    public async Task ExtraImagesThatAreAllRefused_StopTheThread(string method, string code, int deleted)
+    {
+        var server = CreateFakeServer(request => MethodOf(request) == method
+            && (method != "chat.postMessage" || request.Json.TryGetProperty("blocks", out _)) ? (HttpStatusCode.OK, Refusal(code)) : null);
+        await using var connection = await ConnectAsync(server, "skip");
+
+        var error = await Assert.ThrowsExactlyAsync<ThreadPostingException>(
+            () => connection.PostAsync([CreatePost("Hello"), CreatePost("(continued...)", CreateImage(), CreateImage())]));
+
+        Assert.StartsWith($"Posting stopped after 1 of 2 posts: This post was only for extra images, and none of them could be posted. Image not posted: {Icon}. ", error.Message);
+        Assert.HasCount(1, CallsTo(server, "chat.postMessage").Where(request => !request.Json.TryGetProperty("blocks", out _)));
+        Assert.HasCount(deleted, CallsTo(server, "files.delete"));
+    }
+
+    [TestMethod]
+    public async Task ExtraImages_ArePosted_IfOneIsAccepted()
+    {
+        var uploads = 0;
+        var server = CreateFakeServer(request
+            => MethodOf(request) == "files.completeUploadExternal" && ++uploads != 2 ? (HttpStatusCode.OK, Refusal("file_type_not_allowed")) : null);
+        await using var connection = await ConnectAsync(server, "skip");
+
+        var posted = await connection.PostAsync(CreatePost("(continued...)", CreateImage(), CreateImage(), CreateImage()));
+
+        Assert.AreEqual(2, CallsTo(server, "chat.postMessage").Single().Json.GetProperty("blocks").GetArrayLength());
+        Assert.HasCount(2, posted.Notifications);
+    }
+
     /// <summary>Each of these is an error, even if images may be skipped.</summary>
     [TestMethod]
     [DataRow("stop", "Hello", "chat.postMessage", "invalid_blocks")]

@@ -9,6 +9,7 @@ Choose one way to install them:
 1. [Homebrew](#option-1-homebrew), for macOS and Linux
 2. [The download script](#option-2-the-download-script), for any system with `bash`
 3. [By hand](#option-3-by-hand)
+4. [From the source code](#option-4-from-the-source-code), to try changes that aren't released yet
 
 Then check that they work:
 
@@ -16,6 +17,8 @@ Then check that they work:
 Presence.SocialFormat.Console --version
 Presence.Posting.Console --version
 ```
+
+Next, see [what each tool does](command-line-tools.md), or [post your first thread](../guides/getting-started.md).
 
 ## Option 1: Homebrew
 
@@ -74,6 +77,19 @@ xattr -d com.apple.quarantine Presence.SocialFormat.Console Presence.Posting.Con
 ```
 
 Or try to run each one, then go to **System Settings > Privacy & Security**, and choose [**Open Anyway**](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
+
+## Option 4: From the source code
+
+You need [.NET 10](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) and Git.
+
+```bash
+git clone --recurse-submodules https://github.com/instantiator/presence.git
+cd presence
+./format.sh --help
+./post.sh --help
+```
+
+These scripts build the tools, and then run them. Run them from this folder, with `./format.sh` in place of `Presence.SocialFormat.Console`, and `./post.sh` in place of `Presence.Posting.Console`.
 
 ## Problems
 

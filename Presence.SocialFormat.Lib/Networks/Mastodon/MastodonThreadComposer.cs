@@ -21,7 +21,7 @@ public partial class MastodonThreadComposer : SimpleThreadComposer
         PostCounterSuffix = false,
         MaxImagesPerPost = 4,
         ImageOverflowRule = ImageOverflowRule.OverflowIntoNextPost,
-        ImageOverflowText = "(continued...)",
+        ImageOverflowText = ThreadCompositionRules.DefaultImageOverflowText,
     };
 
     /// <summary>

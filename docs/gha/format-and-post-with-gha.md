@@ -171,6 +171,8 @@ with:
     allow-partial: true
 ```
 
+It accepts `true` or `false`, and anything else is an error.
+
 The step still fails if any account does. Running it again would post a second time to the accounts that worked.
 
 This needs version 0.4.0 or later of the tools. Earlier versions always post to the accounts that can connect, and refuse this option.

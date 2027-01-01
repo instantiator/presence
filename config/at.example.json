@@ -5,7 +5,8 @@
       "AccountName": "<your account's name, eg. someone.bsky.social>",
       "AppPassword": "<your app password>",
       "Server": "bsky.social",
-      "MaxLength": 300
+      "MaxLength": 300,
+      "IfImageRefused": "stop"
     }
   }
 }

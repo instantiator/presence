@@ -3,19 +3,15 @@
 > [!WARNING]
 > NB. This project is currently under development - libraries are not production ready yet.
 
-This is a command line tool to reformat text, images, links, and hashtags into a usable thread for one or more social networks. It will:
-
-- Number each post in the thread, if specified.
-- Add specified hashtags to the first post, or all posts, as specified.
-- Ensure all posts fit within the maximum length specified for the target social network.
+This is a command line tool to format text, images, links, and hashtags as a thread for one or more social networks, divided into posts that fit.
 
 ## Getting started
 
 See:
 
 - [Presence documentation](https://instantiator.dev/presence)
-- [Using `Presence.SocialFormat.Console`](https://instantiator.dev/presence/cli/presence-social-format-console)
-- [Using `Presence.Posting.Console`](https://instantiator.dev/presence/cli/presence-posting-console)
+- [The command line tools](https://instantiator.dev/presence/cli/command-line-tools.html)
+- [Every option of this tool](https://instantiator.dev/presence/cli/presence-social-format-console.html)
 - [Configuration](https://instantiator.dev/presence/guides/configuration.html)
 
 ## Dependencies

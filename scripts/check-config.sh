@@ -27,9 +27,9 @@ git ls-files -co --exclude-standard -- README.md docs | grep '\.md$' | while IFS
     file { print > file }' "$document"
 done
 
-# These are what the posting tool prints, not configuration
+# These are threads, and what the posting tool prints, not configuration
 for file in "$TMP"/*-line-*.json; do
-  if grep -qE '"(Summaries|Notifications)":' "$file"; then rm "$file"; fi
+  if grep -qE '"(message|Summaries|Notifications)":' "$file"; then rm "$file"; fi
 done
 
 cd "$TMP"
