@@ -5,6 +5,8 @@
       "BotToken": "<the app's Bot User OAuth Token>",
       "Channel": "<the channel's name, eg. announcements>",
       "MaxLength": 4000,
+      "TagsOnAllPosts": false,
+      "PostNumbers": true,
       "IfImageRefused": "stop"
     }
   }

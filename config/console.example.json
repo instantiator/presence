@@ -4,6 +4,8 @@
     "Console": {
       "PrintPrefix": "<what to print before each post>",
       "MaxLength": 100,
+      "TagsOnAllPosts": true,
+      "PostNumbers": true,
       "IfImageRefused": "stop"
     }
   }

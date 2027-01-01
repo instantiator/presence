@@ -6,6 +6,8 @@
       "AppPassword": "<your app password>",
       "Server": "bsky.social",
       "MaxLength": 300,
+      "TagsOnAllPosts": false,
+      "PostNumbers": true,
       "IfImageRefused": "stop"
     }
   }

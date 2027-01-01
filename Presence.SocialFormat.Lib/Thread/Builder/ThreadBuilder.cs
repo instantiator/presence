@@ -198,11 +198,28 @@ public class ThreadBuilder
     }
 
     /// <summary>
-    /// Changes the network's rules to suit an account's settings. To support another setting, change a rule here.
+    /// Changes the network's rules to suit an account's settings. To support another setting, change a rule here, and mark it as <see cref="SettingType.IsForFormatting"/>.
     /// </summary>
     /// <returns>The composer, or null if the account has no settings that change how its threads look.</returns>
     private static SimpleThreadComposer? ForAccount(IThreadComposer usual, Dictionary<string, string> settings)
-        => settings.TryGetValue(SettingTypes.MaxLength, out var maxLength)
-            ? new(usual.Identity.Network, usual.ThreadRules, usual.PostRules with { MaxLength = int.Parse(maxLength, CultureInfo.InvariantCulture) })
-            : null;
+    {
+        var network = usual.Identity.Network;
+        if (!SettingTypes.For(network).Any(type => type.IsForFormatting && settings.ContainsKey(type.Name))) { return null; }
+
+        var (threadRules, postRules) = (usual.ThreadRules, usual.PostRules);
+        if (settings.TryGetValue(SettingTypes.MaxLength, out var maxLength))
+        {
+            postRules = postRules with { MaxLength = int.Parse(maxLength, CultureInfo.InvariantCulture) };
+        }
+        if (settings.TryGetValue(SettingTypes.TagsOnAllPosts, out var tagsOnAllPosts))
+        {
+            // the first post always has them, even on a network that relies on the rule for all posts
+            threadRules = threadRules with { TagsOnAllPosts = bool.Parse(tagsOnAllPosts), TagsOnFirstPost = true };
+        }
+        if (settings.TryGetValue(SettingTypes.PostNumbers, out var postNumbers) && !bool.Parse(postNumbers))
+        {
+            threadRules = threadRules with { PostCounterPrefix = false, PostCounterSuffix = false };
+        }
+        return new(network, threadRules, postRules);
+    }
 }

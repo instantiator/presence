@@ -4,6 +4,8 @@
     "DiscordWebhook": {
       "IncomingWebhookUrl": "<the webhook's address, from Discord>",
       "MaxLength": 2000,
+      "TagsOnAllPosts": false,
+      "PostNumbers": true,
       "Silent": false,
       "Forum": "",
       "IfImageRefused": "stop"

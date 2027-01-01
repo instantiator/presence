@@ -149,7 +149,7 @@ public class EnvironmentConfigReaderTests
     [DataRow("A,a", "A_Console_PrintPrefix", "lists an account more than once: A")]
     [DataRow("A,B", "A_Console_PrintPrefix", "No credentials found for account: B")]
     [DataRow("A", "A_Slak_IncomingWebhookUrl", "No credentials found for account: A")]
-    [DataRow("A", "A_Console_Prefix", "Setting not recognised: A_Console_Prefix. Console accounts accept: IfImageRefused, MaxLength, PrintPrefix")]
+    [DataRow("A", "A_Console_Prefix", "Setting not recognised: A_Console_Prefix. Console accounts accept: IfImageRefused, MaxLength, PostNumbers, PrintPrefix, TagsOnAllPosts")]
     [DataRow(" , ", "A_Console_PrintPrefix", ConfigKeys.AccountsEnvKey)]
     public void Mistakes_AreExplained_WithoutTheValue(string accounts, string name, string expected)
     {

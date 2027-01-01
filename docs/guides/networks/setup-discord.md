@@ -40,7 +40,7 @@ To post without notifying anyone, set [`Silent`](../configuration.md#silent). Fo
 - **Hashtags** are ordinary text, as Discord doesn't have them.
 - **Mentions** never notify anyone. `@everyone` is only text.
 - **Images** are attached with their descriptions, up to 10 in each post. They can be files on your computer, or on the web. See [their limits](#images-on-discord).
-- **Long threads** in a text channel continue as separate messages, numbered `/1`, `/2` and so on. A webhook can't reply to a message ([#73](https://github.com/instantiator/presence/issues/73)). In a forum, they stay together in one forum post.
+- **Long threads** in a text channel continue as separate messages, numbered `/1`, `/2` and so on. To leave the numbers out, set [`PostNumbers`](../configuration.md#postnumbers) to `false`. A webhook can't reply to a message ([#73](https://github.com/instantiator/presence/issues/73)). In a forum, they stay together in one forum post.
 
 ## Images on `Discord`
 

@@ -291,7 +291,7 @@ public abstract class AbstractThreadComposer : IThreadComposer
 
         if (post.MessageSpace <= PostRules.WordSpace.Length + PostRules.MinAcceptableSpace)
         {
-            throw new InvalidOperationException($"Insufficient space in new post: {post.MessageSpace} (min = {PostRules.MinAcceptableSpace})");
+            throw new InvalidOperationException($"Insufficient space for text in post {index + 1}. Use fewer or shorter tags, or a higher MaxLength if the network allows it.");
         }
 
         return post;

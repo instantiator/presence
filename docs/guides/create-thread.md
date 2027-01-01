@@ -92,7 +92,7 @@ var response = new ThreadBuilder(SocialNetwork.AT)
 
 ## Settings for each account
 
-To use the same [configuration](configuration.md) as the command line tools, read it into `AccountSettings`. An account with its own `MaxLength` then gets its own thread:
+To use the same [configuration](configuration.md) as the command line tools, read it into `AccountSettings`. An account with its own `MaxLength`, `TagsOnAllPosts` or `PostNumbers` then gets its own thread:
 
 ```csharp
 var settings = new AccountSettings(Environment.GetEnvironmentVariables(), jsonPaths: ["presence.json"]);
