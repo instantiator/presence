@@ -26,7 +26,7 @@ You don't need any settings to format a thread. One of them changes how it's div
 
 ## Networks
 
-Use these names, with the same capital letters. Put commas between them, without spaces, and give each only once.
+Use these names. Capital letters don't matter. Put commas between them, without spaces, and give each only once.
 
 | Name | Where it posts |
 | ---- | -------------- |

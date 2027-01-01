@@ -40,13 +40,13 @@ For a real network, give the formatting tool its name, and the posting tool your
 ## What they have in common
 
 - **Use the same version of both.** The posting tool may refuse a thread from another version of the formatting tool.
-- **For a reminder of the options, use `--help`.** To find out which version you have, use `--version`. Both print to `stderr`, so to read the help a page at a time, use `--help 2>&1 | less`.
-- **Every option has a long name,** eg. `--input-file`, and most have a short one, eg. `-f`. Capital letters don't matter in either, but they do in the names of networks and formats, eg. `-n Mastodon -o HR`.
+- **For a reminder of the options, use `--help`.** To find out which version you have, use `--version`.
+- **Every option has a long name,** eg. `--input-file`, and most have a short one, eg. `-f`. Capital letters don't matter in either, or in the names of networks and formats, eg. `-n mastodon -o hr`.
 - **Put a value in quotes if it has spaces.** If it starts with `-`, join it to the long name with `=`, eg. `--title='-30% today'`
 - **Give each option once,** apart from `--json-path`, `--json-config` and `--json-parameter`.
-- **Anything that isn't part of an option is ignored.** So name a file with `-f thread.md`, not only `thread.md`.
+- **Anything that isn't part of an option is an error,** and nothing is formatted or posted. So name a file with `-f thread.md`, not only `thread.md`.
 - **They read a file, or `stdin`:** whatever you pipe to them. With neither, they wait for you to type something, and then press Ctrl+D (or Ctrl+Z and Enter, on Windows). To stop instead, press Ctrl+C.
-- **Results go to `stdout`, and errors and warnings to `stderr`.** So you can save a result with `>`, and still see what went wrong.
+- **Results go to `stdout`, as do `--help` and `--version`, and errors and warnings to `stderr`.** So you can save a result with `>`, and still see what went wrong.
 - **The exit code is `0` if everything worked, otherwise `1`.** In a pipe, you get the posting tool's. If the formatting tool failed, the posting tool does too, and posts nothing.
 
 The examples are for `bash`. Other shells, such as PowerShell, can treat quotes and long commands differently.
