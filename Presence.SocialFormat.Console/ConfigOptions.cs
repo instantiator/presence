@@ -15,16 +15,16 @@ internal abstract class ConfigOptions
 {
     private static readonly string[] Repeatable = ["json-path", "j, json-config", "json-parameter"];
 
-    [Option('e', "env-file", Required = false, HelpText = "Path to a file containing environment variables to use for configuration. (Variables that are already set override it.)")]
+    [Option('e', "env-file", Required = false, HelpText = "A file of variables to use for configuration, eg. .env. It overrides JSON, and variables that are already set override it.")]
     public string? EnvPath { get; set; }
 
-    [Option("json-path", Required = false, HelpText = "Path to a JSON file containing accounts and their settings. Repeat this to combine several: later ones override earlier ones.")]
+    [Option("json-path", Required = false, HelpText = "A JSON file of accounts and their settings. Repeat this to combine several: later ones win.")]
     public IEnumerable<string> JsonPaths { get; set; } = [];
 
-    [Option('j', "json-config", Required = false, HelpText = "JSON configuration, in the same form as a file for --json-path, which it overrides. (Don't put credentials here, as other programs can see them.)")]
+    [Option('j', "json-config", Required = false, HelpText = "JSON, in the same form as a file for --json-path, which it overrides. Repeat this to combine several: later ones win. Don't put credentials here, as other programs can see them.")]
     public IEnumerable<string> JsonConfig { get; set; } = [];
 
-    [Option("json-parameter", Required = false, HelpText = "One setting, which overrides all others, eg. --json-parameter '$.NEWS.Mastodon.MaxLength: 500'. Repeat this to give several.")]
+    [Option("json-parameter", Required = false, HelpText = "One setting, which overrides all others, eg. --json-parameter '$.NEWS.Mastodon.MaxLength: 500'. Repeat this to give several: later ones win. Don't put credentials here.")]
     public IEnumerable<string> JsonParameters { get; set; } = [];
 
     /// <summary>
