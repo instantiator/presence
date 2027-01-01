@@ -136,13 +136,13 @@ Every account still has to be [set up correctly](#when-nothing-is-posted).
 The exit code is still `1` if any account failed.
 
 > [!WARNING]
-> Once anything has been posted, running the command again posts it a second time. Check the summary first, and list only the accounts that failed in [`PRESENCE_ACCOUNTS`](../guides/configuration.md#variables-and-env-files).
+> Once anything has been posted, running the command again posts it a second time. Check the summary first. Then, for each account that failed, format the thread for only the network that failed, and list only that account in [`PRESENCE_ACCOUNTS`](../guides/configuration.md#variables-and-env-files).
 
 ## If a thread stops part way
 
 If something goes wrong after some of a thread's posts were sent, the summary lists those in `PostReferences`, and `Posts` says how many there are. `ExceptionMessage` gives the reason, eg. `Posting stopped after 2 of 4 posts: ...`
 
-Running the command again would repeat the posts that were sent, so delete those first.
+Running the command again would repeat the posts that were sent, so delete those first. If other accounts were posted to, [leave them out](#if-an-account-cant-connect) when you try again.
 
 ## Stopping it yourself
 
