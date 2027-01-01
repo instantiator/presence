@@ -193,6 +193,8 @@ It says `"Posts": 4`. The prefix is still `test>`, as only the length was overri
 
 The formatting tool passes on the settings that it used, so they still apply when the thread is posted. They win over the posting tool's own, except for its `--json-parameter`. So a post that was meant for followers can't become public because of a variable somewhere else.
 
+Some settings only affect formatting, such as [`MaxLength`](#maxlength). By the time a thread is posted, it's too late for them. So the posting tool warns you if it has one that the thread wasn't formatted with. The thread is still posted. To avoid this, give the same settings to both tools.
+
 **Credentials are never passed on,** as formatted threads are often saved or printed. Give those to the posting tool.
 
 ## Settings
@@ -211,7 +213,7 @@ Capital letters don't matter to the tools, in names or in these values. Numbers,
 
 ### `MaxLength`
 
-The most characters in one post. Presence continues longer text in the next post of the thread. **Give this to the formatting tool,** as it changes nothing when posting.
+The most characters in one post. Presence continues longer text in the next post of the thread. **Give this to the formatting tool,** as it changes nothing when posting. The posting tool [warns you](#settings-go-with-the-thread) if only it has this.
 
 | Network | Usual limit | Can it be higher? |
 | ------- | ----------- | ----------------- |
@@ -375,7 +377,7 @@ It prints `presence.json valid`, or what's wrong.
 
 ## What common errors mean
 
-Errors name the setting to look at, but never show its value, in case it's a secret. Nothing is posted until they're fixed, apart from the two below that mention other accounts.
+Errors name the setting to look at, but never show its value, in case it's a secret. Nothing is posted until they're fixed, apart from those below that say otherwise.
 
 | Error | What to do |
 | ----- | ---------- |
@@ -390,4 +392,5 @@ Errors name the setting to look at, but never show its value, in case it's a sec
 | `Missing credential: NEWS_Mastodon_AccessToken` | The account needs this, and no source had it. Did you forget `--json-path secrets.json`? |
 | `No thread was formatted for Mastodon. Add it to --networks when formatting, or remove this account.` | Add the network to `-n`. Or list only the accounts to use in `PRESENCE_ACCOUNTS`. Other accounts are still posted to. |
 | `Warning: CLUB is in the JSON configuration, but PRESENCE_ACCOUNTS doesn't list it...` | If you meant to post to it, add it to `PRESENCE_ACCOUNTS`. Other accounts are still posted to. |
+| `Warning: NEWS Mastodon: MaxLength only affects formatting, and the thread wasn't formatted with this value...` | Next time, give the setting to the formatting tool, or give both tools the same file. This thread was posted without it. |
 | `The formatted thread has a setting that it can't: ...` | The thread was changed after it was formatted. Format it again. |

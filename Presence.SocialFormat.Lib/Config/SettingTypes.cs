@@ -18,7 +18,7 @@ public static class SettingTypes
     /// <summary>The settings. NB. Anything secret has to be a credential, as the others are written in the formatted thread.</summary>
     public static IReadOnlyList<SettingType> All { get; } =
     [
-        new(MaxLength, Enum.GetValues<SocialNetwork>()),
+        new(MaxLength, Enum.GetValues<SocialNetwork>()) { IsForFormatting = true },
         new("Visibility", SocialNetwork.Mastodon) { Values = ["public", "quiet-public", "followers"] },
         new("Silent", SocialNetwork.DiscordWebhook) { Values = TrueOrFalse },
         new("Forum", SocialNetwork.DiscordWebhook) { Values = TrueOrFalse },

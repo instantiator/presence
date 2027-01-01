@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Presence.SocialFormat.Lib.Config;
+using Presence.SocialFormat.Lib.Networks;
 using Presence.SocialFormat.Lib.Tests;
 
 namespace Presence.Console.Tests;
@@ -141,6 +143,86 @@ public class ConfigurationTests
 
         Assert.AreEqual(0, result.ExitCode, result.Errors);
         Assert.AreEqual((await Format()).Output, result.Output);
+    }
+
+    /// <summary>Which settings the posting tool warned about, as the summary lists them. They should be in the errors too.</summary>
+    private static List<string> UnusedSettings(ToolResult result, string account = "TEST", string network = "Console")
+    {
+        var messages = JsonDocument.Parse(result.Output).RootElement.GetProperty("Summaries").GetProperty(account).GetProperty(network)
+            .GetProperty("Notifications").EnumerateArray()
+            .Where(notification => notification.GetProperty("NotificationType").GetString() == "Setting")
+            .Select(notification => notification.GetProperty("Message").GetString()!)
+            .ToList();
+        foreach (var message in messages) { Assert.Contains($"Warning: {account} {network}: {message}", result.Errors); }
+        return messages.Select(message => message.Split(' ')[0]).ToList();
+    }
+
+    /// <summary>Gives each of the console's settings only to the posting tool. A new one is covered as soon as it's in the table.</summary>
+    [TestMethod]
+    public async Task SettingsForFormatting_AreAWarning_IfOnlyThePostingToolHasThem()
+    {
+        var types = SettingTypes.For(SocialNetwork.Console).Where(type => !type.IsCredential).ToList();
+        var settings = types.ToDictionary(type => $"TEST_Console_{type.Name}", type => type.Values is [var value, ..] ? value : "300");
+        settings["PRESENCE_ACCOUNTS"] = "TEST";
+        settings["TEST_Console_PrintPrefix"] = ">";
+
+        var result = await Tool.PostAsync((await Format()).Output, settings);
+
+        Assert.AreEqual(0, result.ExitCode, result.Errors);
+        Assert.AreEqual(2, CountPosts(result, "TEST"));
+        Assert.Contains("Warning: TEST Console: MaxLength only affects formatting, and the thread wasn't formatted with this value. Give it to the formatting tool instead.", result.Errors);
+        Assert.AreSequenceEqual(types.Where(type => type.IsForFormatting).Select(type => type.Name), UnusedSettings(result));
+    }
+
+    /// <summary>The thread's own settings win, except over a parameter. That can't change one for formatting, as it's too late.</summary>
+    [TestMethod]
+    [DataRow("300", false, "")]
+    [DataRow("60", false, "")]
+    [DataRow("60", true, "")]
+    [DataRow("300", true, "MaxLength")]
+    public async Task SettingForFormatting_ThatTheThreadHas_IsAWarningOnlyIfAParameterDiffers(string length, bool isParameter, string expected)
+    {
+        // capital letters make no difference
+        var thread = await Format("--json-parameter", "$.test.console.maxlength: 60");
+        string[] options = isParameter
+            ? ["--json-parameter", $"$.TEST.Console.MaxLength: {length}"]
+            : ["-j", $$"""{ "TEST": { "Console": { "MaxLength": {{length}} } } }"""];
+
+        var result = await Tool.PostAsync(thread.Output, new() { ["PRESENCE_ACCOUNTS"] = "TEST", ["TEST_Console_PrintPrefix"] = ">" }, options);
+
+        Assert.AreEqual(0, result.ExitCode, result.Errors);
+        Assert.AreEqual(expected, string.Join(',', UnusedSettings(result)));
+    }
+
+    /// <summary>Only NEWS was listed when formatting, so CLUB was given the usual thread.</summary>
+    [TestMethod]
+    public async Task SettingForFormatting_IsCheckedForEachAccount()
+    {
+        const string json = """{ "NEWS": { "Console": { "PrintPrefix": ">", "MaxLength": 300 } }, "CLUB": { "Console": { "PrintPrefix": ">", "MaxLength": 300 } } }""";
+        var thread = await FormatWith(new() { ["PRESENCE_ACCOUNTS"] = "NEWS" }, "-j", json);
+
+        var result = await Tool.PostAsync(thread.Output, None, "-j", json);
+
+        Assert.IsEmpty(UnusedSettings(result, "NEWS"));
+        Assert.AreSequenceEqual(["MaxLength"], UnusedSettings(result, "CLUB"));
+    }
+
+    [TestMethod]
+    public async Task ThreadThatStopsPartWay_StillWarnsAboutSettings()
+    {
+        using var server = new LocalServer();
+        var thread = await Tool.FormatAsync("One\n\nTwo", "-i", "MD", "-n", "SlackWebhook");
+        var settings = new Dictionary<string, string>
+        {
+            ["PRESENCE_ACCOUNTS"] = "TEST",
+            ["TEST_SlackWebhook_IncomingWebhookUrl"] = $"{server.Url}/webhook-that-breaks",
+            ["TEST_SlackWebhook_MaxLength"] = "300"
+        };
+
+        var result = await Tool.PostAsync(thread.Output, settings);
+
+        Assert.AreEqual(1, result.ExitCode);
+        Assert.AreSequenceEqual(["MaxLength"], UnusedSettings(result, network: "SlackWebhook"));
     }
 
     /// <summary>Otherwise, a post meant for a few people could become public because of a variable somewhere else.</summary>

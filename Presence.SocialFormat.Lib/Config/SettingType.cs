@@ -18,6 +18,9 @@ public sealed record SettingType(string Name, params SocialNetwork[] Networks)
     /// </summary>
     public bool IsCredential { get; init; }
 
+    /// <summary>Whether it only changes how threads are formatted. If so, the posting tool warns if a thread was formatted without it.</summary>
+    public bool IsForFormatting { get; init; }
+
     /// <summary>Checks a value. A blank one is fine, as it counts as not given.</summary>
     /// <returns>What to use instead, without repeating the value as it may be secret. Null if there's nothing wrong.</returns>
     public string? FindProblem(SocialNetwork network, string? value)
