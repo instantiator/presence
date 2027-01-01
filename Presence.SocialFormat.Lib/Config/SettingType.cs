@@ -23,7 +23,7 @@ public sealed record SettingType(string Name, params SocialNetwork[] Networks)
     public string? FindProblem(SocialNetwork network, string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) { return null; }
-        if (Name == SettingTypes.MaxLength) { return FindLengthProblem(network, value); }
+        if (Name == SettingTypes.MaxLength) { return FindLengthProblem(network, value.Trim()); }
         return Values.Count == 0 || Values.Contains(value.Trim(), StringComparer.OrdinalIgnoreCase)
             ? null
             : $"Use one of: {string.Join(", ", Values)}";

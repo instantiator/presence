@@ -176,6 +176,13 @@ public class AccountSettingsTests
     public void BlankVariable_TurnsASettingOff()
         => Assert.IsEmpty(new AccountSettings(Variable(""), jsonTexts: [Json(300)]).ForThread("NEWS", SocialNetwork.Mastodon));
 
+    /// <summary>Variables often end with a line break, eg. when they come from a file or a workflow.</summary>
+    [TestMethod]
+    [DataRow("300\n", Name, "MaxLength", "300")]
+    [DataRow(" public ", "NEWS_Mastodon_Visibility", "Visibility", "public")]
+    public void SpaceAroundAValue_IsIgnored(string value, string name, string setting, string expected)
+        => Assert.AreEqual(expected, new AccountSettings(Variable(value, name)).ForThread("NEWS", SocialNetwork.Mastodon)[setting]);
+
     [TestMethod]
     public void WrongValueInAVariable_IsExplained_WithoutIt()
         => Assert.AreEqual("NEWS_Mastodon_MaxLength isn't valid. Use a whole number, eg. 500",
