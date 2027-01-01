@@ -15,6 +15,12 @@ namespace Presence.Posting.Lib.Connections.Mastodon;
 /// </summary>
 internal sealed class MastodonClient : IDisposable
 {
+    /// <summary>How many times to send a post in all, if it's unclear whether it arrived.</summary>
+    private const int MaxAttempts = 3;
+
+    /// <summary>How long to leave before sending a post again.</summary>
+    private static readonly TimeSpan RetryWait = TimeSpan.FromSeconds(5);
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
@@ -23,13 +29,16 @@ internal sealed class MastodonClient : IDisposable
 
     private readonly HttpClient http;
     private readonly string host;
+    private readonly TimeProvider time;
 
     /// <param name="server">The server that hosts the account.</param>
     /// <param name="token">Lets this act for the account.</param>
+    /// <param name="time">Measures any waiting.</param>
     /// <param name="handler">Replaces the network, for testing.</param>
-    public MastodonClient(Uri server, string token, HttpMessageHandler? handler = null)
+    public MastodonClient(Uri server, string token, TimeProvider time, HttpMessageHandler? handler = null)
     {
         host = server.Host;
+        this.time = time;
         // A server that sends us elsewhere isn't the account's own, and the token wouldn't be sent on
         http = new HttpClient(handler ?? new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = server };
         http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -55,10 +64,51 @@ internal sealed class MastodonClient : IDisposable
     }
 
     /// <summary>
-    /// Creates a post. This can't be cancelled, as it would be unclear whether the post had been created.
+    /// Creates a post. After a brief failure, this sends it again.
+    ///
+    /// NB. Cancelling only stops the wait to try again. Once the post is being sent, it would be unclear whether it had arrived.
     /// </summary>
-    public Task<MastodonStatus> PostAsync(MastodonPost post)
-        => SendAsync<MastodonStatus>(HttpMethod.Post, "api/v1/statuses", JsonContent.Create(post, options: JsonOptions), CancellationToken.None);
+    /// <exception cref="HttpRequestException">Mastodon refused the post, or it's unclear whether it arrived. The message says which.</exception>
+    public async Task<MastodonStatus> PostAsync(MastodonPost post, CancellationToken cancellationToken)
+    {
+        // Mastodon remembers this for an hour, and answers a repeat with the post it already has
+        var idempotencyKey = Guid.NewGuid().ToString();
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await SendAsync<MastodonStatus>(HttpMethod.Post, "api/v1/statuses", JsonContent.Create(post, options: JsonOptions), CancellationToken.None, idempotencyKey);
+            }
+            catch (Exception e) when (attempt < MaxAttempts && MayHaveArrived(e))
+            {
+                await WaitToRetryAsync(e, cancellationToken);
+            }
+            // a refusal is only certain the first time, as an earlier try may have arrived
+            catch (Exception e) when (attempt > 1)
+            {
+                throw new HttpRequestException(Unclear(e), e, (e as HttpRequestException)?.StatusCode);
+            }
+        }
+    }
+
+    /// <summary>Whether a request failed without a clear refusal: a lost connection, a timeout, an answer that made no sense, or a server error.</summary>
+    private static bool MayHaveArrived(Exception e)
+        => e is HttpRequestException { StatusCode: null or >= HttpStatusCode.InternalServerError } or TaskCanceledException { InnerException: TimeoutException };
+
+    private async Task WaitToRetryAsync(Exception problem, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(RetryWait, time, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw new OperationCanceledException(Unclear(problem), problem, cancellationToken);
+        }
+    }
+
+    private string Unclear(Exception problem)
+        => $"It's unclear whether this post was sent. Check your account on {host} before you send it again. The problem was: {problem.Message}";
 
     public Task DeleteAsync(string id, CancellationToken cancellationToken)
         => SendAsync<JsonElement>(HttpMethod.Delete, $"api/v1/statuses/{Uri.EscapeDataString(id)}", null, cancellationToken);
@@ -78,9 +128,10 @@ internal sealed class MastodonClient : IDisposable
 
     public void Dispose() => http.Dispose();
 
-    private async Task<T> SendAsync<T>(HttpMethod method, string path, HttpContent? content, CancellationToken cancellationToken)
+    private async Task<T> SendAsync<T>(HttpMethod method, string path, HttpContent? content, CancellationToken cancellationToken, string? idempotencyKey = null)
     {
         using var request = new HttpRequestMessage(method, path) { Content = content };
+        if (idempotencyKey != null) { request.Headers.Add("Idempotency-Key", idempotencyKey); }
         using var response = await http.SendAsync(request, cancellationToken);
         var body = await response.Content.ReadAsStringAsync(cancellationToken);
         if (!response.IsSuccessStatusCode) { throw Refused(response, body); }

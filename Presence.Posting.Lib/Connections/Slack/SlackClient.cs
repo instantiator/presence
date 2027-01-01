@@ -35,11 +35,22 @@ internal sealed class SlackClient : IDisposable
     public Task<SlackPosted> PostMessageAsync(SlackMessage message)
         => CallAsync<SlackPosted>("chat.postMessage", JsonContent.Create(message), CancellationToken.None);
 
+    /// <summary>Deletes a message. This can't be cancelled, as it would be unclear whether the message had gone.</summary>
+    /// <param name="channel">The channel's ID.</param>
+    /// <param name="ts">What Slack calls the message.</param>
+    public Task DeleteMessageAsync(string channel, string ts)
+        => CallAsync<SlackResult>("chat.delete", CreateForm(("channel", channel), ("ts", ts)), CancellationToken.None);
+
+    /// <summary>Finds the web address of a message. This needs no permission.</summary>
     /// <param name="channel">The channel's ID.</param>
     /// <param name="ts">What Slack calls the message.</param>
     /// <param name="cancellationToken">Stops waiting for Slack.</param>
-    public Task DeleteMessageAsync(string channel, string ts, CancellationToken cancellationToken)
-        => CallAsync<SlackResult>("chat.delete", CreateForm(("channel", channel), ("ts", ts)), cancellationToken);
+    public async Task<string?> GetPermalinkAsync(string channel, string ts, CancellationToken cancellationToken)
+        => (await CallAsync<SlackPermalink>("chat.getPermalink", CreateForm(("channel", channel), ("message_ts", ts)), cancellationToken)).Permalink;
+
+    /// <summary>Deletes a file from Slack's storage. This can't be cancelled, so that a post's images aren't left behind.</summary>
+    public Task DeleteFileAsync(string id)
+        => CallAsync<SlackResult>("files.delete", CreateForm(("file", id)), CancellationToken.None);
 
     /// <summary>
     /// Uploads images, which only the app can see until they're shown in a message.

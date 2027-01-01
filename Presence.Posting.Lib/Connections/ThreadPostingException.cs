@@ -5,7 +5,7 @@ namespace Presence.Posting.Lib.Connections;
 ///
 /// Sending the whole thread again would repeat the posts in <see cref="Posted"/>, so delete those first, or send only the rest.
 ///
-/// NB. If the network failed while a post was being sent, that post may have arrived without being listed.
+/// NB. If the network failed while a post was being sent, that post may have arrived without being listed, even if posting was then cancelled.
 /// </summary>
 /// <param name="posted">The posts that were sent.</param>
 /// <param name="total">The number of posts in the thread.</param>

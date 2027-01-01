@@ -97,4 +97,4 @@ using var cancellation = new CancellationTokenSource(TimeSpan.FromMinutes(1));
 var results = await connection.PostAsync(thread, cancellation.Token);
 ```
 
-A post that's already being sent is finished first. `PostAsync` then throws a `ThreadPostingException`, as above.
+A post that's already being sent is finished first. `PostAsync` then throws a `ThreadPostingException`, as above. If it was waiting to send a post again after a failure, the message says that the post may have arrived.

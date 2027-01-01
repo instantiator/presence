@@ -12,6 +12,10 @@ internal static class RegexConstants
     /// <summary>A web address by itself, without any punctuation that follows it.</summary>
     public const string WebAddressRegex = "(?<address>(?i:https?)://" + Address + @"(?<![.,;:!?…'""’”\]>*]))";
 
-    /// <summary>A hashtag: <c>#tag</c>.</summary>
-    public const string TagRegex = @"#(?<tag>[\w-]+)";
+    /// <summary>
+    /// A hashtag: <c>#tag</c>.
+    ///
+    /// NB. <c>\w</c> leaves out some vowel signs (<c>\p{M}</c>), and the invisible characters that shape some letters, so they're listed here.
+    /// </summary>
+    public const string TagRegex = @"#(?<tag>[\w\p{M}\u200c\u200d-]+)";
 }

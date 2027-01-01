@@ -28,14 +28,21 @@ public class SlackAppIntegrationTests
         return thread.Posts.ToList();
     }
 
+    private static CommonPostImage CreateIcon() => new() { SourceUrl = "file:///SampleData/icon.png", AltText = "The Presence icon" };
+
     [OnlineTest(OnlineTestAttribute.SlackApi)]
     public async Task SlackConnection_Deletes_Post()
     {
         await using var connection = await ConnectAsync();
 
-        var posted = await connection.PostAsync(Compose(new SocialSnippet($"SlackConnection_Deletes_Post: {DateTime.Now:O}")).Single());
+        var post = Compose(new SocialSnippet($"SlackConnection_Deletes_Post: {DateTime.Now:O}")).Single();
+        post.Images = [CreateIcon()];
 
+        var posted = await connection.PostAsync(post);
+
+        Assert.IsNotNull(posted.NetworkReferences["files"]);
         Assert.IsTrue(await connection.DeletePostAsync(posted));
+        Assert.IsTrue(await connection.DeletePostAsync(posted), "Deleting it again should find that the message and its image are gone");
     }
 
     /// <summary>Left in place, for a person to check: the first post shows the icon, with its description, and the second is a reply to it.</summary>
@@ -47,12 +54,13 @@ public class SlackAppIntegrationTests
             new($"SlackConnection_Posts_ThreadWithLocalImage: {DateTime.Now:O}"),
             new() { SnippetType = SnippetType.Break },
             new("This is a reply"));
-        posts[0].Images = [new CommonPostImage { SourceUrl = "file:///SampleData/icon.png", AltText = "The Presence icon" }];
+        posts[0].Images = [CreateIcon()];
 
         var posted = (await connection.PostAsync(posts)).ToList();
 
         Assert.HasCount(2, posted);
         Assert.AreEqual(posted[0].NetworkReferences["ts"], posted[1].NetworkReferences["thread_ts"]);
         Assert.IsTrue(posts[0].Images.Single().Uploaded);
+        Assert.IsTrue(posted.All(post => post.Link?.StartsWith("https://", StringComparison.Ordinal) == true));
     }
 }

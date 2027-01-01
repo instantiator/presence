@@ -15,6 +15,9 @@ internal sealed class SlackException : HttpRequestException
     /// <summary>Whether the app's token is the problem.</summary>
     public bool RefusedToken => IsAboutToken(Code);
 
+    /// <summary>Whether Slack may have done some of what we asked. It says so of the first two, and the last is ours, for an answer without a reason.</summary>
+    public bool MayHaveWorked => Code is "fatal_error" or "internal_error" or "unknown_error";
+
     private static bool IsAboutToken(string code) => code is "invalid_auth" or "not_authed" or "account_inactive" or "token_revoked" or "token_expired";
 
     private static string Explain(string code) => code switch

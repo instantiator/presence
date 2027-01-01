@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Presence.SocialFormat.Lib.IO.Text;
+using Presence.SocialFormat.Lib.Networks.Slack;
 using Presence.SocialFormat.Lib.Post;
 
 namespace Presence.SocialFormat.Lib.Tests;
@@ -91,9 +92,25 @@ Another break, and now another link [ICGames](https://icgames.net/)";
     }
 
     [TestMethod]
+    [DataRow("Read [a](http://x.test/1)#one and [b](http://x.test/2)#two")]
+    [DataRow("Read [a](http://x.test/1) and [b](http://x.test/2)#one#two")]
+    [DataRow("#one Read [a](http://x.test/1) and [b](http://x.test/2)#two")]
+    public void Tags_AlwaysHaveASpaceBetweenThem(string markdown)
+    {
+        var thread = new SlackThreadComposer().Compose(new MarkdownFormatParser().ToRequest(markdown));
+
+        Assert.AreEqual("Read a and b #one #two", thread.Posts.Single().ComposeText());
+    }
+
+    [TestMethod]
     [DataRow("![picture](https://example.com/picture)", SnippetType.Image, "picture")]
     [DataRow("#café", SnippetType.Tag, "café")]
     [DataRow("#日本語", SnippetType.Tag, "日本語")]
+    [DataRow("#हिन्दी", SnippetType.Tag, "हिन्दी")]
+    [DataRow("#বাংলা", SnippetType.Tag, "বাংলা")]
+    [DataRow("#தமிழ்", SnippetType.Tag, "தமிழ்")]
+    [DataRow("#می\u200cخواهم", SnippetType.Tag, "می\u200cخواهم")]
+    [DataRow("#open-source_2", SnippetType.Tag, "open-source_2")]
     public void SingleSnippet_IsRecognised(string markdown, SnippetType expectedType, string expectedText)
     {
         var request = new MarkdownFormatParser().ToRequest(markdown);
