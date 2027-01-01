@@ -13,6 +13,9 @@ public static class SettingTypes
     /// <summary>The most characters in one post.</summary>
     public const string MaxLength = "MaxLength";
 
+    /// <summary>Whether every post has the thread's tags, or only the first.</summary>
+    public const string TagsOnAllPosts = "TagsOnAllPosts";
+
     private static readonly string[] TrueOrFalse = ["true", "false"];
 
     private static readonly string[] StopOrSkip = ["stop", "skip"];
@@ -31,6 +34,13 @@ public static class SettingTypes
         {
             Description = "The most characters in one post. Longer text continues in the next post. Used when the thread is formatted.",
             Default = network => $"{UsualLength(network)}",
+            IsForFormatting = true
+        },
+        new(TagsOnAllPosts, Enum.GetValues<SocialNetwork>())
+        {
+            Description = "true: put the thread's tags on every post, so each has less room for text. false: only on the first post. Used when the thread is formatted.",
+            Default = network => ComposerFactory.ForNetwork(network).ThreadRules.TagsOnAllPosts ? "true" : "false",
+            Values = TrueOrFalse,
             IsForFormatting = true
         },
         new("Visibility", SocialNetwork.Mastodon)

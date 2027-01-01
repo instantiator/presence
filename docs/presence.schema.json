@@ -45,6 +45,15 @@
                 }
               ]
             },
+            "TagsOnAllPosts": {
+              "description": "true: put the thread's tags on every post, so each has less room for text. false: only on the first post. Used when the thread is formatted. Default: true.",
+              "enum": [
+                true,
+                false,
+                "true",
+                "false"
+              ]
+            },
             "IfImageRefused": {
               "description": "Accepted so that you can try a configuration, but it does nothing here, as no image is ever refused.",
               "enum": [
@@ -85,6 +94,15 @@
                 }
               ]
             },
+            "TagsOnAllPosts": {
+              "description": "true: put the thread's tags on every post, so each has less room for text. false: only on the first post. Used when the thread is formatted. Default: false.",
+              "enum": [
+                true,
+                false,
+                "true",
+                "false"
+              ]
+            },
             "IfImageRefused": {
               "description": "What to do if the network refuses an image. stop: an error, and the post isn't sent. skip: send the post without the image, and give a warning. Default: stop.",
               "enum": [
@@ -115,6 +133,15 @@
                   "type": "string",
                   "pattern": "^([1-9][0-9]{0,2}|[1-3][0-9]{3}|4000)$"
                 }
+              ]
+            },
+            "TagsOnAllPosts": {
+              "description": "true: put the thread's tags on every post, so each has less room for text. false: only on the first post. Used when the thread is formatted. Default: false.",
+              "enum": [
+                true,
+                false,
+                "true",
+                "false"
               ]
             },
             "IfImageRefused": {
@@ -150,6 +177,15 @@
                   "type": "string",
                   "pattern": "^[1-9][0-9]*$"
                 }
+              ]
+            },
+            "TagsOnAllPosts": {
+              "description": "true: put the thread's tags on every post, so each has less room for text. false: only on the first post. Used when the thread is formatted. Default: false.",
+              "enum": [
+                true,
+                false,
+                "true",
+                "false"
               ]
             },
             "Visibility": {
@@ -190,6 +226,15 @@
                   "type": "string",
                   "pattern": "^([1-9][0-9]{0,2}|[1-1][0-9]{3}|2000)$"
                 }
+              ]
+            },
+            "TagsOnAllPosts": {
+              "description": "true: put the thread's tags on every post, so each has less room for text. false: only on the first post. Used when the thread is formatted. Default: false.",
+              "enum": [
+                true,
+                false,
+                "true",
+                "false"
               ]
             },
             "Silent": {
@@ -244,6 +289,15 @@
                   "type": "string",
                   "pattern": "^([1-9][0-9]{0,2}|[1-3][0-9]{3}|4000)$"
                 }
+              ]
+            },
+            "TagsOnAllPosts": {
+              "description": "true: put the thread's tags on every post, so each has less room for text. false: only on the first post. Used when the thread is formatted. Default: false.",
+              "enum": [
+                true,
+                false,
+                "true",
+                "false"
               ]
             },
             "IfImageRefused": {
