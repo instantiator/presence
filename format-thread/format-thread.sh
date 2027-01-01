@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Formats a thread for the format-thread action, which gives its inputs as variables:
-# NETWORKS, INPUT_FILE, INPUT_CONTENT, INPUT_FORMAT, OUTPUT_FORMAT and TITLE.
+# NETWORKS, INPUT_FILE, INPUT_CONTENT, INPUT_FORMAT, OUTPUT_FORMAT, TITLE, CONFIG and CONFIG_PATH.
 set -euo pipefail
 
 fail() {
@@ -20,6 +20,13 @@ if [ -n "$OUTPUT_FORMAT" ]; then OPTIONS+=(--output-format "$OUTPUT_FORMAT"); fi
 TITLE="$(tr -s '[:space:]' ' ' <<<"$TITLE" | sed 's/^ //; s/ $//')"
 # Versions before 0.4.0 refuse this option, so only pass it when asked. With =, a title can begin with a dash.
 if [ -n "$TITLE" ]; then OPTIONS+=("--title=$TITLE"); fi
+
+# The tool reads this variable. NB. Never pass it as a parameter, as it may hold credentials, and other processes can see those.
+if [ -n "$CONFIG" ]; then export PRESENCE_CONFIG_JSON="$CONFIG"; fi
+# One file on each line. Versions before 0.4.0 refuse this option, so only pass it when asked
+while read -r FILE; do
+  if [ -n "$FILE" ]; then OPTIONS+=("--json-path=$FILE"); fi
+done <<<"$CONFIG_PATH"
 
 # Without an input file, the tool reads the content from stdin. If it fails, still pass on what it printed.
 SUCCESS=true

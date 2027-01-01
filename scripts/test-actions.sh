@@ -29,7 +29,7 @@ run() {
   shift 3
   : > output
   STATUS=0
-  env NETWORKS=Console INPUT_FILE= INPUT_CONTENT= INPUT_FORMAT= OUTPUT_FORMAT= TITLE= THREAD= CONFIG= ALLOW_PARTIAL=false \
+  env NETWORKS=Console INPUT_FILE= INPUT_CONTENT= INPUT_FORMAT= OUTPUT_FORMAT= TITLE= THREAD= CONFIG= CONFIG_PATH= ALLOW_PARTIAL=false \
     GITHUB_OUTPUT=output FAKE_RESPONSE="$response" FAKE_EXIT="$code" "$@" \
     "$ROOT/$action/$action.sh" > log 2>&1 || STATUS=$?
 }
@@ -80,6 +80,16 @@ expect "format-thread puts a title on one line" '--title=Version 2 is out' "$(ta
 run format-thread "$THREAD" 0 INPUT_FILE=post.md TITLE=$' \n'
 expect "format-thread leaves out a blank title" 0 "$(grep -c title parameters || true)"
 
+CONFIG='{"TEST": {"Console": {"PrintPrefix": "*  >"}}}'
+PATHS=$'my  settings.json\n\n  -secrets*.json\n'
+run format-thread "$THREAD" 0 INPUT_FILE=post.md CONFIG="$CONFIG" CONFIG_PATH="$PATHS"
+expect "format-thread gives the tool the config unchanged" "$CONFIG" "$(cat config)"
+expect "format-thread keeps the config out of the parameters" 0 "$(grep -c PrintPrefix parameters || true)"
+expect "format-thread passes on each config path, in order" $'--json-path=my  settings.json\n--json-path=-secrets*.json' "$(tail -2 parameters)"
+
+run format-thread "$THREAD" 0 INPUT_FILE=post.md
+expect "format-thread leaves out config that isn't given" "0 " "$(grep -c json-path parameters || true) $(cat config)"
+
 FAILED='{"fullSuccess":false}'
 for code in 0 1; do
   run format-thread "$FAILED" "$code" INPUT_FILE=post.md
@@ -104,6 +114,10 @@ expect "post-thread accepts config from the environment" "$CONFIG" "$(cat config
 
 run post-thread "$SENT" 0 THREAD="$THREAD" CONFIG="$CONFIG" ALLOW_PARTIAL=true
 expect "post-thread passes on allow-partial, and no other parameters" "--allow-partial" "$(cat parameters)"
+
+run post-thread "$SENT" 0 THREAD="$THREAD" CONFIG="$CONFIG" CONFIG_PATH="$PATHS" ALLOW_PARTIAL=true
+expect "post-thread passes on each config path, in order" $'--allow-partial\n--json-path=my  settings.json\n--json-path=-secrets*.json' "$(cat parameters)"
+expect "post-thread gives the tool both config and config-path" "$CONFIG" "$(cat config)"
 
 FAILED='{"FullSuccess":false}'
 for code in 0 1; do

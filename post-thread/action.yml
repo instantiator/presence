@@ -5,7 +5,10 @@ inputs:
     description: 'A formatted thread (JSON)'
     required: true
   config:
-    description: 'A JSON dictionary object of configuration strings'
+    description: 'Accounts, with their credentials and settings, as JSON'
+    required: false
+  config-path:
+    description: 'Paths of JSON files that hold configuration, one on each line. Later files override earlier ones, and all of them override config (needs version 0.4.0 or later of the tools)'
     required: false
   allow-partial:
     description: 'Set to true to post to the accounts that can connect, even if others fail (needs version 0.4.0 or later of the tools)'
@@ -27,6 +30,7 @@ runs:
       env:
         THREAD: ${{ inputs.thread }}
         CONFIG: ${{ inputs.config }}
+        CONFIG_PATH: ${{ inputs.config-path }}
         ALLOW_PARTIAL: ${{ inputs.allow-partial }}
       run: '"$GITHUB_ACTION_PATH/post-thread.sh"'
 outputs:
