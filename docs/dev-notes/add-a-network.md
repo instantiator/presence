@@ -61,7 +61,7 @@ The base class does the rest, including sending threads, and checking that the a
 
 1. Add it to [`SettingTypes`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Config/SettingTypes.cs), the one list of settings. It has each one's networks and values.
 2. If it's new, add its name to [`NetworkCredentialType`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/Constants/NetworkCredentialType.cs) too.
-3. Use it. A connection reads it with `Setting`. If it changes how threads are formatted, use it in `ForAccount`, in [`ThreadBuilder`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Thread/Builder/ThreadBuilder.cs), and set `IsForFormatting` in the list. The posting tool then warns if only it was given the setting.
+3. Use it. A connection reads it with `Setting`. If it changes how threads are formatted, use it in `ForAccount`, in [`ThreadBuilder`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Thread/Builder/ThreadBuilder.cs), and set `IsForFormatting` in the list. The posting tool then warns if its value isn't the one that the thread was formatted with.
 4. Describe it in [the JSON schema](https://github.com/instantiator/presence/blob/main/docs/presence.schema.json), and in [Configuration](../guides/configuration.md). `SchemaTests` fails if the schema and the list differ.
 
 If you change the schema or an example, check them:
