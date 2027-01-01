@@ -28,34 +28,34 @@ Use `SlackWebhook` if you only post text, or images that are already on the web.
 
 > **Keep the token secret.** Anyone who has it can post in any public channel of the workspace, and in any private channel that the app was invited to. They can also delete the app's posts, and upload files. If it leaks, revoke it in **OAuth & Permissions**, then reinstall the app to get another.
 
-### Slack credentials
+### Configure the app
 
-| Credential type | Req      | Value |
-| --------------- | -------- | ----- |
-| `BotToken`      | Required | The Bot User OAuth Token |
-| `Channel`       | Required | The channel's name, eg. `announcements`. For a private channel, its ID, eg. `C0123456789`. |
+Save this as `secrets.json`, with your own values:
 
-To find a channel's ID, open the channel, and select its name at the top. The ID is at the bottom of the **About** tab.
-
-The Network part of each configuration key is always: `Slack`
-
-eg. For an account with the prefix `NEWS`, in the format of a `.env` configuration file:
-
-```env
-PRESENCE_ACCOUNTS="NEWS"
-NEWS_Slack_BotToken="xoxb-..."
-NEWS_Slack_Channel="announcements"
+```json
+{
+  "NEWS": {
+    "Slack": {
+      "BotToken": "xoxb-<the rest of the token>",
+      "Channel": "announcements"
+    }
+  }
+}
 ```
+
+For a private channel, use its ID, eg. `C0123456789`. To find it, open the channel, and select its name at the top. The ID is at the bottom of the **About** tab.
 
 Then format and post a thread:
 
 ```bash
-Presence.SocialFormat.Console -f thread.md -n Slack | Presence.Posting.Console -e .env
+Presence.SocialFormat.Console -f thread.md -n Slack | Presence.Posting.Console --json-path secrets.json
 ```
 
 ### Images on `Slack`
 
 Images are shown below the text of a post. Each must be a PNG, JPEG or GIF, on your computer or on the web, with up to 2,000 characters of alt text. Presence uploads them to Slack, which takes a second or two to process them, so these posts are a little slower.
+
+If Slack refuses an image, that's an error, and the thread stops there. To post the rest without it, set [`IfImageRefused`](../configuration.md#ifimagerefused) to `skip`.
 
 If you delete a post from the library, Presence also deletes its images from Slack's storage. If it can't delete them all, you'll get an error that says so. Delete the post again to try them again.
 
@@ -96,27 +96,26 @@ There's now a new URL listed in the **Incoming webhooks** section, which you can
 
 > **Keep the URL secret.** Anyone who has it can post to the channel.
 
-### Webhook credentials
+### Configure the webhook
 
-| Credential type      | Req      | Value |
-| -------------------- | -------- | ----- |
-| `IncomingWebhookUrl` | Required | The webhook's URL |
+Save this as `secrets.json`, with your own address:
 
-The Network part of each configuration key is always: `SlackWebhook`
-
-eg. For an account with the prefix `NEWS`, in the format of a `.env` configuration file:
-
-```env
-PRESENCE_ACCOUNTS="NEWS"
-NEWS_SlackWebhook_IncomingWebhookUrl="https://hooks.slack.com/services/XXXXXXXXX/XXXXXXXXX/XXXXXXXXXXXXXXXXXXXXXXXX"
+```json
+{
+  "NEWS": {
+    "SlackWebhook": { "IncomingWebhookUrl": "https://hooks.slack.com/services/<the rest of the address>" }
+  }
+}
 ```
+
+Then format and post a thread, as for `Slack`, but with `-n SlackWebhook`.
 
 ### Images on `SlackWebhook`
 
 Images are shown below the text of a post. Each must be a PNG, JPEG or GIF that anyone can reach on the web.
 
 - A local image, eg. `file:logo.png`, is left out with a warning, as a webhook can't upload files. The rest of the post is still sent. If there's nothing else in the post, that's an error, and the thread stops there.
-- If Slack can't show an image, eg. because its address is wrong, it refuses the whole post. That's an error, and the thread stops there.
+- If Slack can't show an image, eg. because its address is wrong, it refuses the whole post. That's an error, and the thread stops there. To post the rest without its images, set [`IfImageRefused`](../configuration.md#ifimagerefused) to `skip`.
 
 ## Move from a webhook to an app
 
@@ -128,6 +127,6 @@ You can keep the Slack app that your webhook belongs to:
 4. Replace the `SlackWebhook` setting with the two `Slack` settings.
 5. Format your threads for `Slack` instead of `SlackWebhook`.
 
-For more examples, see: [Network specific configuration](../network-specifics.md). For limits, see: [Network constraints](../network-constraints.md).
+For every setting, see: [Configuration](../configuration.md). For limits, see: [Network constraints](../network-constraints.md).
 
 [create-app]: https://api.slack.com/apps?new_app=1&manifest_json=%7B%22display_information%22%3A%7B%22name%22%3A%22Presence%22%7D%2C%22features%22%3A%7B%22bot_user%22%3A%7B%22display_name%22%3A%22Presence%22%7D%7D%2C%22oauth_config%22%3A%7B%22scopes%22%3A%7B%22bot%22%3A%5B%22chat%3Awrite%22%2C%22chat%3Awrite.public%22%2C%22files%3Awrite%22%5D%7D%7D%7D

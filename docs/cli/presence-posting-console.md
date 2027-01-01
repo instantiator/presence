@@ -21,15 +21,9 @@ This tool is commonly used with `Presence.SocialFormat.Console` which can provid
 - Provide input to `Presence.Posting.Console` as a JSON-formatted [`ThreadCompositionResponse`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/DTO/ThreadCompositionResponse.cs)
   - Provide a path to a file with the `-f` / `--input-file` parameter, or through `stdin`
   - Use the same version of both tools: this one may refuse a thread from another version of `Presence.SocialFormat.Console`
-- Provide configuration with credentials for social networks as:
-  - environment variables, or
-  - a path to a `.env` file (from the current folder, if it's a relative path), with the `-e` / `--env-file` parameter, or
-  - a JSON dictionary object, with the `-j` / `--json-config` parameter
+- Provide the accounts to post to, and their credentials, with `--json-path`, `--json-config`, `--json-parameter`, `--env-file` or variables. See: [Configuration](../guides/configuration.md)
 
-See also:
-
-- [Network specific configuration](../guides/network-specifics.md)
-- [Network specific constraints](../guides/network-constraints.md)
+See also: [Network specific constraints](../guides/network-constraints.md)
 
 ## Output
 
@@ -49,8 +43,6 @@ For example, this invocation uses `Presence.SocialFormat.Console` to generate a 
 ```bash
 Presence.SocialFormat.Console -f SampleData/SimpleThread.md -n AT | Presence.Posting.Console -e .env.accounts.integration
 ```
-
-_For more information about network configuration, see: [Network specific configuration](../guides/network-specifics.md)_
 
 This generates the following result:
 
@@ -105,7 +97,7 @@ In this example, the `TEST0` account could not post - because the formatter did 
 
 ### Warnings
 
-If a post is sent, but not quite as you wrote it, there's a warning. For example, a Slack webhook can't upload an image from your computer, and Mastodon cuts a hashtag short at a `-`. The warning is printed to `stderr`, and is in the summary's `Notifications`:
+If a post is sent, but not quite as you wrote it, there's a warning. For example, a Slack webhook can't upload an image from your computer, and Mastodon cuts a hashtag short at a `-`. There's also one for each image that [`IfImageRefused`](../guides/configuration.md#ifimagerefused) leaves out. The warning is printed to `stderr`, and is in the summary's `Notifications`:
 
 ```json
 "Notifications": [
@@ -165,7 +157,7 @@ Presence.SocialFormat.Console -f SampleData/SimpleThread.md -n AT | Presence.Pos
 #### Notes for `Presence.Posting.Console`
 
 - the required input type is a JSON formatted `ThreadCompositionResponse` (as provided through the pipe)
-- the `-e .env.accounts` option sources [network configuration](../guides/network-specifics.md) (ie. account credentials) from `.env.accounts`
+- the `-e .env.accounts` option sources [configuration](../guides/configuration.md) (ie. account credentials) from `.env.accounts`
 
 ### Pipe a simple post into the chain
 

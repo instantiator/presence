@@ -35,7 +35,7 @@ A plain `dotnet test` runs the unit tests only. `test.runsettings` (wired in thr
 
 The unit tests need no accounts, and don't use the internet. Where they need a website or a social network, they run a stand-in on your own machine.
 
-The integration tests need the internet, and accounts on the supported social networks. See [Network specifics](../guides/network-specifics.md) for how to configure each network.
+The integration tests need the internet, and accounts on the supported social networks. See [Configuration](../guides/configuration.md#credentials) for what each network needs.
 
 ## Integration testing
 
@@ -67,7 +67,7 @@ The integration tests require configuration containing account credentials for t
 
 Configuration can be provided through a `.env` file or through environment variables. Either method requires the same key/value pairs.
 
-For information about configuration variables, see: [Network specifics](../guides/network-specifics.md)
+For their names, see: [Variables and `.env` files](../guides/configuration.md#variables-and-env-files)
 
 Provide the path to a configuration file with the `-e` / `--env-file` parameter to `scripts/run-integration-tests.sh`. Without it, the script uses `.env.accounts.integration` if that file exists, and otherwise expects the variables to be in the environment.
 

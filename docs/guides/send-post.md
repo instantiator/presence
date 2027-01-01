@@ -2,7 +2,7 @@
 
 `Presence.Posting.Lib` provides a `ConnectionFactory` class which can create and configure connections to each known social network.
 
-Configuration for each network is required, and each will be different. For information about configuration for each network, see: [Network configuration specifics](./network-specifics.md)
+Each network needs its own credentials. See: [Configuration](configuration.md#credentials)
 
 ```csharp
 var env = new Dictionary<NetworkCredentialType, string?>
@@ -29,11 +29,18 @@ foreach (var notification in result.Notifications)
 }
 ```
 
-In the example above, configuration is provided in the `env` dictionary. It could also have come from environment variables. `ConnectionFactory.CreateConnections` creates a connection for every account listed in the `PRESENCE_ACCOUNTS` variable. It throws an `ArgumentException` if any of them isn't set up correctly.
+In the example above, configuration is provided in the `env` dictionary. It could also have come from environment variables. `ConnectionFactory.CreateConnections` creates a connection for every account listed in the `PRESENCE_ACCOUNTS` variable. The variables can include `PRESENCE_CONFIG_JSON`. It throws an `ArgumentException` if any account isn't set up correctly.
 
 ```csharp
 var env = Environment.GetEnvironmentVariables();
 var connections = ConnectionFactory.CreateConnections(env);
+```
+
+To read JSON files too, combine them with `AccountSettings`:
+
+```csharp
+var settings = new AccountSettings(Environment.GetEnvironmentVariables(), jsonPaths: ["presence.json", "secrets.json"]);
+var connections = ConnectionFactory.CreateConnections(settings.All);
 ```
 
 Each object will need to be connected before it can be used:

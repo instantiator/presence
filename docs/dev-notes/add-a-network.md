@@ -28,11 +28,11 @@ In `Presence.Posting.Lib/Connections/<network>/`:
 
 | Add a class for | Example | What it does |
 | --------------- | ------- | ------------ |
-| The account | [`SlackWebhookAccount`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/Connections/Slack/SlackWebhookAccount.cs) | Extends `AbstractNetworkAccount`, to say which credentials it accepts, and which it needs. |
+| The account | [`SlackWebhookAccount`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/Connections/Slack/SlackWebhookAccount.cs) | Extends `AbstractNetworkAccount`, to say which credentials it needs. |
 | The connection | [`SlackWebhookConnection`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/Connections/Slack/SlackWebhookConnection.cs) | Extends `AbstractNetworkConnection`, to connect, post and delete. |
 | A reference to a post | [`SlackWebhookPostReference`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/Connections/Slack/SlackWebhookPostReference.cs) | Implements `INetworkPostReference`, to identify a post, so that it can be replied to or deleted. |
 
-If the network needs a new kind of credential, add it to [`NetworkCredentialType`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/Constants/NetworkCredentialType.cs).
+Say which settings and credentials the network has in [`SettingTypes`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Config/SettingTypes.cs). See [Add a setting](#add-a-setting).
 
 For the connection:
 
@@ -54,5 +54,18 @@ The base class does the rest, including sending threads, and checking that the a
 
 ## 5. Document it
 
-- Add a page to `docs/guides/networks/` about setting up an account, and link to it from [Network specific configuration](../guides/network-specifics.md) and [the index](../index.md).
+- Add a page to `docs/guides/networks/` about setting up an account, and link to it from [Configuration](../guides/configuration.md) and [the index](../index.md).
 - Add the network to the tables in [Network constraints](../guides/network-constraints.md) and [the index](../index.md).
+
+## Add a setting
+
+1. Add it to [`SettingTypes`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Config/SettingTypes.cs), the one list of settings. It has each one's networks and values.
+2. If it's new, add its name to [`NetworkCredentialType`](https://github.com/instantiator/presence/blob/main/Presence.Posting.Lib/Constants/NetworkCredentialType.cs) too.
+3. Use it. A connection reads it with `Setting`. If it changes how threads are formatted, use it in `ForAccount`, in [`ThreadBuilder`](https://github.com/instantiator/presence/blob/main/Presence.SocialFormat.Lib/Thread/Builder/ThreadBuilder.cs).
+4. Describe it in [the JSON schema](https://github.com/instantiator/presence/blob/main/docs/presence.schema.json), and in [Configuration](../guides/configuration.md). `SchemaTests` fails if the schema and the list differ.
+
+If you change the schema or an example, check them:
+
+```bash
+npx ajv-cli@5 validate -s docs/presence.schema.json -d example.json
+```

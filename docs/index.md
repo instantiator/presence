@@ -24,18 +24,20 @@ You can:
 - Format threads for multiple social networks, from a single source
 - Post threads, messages, and images to multiple social networks
 
+**New here?** [Post your first thread](guides/getting-started.md), in about 10 minutes.
+
 ## Just want to use the GitHub Actions?
 
 - [Format and post a thread with GitHub Actions](gha/format-and-post-with-gha.md)
 - [How to prepare content](guides/create-with-markdown.md) (in a markdown-like format)
-- [Network specific configuration](guides/network-specifics.md)
+- [Configuration](guides/configuration.md)
 
 ## Just want to use the CLI tools?
 
 - [How to install the CLI tools](cli/install-cli-tools.md)
 - [How to prepare content](guides/create-with-markdown.md) (in a markdown-like format)
 - [How to post to social networks](cli/presence-posting-console.md)
-- [Network specific configuration](guides/network-specifics.md)
+- [Configuration](guides/configuration.md)
 
 ## Network support
 
@@ -111,8 +113,10 @@ You can:
 
 ### Configuration
 
+- [Post your first thread](guides/getting-started.md)
+- [Configuration](guides/configuration.md), and its [JSON schema](presence.schema.json)
 - [Network specific constraints](guides/network-constraints.md)
-- [Network specific configuration](guides/network-specifics.md)
+- Get what each network needs:
   - [Set up a `Console` network](guides/networks/setup-console.md)
   - [Set up an `AT` network](guides/networks/setup-at.md)
   - [Set up a `Slack` network](guides/networks/setup-slack.md)

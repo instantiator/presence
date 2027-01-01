@@ -90,6 +90,22 @@ var response = new ThreadBuilder(SocialNetwork.AT)
 
 `ToRequest` doesn't use the network. `CheckLinksAsync` does, and it's optional. It throws an `InvalidDataException` if a page doesn't exist, or an `HttpRequestException` if a site can't be reached.
 
+## Settings for each account
+
+To use the same [configuration](configuration.md) as the command line tools, read it into `AccountSettings`. An account with its own `MaxLength` then gets its own thread:
+
+```csharp
+var settings = new AccountSettings(Environment.GetEnvironmentVariables(), jsonPaths: ["presence.json"]);
+var response = new ThreadBuilder(SocialNetwork.Mastodon)
+    .WithMessages(messageSnippets)
+    .WithSettings(settings)
+    .Build();
+
+var thread = response.ThreadFor("NEWS", SocialNetwork.Mastodon);
+```
+
+`ThreadFor` gives the network's usual thread to any account that doesn't have its own.
+
 ## Default rules
 
 By default, the `ATThreadComposer` will
