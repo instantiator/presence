@@ -1,4 +1,5 @@
 using Presence.Posting.Lib.Constants;
+using Presence.SocialFormat.Lib.Config;
 using Presence.SocialFormat.Lib.Networks;
 using Presence.SocialFormat.Lib.Post;
 
@@ -76,9 +77,18 @@ public abstract class AbstractNetworkConnection : INetworkConnection
             ? value
             : throw new ArgumentException($"Missing credential: {type}");
 
-    /// <summary>The value of a setting, in lower case. Null if it isn't given, or is blank.</summary>
+    /// <summary>
+    /// The value of a setting, without the spaces around it. Null if it isn't given, or is blank.
+    ///
+    /// If <see cref="SettingTypes"/> lists the values that it can have, it's in lower case, as they can be written in any case.
+    /// Otherwise, its capital letters may matter, so they're kept.
+    /// </summary>
     protected string? Setting(NetworkCredentialType type)
-        => Account.TryGetValue(type, out var value) && !string.IsNullOrWhiteSpace(value) ? value.Trim().ToLowerInvariant() : null;
+    {
+        if (!Account.TryGetValue(type, out var value) || string.IsNullOrWhiteSpace(value)) { return null; }
+        var hasList = SettingTypes.Find(Network, $"{type}")?.Values.Count > 0;
+        return hasList ? value.Trim().ToLowerInvariant() : value.Trim();
+    }
 
     /// <summary>
     /// Whether to send a post without an image that the network refuses, as <see cref="NetworkCredentialType.IfImageRefused"/> says.

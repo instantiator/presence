@@ -36,8 +36,5 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
   </ItemGroup>
-  <ItemGroup>
-    <None Include="..\docs\presence.schema.json" Link="presence.schema.json" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
 
 </Project>
