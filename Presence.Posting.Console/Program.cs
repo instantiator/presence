@@ -15,10 +15,10 @@ internal sealed class Program
 
     public sealed class Options : ConfigOptions
     {
-        [Option('f', "input-file", Required = false, HelpText = "Path to input file containing a thread composition response (leave blank to use stdin).")]
+        [Option('f', "input-file", Required = false, HelpText = "The formatted thread: a file of JSON from Presence.SocialFormat.Console. Without this, the tool reads stdin.")]
         public string? InputPath { get; set; }
 
-        [Option('p', "allow-partial", Required = false, HelpText = "Post to the accounts that can connect, even if others can't. (By default, nothing is posted unless every account can connect.)")]
+        [Option('p', "allow-partial", Required = false, HelpText = "Post to the accounts that can connect, even if others can't. Without this, nothing is posted unless they all can.")]
         public bool AllowPartial { get; set; }
     }
 
@@ -82,7 +82,7 @@ internal sealed class Program
         var connections = ConnectionFactory.CreateConnections(settings.All);
         try
         {
-            var response = Summarise(await ThreadPoster.PostToAllAsync(connections, threads, allowPartial, cancellation.Token));
+            var response = Summarise(await ThreadPoster.PostToAllAsync(connections, threads, settings, allowPartial, cancellation.Token));
             System.Console.WriteLine(JsonSerializer.Serialize(response, Indented));
             return response;
         }

@@ -11,19 +11,19 @@ internal sealed class Program
 {
     public sealed class Options : ConfigOptions
     {
-        [Option('f', "input-file", Required = false, HelpText = "Path to input file containing a composition request (leave blank to use stdin).")]
+        [Option('f', "input-file", Required = false, HelpText = "The file to format. Without this, the tool reads stdin, and needs --input-format.")]
         public string? InputPath { get; set; }
 
-        [Option('n', "networks", Required = true, HelpText = "Social networks to generate for, a comma-separated list without whitespace.", Separator = ',', Min = 1)]
+        [Option('n', "networks", Required = true, HelpText = "The social networks to format for, separated by commas, without spaces, eg. AT,Mastodon. Give each one once. They're listed below.", Separator = ',', Min = 1)]
         public IEnumerable<SocialNetwork> Network { get; set; } = [];
 
-        [Option('i', "input-format", Required = false, Default = null, HelpText = $"Specify the input format. (Leave blank to detect from the input filename extension.)")]
+        [Option('i', "input-format", Required = false, Default = null, HelpText = "The format of the input: MD (markdown) or JSON. Without this, the end of the file's name decides: .md or .json")]
         public ThreadCompositionRequestInputFormat? InputFormat { get; set; }
 
-        [Option('t', "title", Required = false, HelpText = "A title, for networks that need one, such as a Discord forum. (Leave blank to use the title or heading in the markdown, or else the first sentence.)")]
+        [Option('t', "title", Required = false, HelpText = "A title, for networks that need one, such as a Discord forum. Without this, it's the input's own title, a heading at its start, or its first sentence.")]
         public string? Title { get; set; }
 
-        [Option('o', "output-format", Required = false, Default = OutputFormat.JSON, HelpText = $"Set the output format.")]
+        [Option('o', "output-format", Required = false, Default = OutputFormat.JSON, HelpText = "The format of the output: JSON to post it, MD for markdown, or HR for a summary to read yourself.")]
         public OutputFormat OutputFormat { get; set; } = OutputFormat.JSON;
     }
 
@@ -35,7 +35,7 @@ internal sealed class Program
 
     private static int HandleErrors(IEnumerable<Error> errors)
     {
-        System.Console.Error.WriteLine("Supported constants:");
+        System.Console.Error.WriteLine("Allowed values, with capital letters as shown:");
         System.Console.Error.WriteLine("  Input formats:   " + Helpers.EnumAsCSV(typeof(ThreadCompositionRequestInputFormat)));
         System.Console.Error.WriteLine("  Output formats:  " + Helpers.EnumAsCSV(typeof(OutputFormat)));
         System.Console.Error.WriteLine("  Social networks: " + Helpers.EnumAsCSV(typeof(SocialNetwork)));
