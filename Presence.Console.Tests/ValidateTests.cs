@@ -41,6 +41,34 @@ public class ValidateTests
         Assert.Contains("Error: No credentials found for account: NOBODY", result.Errors);
     }
 
+    /// <summary>Only a whole value in &lt; and &gt; is a placeholder, and only if it's used once everything is combined.</summary>
+    [TestMethod]
+    public async Task PostingTool_RefusesPlaceholders_AlongWithAnythingMissing()
+    {
+        const string accounts = """
+            {
+              "NEWS": { "Mastodon": { "Server": "<your server>", "AccessToken": " <your access token> " }, "AT": { "AccountName": "<your account>" } },
+              "CLUB": { "Console": { "PrintPrefix": "<club> says" } },
+              "UNUSED": { "Console": { "PrintPrefix": "<prefix>" } }
+            }
+            """;
+        var variables = new Dictionary<string, string> { ["PRESENCE_ACCOUNTS"] = "NEWS,CLUB", ["NEWS_AT_AccountName"] = "someone" };
+
+        var result = await Tool.PostAsync(string.Empty, variables, "validate", "-j", accounts);
+        var onlyPlaceholders = await Tool.PostAsync(string.Empty, new(variables) { ["NEWS_AT_AppPassword"] = Secret }, "validate", "-j", accounts);
+
+        string[] placeholders =
+        [
+            "Error: NEWS_Mastodon_Server is still a placeholder. Replace all of it, including the < and >.",
+            "Error: NEWS_Mastodon_AccessToken is still a placeholder. Replace all of it, including the < and >."
+        ];
+        Assert.AreEqual(1, result.ExitCode);
+        Assert.AreSequenceEqual([.. placeholders, "Error: Missing credential: NEWS_AT_AppPassword"], Lines(result.Errors).Where(line => line.StartsWith("Error", StringComparison.Ordinal)));
+        Assert.AreEqual(1, onlyPlaceholders.ExitCode);
+        Assert.AreSequenceEqual(placeholders, Lines(onlyPlaceholders.Errors).Where(line => line.StartsWith("Error", StringComparison.Ordinal)));
+        Assert.DoesNotContain("Valid", onlyPlaceholders.Output);
+    }
+
     [TestMethod]
     public async Task PostingTool_NeedsAThreadForEachNetwork_IfItHasOne()
     {

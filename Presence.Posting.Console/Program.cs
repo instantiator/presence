@@ -51,7 +51,7 @@ internal sealed class Program
     }
 
     /// <summary>Checks the configuration, and the formatted thread if there is one. Nothing is sent to any network.</summary>
-    /// <returns>0 if nothing is wrong, or 1 if anything is. NB. Whether a credential has the right form is only checked when connecting.</returns>
+    /// <returns>0 if nothing is wrong, or 1 if anything is. NB. Beyond placeholders, the form of a credential is only checked when connecting.</returns>
     private static Task<int> Validate(Options options)
     {
         var settings = options.ReadSettings();
@@ -59,9 +59,15 @@ internal sealed class Program
         settings.AddFromThread(threads?.Settings);
         WarnOfUnusedAccounts(settings);
 
+        var placeholders = settings.FindPlaceholders();
+        foreach (var placeholder in placeholders) { System.Console.Error.WriteLine($"Error: {placeholder}"); }
+
+        // NB. none of these connect, so there's nothing to disconnect. This throws if anything else is wrong, so that it's listed too
+        var connections = ConnectionFactory.CreateConnections(settings.All);
+        if (placeholders.Count > 0) { return Task.FromResult(1); }
+
         var isValid = true;
-        // NB. none of these connect, so there's nothing to disconnect
-        foreach (var connection in ConnectionFactory.CreateConnections(settings.All))
+        foreach (var connection in connections)
         {
             var name = $"{connection.Prefix} {connection.Network}";
             if (threads != null && threads.ThreadFor(connection.Prefix, connection.Network) == null)

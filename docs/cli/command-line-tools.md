@@ -56,13 +56,14 @@ No thread was given, so only the configuration was checked.
 | -- | -- | -- |
 | Names and values of settings | Yes | Yes |
 | Nothing required is missing, once every source is combined | No, as it doesn't need credentials | Yes |
+| No credential is still a placeholder from [an example](../guides/configuration.md#start-from-an-example), such as `<your access token>` | No | Yes |
 | The input, if you give it | Your text, as `MD` or `JSON` | The formatted thread, and that it has one for each account's network |
 
 Use the same options as you would without `validate`. Nothing is required, so you can check the configuration without a thread, or leave out `-n`.
 
-If anything is wrong, the errors say what, and the exit code is `1`. They list everything that's missing, for every account.
+If anything is wrong, the errors say what, and the exit code is `1`. They list everything that's missing or still a placeholder, for every account.
 
-It can't tell if a network will accept your credentials, if links work, or if each thread will fit. The tools check those when you format and post. It also doesn't notice a credential in the wrong form, such as `<your access token>` from [an example](../guides/configuration.md#start-from-an-example), so check that you've replaced those.
+It can't tell if a network will accept your credentials, if links work, or if each thread will fit. The tools check those when you format and post.
 
 ## What they have in common
 

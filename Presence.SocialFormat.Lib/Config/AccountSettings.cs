@@ -112,13 +112,29 @@ public sealed class AccountSettings
     public IReadOnlyList<string> FindProblems()
     {
         var problems = new List<string>();
-        foreach (var (name, value) in All)
+        foreach (var (name, parts, value) in FindUsed())
         {
-            if (SettingName.Parse(name.Trim()) is not { } parts || !Accounts.Contains(parts.Account, StringComparer.OrdinalIgnoreCase)) { continue; }
             if (SettingTypes.Find(parts.Network, parts.Setting) is not { } type) { problems.Add(SettingTypes.NotRecognised(name, parts.Network)); }
             else if (type.FindProblem(parts.Network, value) is { } problem) { problems.Add($"{name} isn't valid. {problem}"); }
         }
         return problems;
+    }
+
+    /// <summary>Describes each credential of the <see cref="Accounts"/> that's still a placeholder from an example, eg. <c>&lt;your access token&gt;</c>.</summary>
+    public IReadOnlyList<string> FindPlaceholders()
+        => FindUsed()
+            .Where(setting => SettingTypes.Find(setting.Parts.Network, setting.Parts.Setting) is { IsCredential: true })
+            .Where(setting => setting.Value?.Trim() is ['<', .., '>'])
+            .Select(setting => $"{setting.Name} is still a placeholder. Replace all of it, including the < and >.")
+            .ToList();
+
+    /// <summary>The settings of the <see cref="Accounts"/>, without any other variables.</summary>
+    private IEnumerable<(string Name, SettingName Parts, string? Value)> FindUsed()
+    {
+        foreach (var (name, value) in All)
+        {
+            if (SettingName.Parse(name.Trim()) is { } parts && Accounts.Contains(parts.Account, StringComparer.OrdinalIgnoreCase)) { yield return (name, parts, value); }
+        }
     }
 
     private string? Find(string name) => All.LastOrDefault(setting => setting.Key.Trim().Equals(name, StringComparison.OrdinalIgnoreCase)).Value;

@@ -476,7 +476,7 @@ Put [`validate`](../cli/command-line-tools.md#check-first-with-validate) before 
 Presence.Posting.Console validate --json-path presence.json --json-path secrets.json
 ```
 
-This combines everything, as it would to post. Then it lists any mistakes, and anything that's missing. It doesn't use the network, so it can't tell if a network will accept your credentials, or if you left a placeholder from an example.
+This combines everything, as it would to post. Then it lists any mistakes, and anything that's missing or still a placeholder from an example. It doesn't use the network, so it can't tell if a network will accept your credentials.
 
 To check a file of settings without the credentials, use `Presence.SocialFormat.Console validate` in the same way.
 
