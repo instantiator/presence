@@ -427,14 +427,13 @@ VS Code then underlines mistakes, suggests names, and describes each setting whe
 
 ### On the command line
 
-You need [Node.js](https://nodejs.org).
+You need [pipx](https://pipx.pypa.io), with Python 3.11 or later. It runs [check-jsonschema](https://check-jsonschema.readthedocs.io) without installing it.
 
 ```bash
-curl -fsSO https://instantiator.dev/presence/presence.schema.json
-npx ajv-cli@5 validate -s presence.schema.json -d presence.json -d secrets.json
+pipx run check-jsonschema==0.40.0 --schemafile https://instantiator.dev/presence/presence.schema.json presence.json secrets.json
 ```
 
-It prints `presence.json valid`, or what's wrong.
+It prints `ok -- validation done`, or what's wrong.
 
 ## What common errors mean
 

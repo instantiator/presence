@@ -25,6 +25,30 @@ public class SchemaTests
     private static IEnumerable<(SocialNetwork Network, SettingType Type, JsonElement Described)> AllSettings()
         => Enum.GetValues<SocialNetwork>().SelectMany(network => SettingTypes.For(network).Select(type => (network, type, SettingsOf(network).GetProperty(type.Name))));
 
+    /// <summary>Validators ignore a keyword that they don't know, so a misspelt one would turn off its rule. Add any new one here.</summary>
+    [TestMethod]
+    public void Keywords_AreSpeltCorrectly_AndValuesAreNotRepeated()
+    {
+        string[] known = ["$schema", "$id", "$ref", "title", "description", "type", "properties", "additionalProperties", "definitions", "anyOf", "enum", "minimum", "maximum", "pattern"];
+        Check(Schema);
+
+        void Check(JsonElement schema)
+        {
+            if (schema.ValueKind != JsonValueKind.Object) { return; }
+            foreach (var keyword in schema.EnumerateObject())
+            {
+                Assert.Contains(keyword.Name, known);
+                switch (keyword.Name)
+                {
+                    case "properties" or "definitions": keyword.Value.EnumerateObject().ToList().ForEach(named => Check(named.Value)); break;
+                    case "anyOf": keyword.Value.EnumerateArray().ToList().ForEach(Check); break;
+                    case "additionalProperties": Check(keyword.Value); break;
+                    case "enum": CollectionAssert.AllItemsAreUnique(keyword.Value.EnumerateArray().Select(value => value.GetRawText()).ToList()); break;
+                }
+            }
+        }
+    }
+
     [TestMethod]
     public void NetworksAndSettings_AreTheSame()
     {

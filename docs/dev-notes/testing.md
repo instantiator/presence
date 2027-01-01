@@ -24,7 +24,7 @@ Use the test scripts to run tests locally.
 | `scripts/test-watch-prs.sh`        | Test the script that watches pull requests.                    |
 | `scripts/check-config.sh`          | Check the JSON schema, and the examples that should match it.  |
 
-`scripts/check-config.sh` checks the examples in `config/`, and each block of `json` in the documents, except for what the posting tool prints. It needs [Node.js](https://nodejs.org), and the internet the first time.
+`scripts/check-config.sh` checks the examples in `config/`, and each block of `json` in the documents, except for what the posting tool prints. It needs [pipx](https://pipx.pypa.io), with Python 3.11 or later. It uses the internet the first time, and again once pipx's copy of the validator is two weeks old.
 
 `scripts/test-binaries.sh <directory>` isn't part of those. It tests that built command line tools run on your system. See [Preparing binaries](package-versioning.md#preparing-binaries).
 

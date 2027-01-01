@@ -1,10 +1,19 @@
 #!/usr/bin/env bash
 # Checks the JSON schema for configuration, the examples in config/, and the JSON in the documents.
-# It needs Node.js, and the internet the first time, to download the validator.
+# It needs pipx, and sometimes the internet, to download the validator.
 # Usage: scripts/check-config.sh
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+
+if ! command -v pipx >/dev/null; then
+  echo "This needs pipx. Install it, eg. with: brew install pipx, or: sudo apt install pipx. See https://pipx.pypa.io" >&2
+  exit 1
+fi
+
+check() {
+  pipx run check-jsonschema==0.40.0 "$@"
+}
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -24,4 +33,5 @@ for file in "$TMP"/*-line-*.json; do
 done
 
 cd "$TMP"
-npx --yes --prefer-offline ajv-cli@5.0.0 validate -s presence.schema.json -d '*.example.json' -d '*-line-*.json'
+check --check-metaschema presence.schema.json
+check --schemafile presence.schema.json ./*.example.json ./*-line-*.json
