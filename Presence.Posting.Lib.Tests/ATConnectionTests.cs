@@ -4,6 +4,7 @@ using Presence.Posting.Lib.Config;
 using Presence.Posting.Lib.Connections;
 using Presence.Posting.Lib.Connections.AT;
 using Presence.Posting.Lib.Constants;
+using Presence.Posting.Lib.Helpers;
 using Presence.SocialFormat.Lib.IO.Text;
 using Presence.SocialFormat.Lib.Networks;
 using Presence.SocialFormat.Lib.Networks.AT;
@@ -189,10 +190,11 @@ public class ATConnectionTests
     }
 
     /// <summary>A server that signs anyone in, and numbers the posts it creates from 1.</summary>
-    internal static FakeServer CreateFakeATServer()
+    /// <param name="respond">Answers a request instead, unless it returns null.</param>
+    internal static FakeServer CreateFakeATServer(Func<SentRequest, (HttpStatusCode, string)?>? respond = null)
     {
         var posted = 0;
-        return new FakeServer(request => (HttpStatusCode.OK, request.Url.Split('.').Last() switch
+        return new FakeServer(request => respond?.Invoke(request) ?? (HttpStatusCode.OK, request.Url.Split('.').Last() switch
         {
             "createSession" => """{"accessJwt":"access","refreshJwt":"refresh","handle":"test.example","did":"did:plc:test"}""",
             "uploadBlob" => """{"blob":{"$type":"blob","mimeType":"image/png"}}""",
@@ -201,12 +203,181 @@ public class ATConnectionTests
         }));
     }
 
-    internal static ATAccount CreateFakeATAccount() => new("TEST1", new Dictionary<NetworkCredentialType, string?>
+    internal static ATAccount CreateFakeATAccount(string? ifImageRefused = null) => new("TEST1", new Dictionary<NetworkCredentialType, string?>
     {
         { NetworkCredentialType.AccountName, "test.example" },
         { NetworkCredentialType.AppPassword, "secret-password" },
         { NetworkCredentialType.Server, "pds.example" },
+        { NetworkCredentialType.IfImageRefused, ifImageRefused },
     });
+
+    private const string Icon = "file:///SampleData/icon.png";
+    private const string TooBig = """{"error":"InvalidRequest","message":"blob too big"}""";
+
+    private static CommonPostImage CreateImage(string address = Icon, string altText = "alt text") => new() { SourceUrl = address, AltText = altText };
+
+    private static CommonPost CreatePost(string text, params CommonPostImage[] images)
+        => new(0, ATThreadComposer.AtPostRenderRules) { Message = [new SocialSnippet(text)], Images = images };
+
+    private static List<SentRequest> CallsTo(FakeServer server, string method)
+        => [.. server.Requests.Where(request => request.Url.EndsWith(method, StringComparison.Ordinal))];
+
+    private static bool HasImages(SentRequest request) => request.Json.GetProperty("record").TryGetProperty("embed", out _);
+
+    private static async Task<ATConnection> ConnectAsync(FakeServer server, string? ifImageRefused)
+    {
+        var connection = new ATConnection(CreateFakeATAccount(ifImageRefused), server) { Time = new InstantTime() };
+        await connection.ConnectAsync();
+        return connection;
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    [DataRow(400)]
+    [DataRow(413)]
+    [DataRow(415)]
+    public async Task ImageRefusedAsItIsUploaded_IsLeftOutByItself_WithAWarning(int status)
+    {
+        var refused = false;
+        var server = CreateFakeATServer(request =>
+        {
+            if (!request.Url.EndsWith("uploadBlob", StringComparison.Ordinal) || refused) { return null; }
+            refused = true;
+            return ((HttpStatusCode)status, TooBig);
+        });
+        await using var connection = await ConnectAsync(server, "skip");
+        CommonPostImage[] images = [CreateImage(altText: "first"), CreateImage(altText: "second")];
+
+        var posted = await connection.PostAsync(CreatePost("Hello", images));
+
+        var sent = CallsTo(server, "createRecord").Single().Json.GetProperty("record").GetProperty("embed").GetProperty("images");
+        Assert.AreEqual("second", sent.EnumerateArray().Single().GetProperty("alt").GetString());
+        var warning = posted.Notifications.Single();
+        Assert.AreEqual($"Image not posted: {Icon}. The server refused it. com.atproto.repo.uploadBlob: {status} InvalidRequest: blob too big", warning.Message);
+        Assert.AreEqual(NetworkPostNotificationSeverity.Warning, warning.Severity);
+        Assert.AreSequenceEqual([false, true], images.Select(image => image.Uploaded));
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public async Task PostRefusedForItsImages_IsSentWithoutThem_WithAWarningForEach()
+    {
+        var server = CreateFakeATServer(request
+            => request.Url.EndsWith("createRecord", StringComparison.Ordinal) && HasImages(request) ? (HttpStatusCode.BadRequest, TooBig) : null);
+        await using var connection = await ConnectAsync(server, "skip");
+        CommonPostImage[] images = [CreateImage(), CreateImage()];
+        var first = await connection.PostAsync(CreatePost("first"));
+
+        var posted = await connection.PostAsync(CreatePost("Hello", images), first);
+
+        var calls = CallsTo(server, "createRecord");
+        Assert.AreSequenceEqual([false, true, false], calls.Select(HasImages));
+        Assert.AreEqual("Hello", calls[2].Json.GetProperty("record").GetProperty("text").GetString());
+        Assert.AreEqual("cid1", calls[2].Json.GetProperty("record").GetProperty("reply").GetProperty("parent").GetProperty("cid").GetString());
+        var expected = $"Image not posted: {Icon}. The server refused this post's images. com.atproto.repo.createRecord: 400 InvalidRequest: blob too big";
+        Assert.AreSequenceEqual([expected, expected], posted.Notifications.Select(warning => warning.Message));
+        Assert.IsFalse(images.Any(image => image.Uploaded));
+    }
+
+    /// <summary>
+    /// None of these is sent without its images. Without a status, the connection is lost.
+    /// After a lost connection or a server error, the post may have been sent, so sending it again could post it twice.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Unit")]
+    [DataRow(null, "Hello", "uploadBlob", 413)]
+    [DataRow("stop", "Hello", "uploadBlob", 413)]
+    [DataRow("stop", "Hello", "createRecord", 400)]
+    [DataRow("skip", "", "uploadBlob", 413)]
+    [DataRow("skip", " ", "createRecord", 400)]
+    [DataRow("skip", "Hello", "uploadBlob", 401)]
+    [DataRow("skip", "Hello", "uploadBlob", 429)]
+    [DataRow("skip", "Hello", "uploadBlob", 502)]
+    [DataRow("skip", "Hello", "uploadBlob", null)]
+    [DataRow("skip", "Hello", "createRecord", 429)]
+    [DataRow("skip", "Hello", "createRecord", 500)]
+    [DataRow("skip", "Hello", "createRecord", 504)]
+    [DataRow("skip", "Hello", "createRecord", null)]
+    public async Task OtherFailures_StopThePost(string? setting, string text, string method, int? status)
+    {
+        var server = CreateFakeATServer(request => !request.Url.EndsWith(method, StringComparison.Ordinal) ? null
+            : status is { } code ? ((HttpStatusCode)code, TooBig) : throw new HttpRequestException("Connection lost"));
+        await using var connection = await ConnectAsync(server, setting);
+
+        var error = await Assert.ThrowsExactlyAsync<HttpRequestException>(() => connection.PostAsync(CreatePost(text, CreateImage())));
+
+        Assert.AreEqual(status, (int?)error.StatusCode);
+        Assert.HasCount(method == "createRecord" ? 1 : 0, CallsTo(server, "createRecord"));
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public async Task PostThatTimesOut_IsNotSentAgain()
+    {
+        var server = CreateFakeATServer(request
+            => request.Url.EndsWith("createRecord", StringComparison.Ordinal) ? throw new TaskCanceledException("Timed out") : null);
+        await using var connection = await ConnectAsync(server, "skip");
+
+        await Assert.ThrowsExactlyAsync<TaskCanceledException>(() => connection.PostAsync(CreatePost("Hello", CreateImage())));
+
+        Assert.HasCount(1, CallsTo(server, "createRecord"));
+    }
+
+    /// <summary>The images weren't the problem, as it's refused without them too.</summary>
+    [TestMethod]
+    [TestCategory("Unit")]
+    public async Task PostRefusedForAnotherReason_IsAnError()
+    {
+        var server = CreateFakeATServer(request => request.Url.EndsWith("createRecord", StringComparison.Ordinal) ? (HttpStatusCode.BadRequest, "{}") : null);
+        await using var connection = await ConnectAsync(server, "skip");
+
+        await Assert.ThrowsExactlyAsync<HttpRequestException>(() => connection.PostAsync(CreatePost("Hello", CreateImage())));
+
+        Assert.HasCount(2, CallsTo(server, "createRecord"));
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public async Task ImageOverTheLimit_IsLeftOutByItself_OrStopsThePost()
+    {
+        var path = Path.ChangeExtension(Path.GetTempFileName(), ".png");
+        try
+        {
+            var address = new Uri(path).ToString();
+            var server = CreateFakeATServer();
+            await using var skips = await ConnectAsync(server, "skip");
+            await using var stops = await ConnectAsync(server, "stop");
+
+            await File.WriteAllBytesAsync(path, new byte[2_000_000]);
+            await stops.PostAsync(CreatePost("Just fits", CreateImage(address)));
+            await File.WriteAllBytesAsync(path, new byte[2_000_001]);
+            var posted = await skips.PostAsync(CreatePost("Hello", CreateImage(address), CreateImage()));
+            var error = await Assert.ThrowsExactlyAsync<ArgumentException>(() => stops.PostAsync(CreatePost("Hello", CreateImage(address))));
+
+            const string problem = "Bluesky accepts images of up to 2000000 bytes, and this has 2000001";
+            Assert.AreEqual($"{problem}: {address}", error.Message);
+            Assert.AreEqual($"Image not posted: {address}. {problem}.", posted.Notifications.Single().Message);
+            Assert.HasCount(2, CallsTo(server, "uploadBlob"));
+            Assert.HasCount(2, CallsTo(server, "createRecord"));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public async Task MissingImage_IsAnError_EvenIfImagesMayBeSkipped()
+    {
+        using var site = new LocalServer();
+        var server = CreateFakeATServer();
+        await using var connection = await ConnectAsync(server, "skip");
+
+        await Assert.ThrowsExactlyAsync<ArgumentException>(() => connection.PostAsync(CreatePost("Hello", CreateImage($"{site.Url}/gone.png"))));
+
+        Assert.IsEmpty(CallsTo(server, "createRecord"));
+    }
 
     [TestMethod]
     [TestCategory("Unit")]
@@ -300,16 +471,16 @@ public class ATConnectionTests
 
     [TestMethod]
     [TestCategory("Unit")]
-    public async Task UploadImage_FromAWebAddressWithoutAnExtension_UsesTheSitesType()
+    public async Task Image_FromAWebAddressWithoutAnExtension_UsesTheSitesType()
     {
         using var site = new LocalServer();
         var server = CreateFakeATServer();
         await using var connection = new ATConnection(CreateFakeATAccount(), server) { Time = new InstantTime() };
         await connection.ConnectAsync();
 
-        await connection.UploadImage(new CommonPostImage { SourceUrl = $"{site.Url}/picture", AltText = "alt text" });
+        await connection.PostAsync(CreatePost("Hello", CreateImage($"{site.Url}/picture")));
 
-        Assert.AreEqual("image/png", server.Requests.Last().ContentType);
+        Assert.AreEqual("image/png", CallsTo(server, "uploadBlob").Single().ContentType);
     }
 
     [OnlineTest(OnlineTestAttribute.Bluesky, OnlineTestAttribute.Website)]
@@ -341,7 +512,11 @@ public class ATConnectionTests
             ],
             Images = [image],
         };
-        var images = await Task.WhenAll(post.Images.Select(async i => await connection.UploadImage(i)));
+        var images = await Task.WhenAll(post.Images.Select(async i =>
+        {
+            var (data, mimeType) = await i.ReadAsync(CancellationToken.None);
+            return await connection.UploadImage(i, data, mimeType);
+        }));
         Assert.IsTrue(image.Uploaded);
         Assert.IsNotNull(images);
         Assert.AreEqual(post.Images.Count, images.Length);
