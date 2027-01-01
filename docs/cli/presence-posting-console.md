@@ -11,7 +11,7 @@ None of these is required by itself, but the tool needs [a thread](#input), and 
 | Option | What it does | If it's not given | Example |
 | ------ | ------------ | ----------------- | ------- |
 | `-f`, `--input-file` | The formatted thread | Reads `stdin` | `-f formatted.json` |
-| `-p`, `--allow-partial` | Posts to the accounts that can connect, [even if others can't](#if-an-account-cant-connect). It doesn't take a value. | Nothing is posted unless every account can connect | `-p` |
+| `-p`, `--allow-partial` | Posts to the accounts that can connect, [even if others can't](#if-an-account-cant-connect): `true` or `false`. By itself, it means `true`. | Nothing is posted unless every account can connect | `-p` |
 | `--json-path` | Accounts and settings, from a [JSON file](../guides/configuration.md). Can be repeated. | | `--json-path accounts.json` |
 | `-j`, `--json-config` | Accounts and settings, [as JSON](../guides/configuration.md#ways-to-give-configuration). Can be repeated. | | `-j '{ "TEST": { "Console": { "PrintPrefix": "test>" } } }'` |
 | `--json-parameter` | [One setting](../guides/configuration.md#ways-to-give-configuration). Can be repeated. | | `--json-parameter '$.TEST.Console.PrintPrefix: test>'` |

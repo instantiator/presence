@@ -115,6 +115,19 @@ expect "post-thread accepts config from the environment" "$CONFIG" "$(cat config
 run post-thread "$SENT" 0 THREAD="$THREAD" CONFIG="$CONFIG" ALLOW_PARTIAL=true
 expect "post-thread passes on allow-partial, and no other parameters" "--allow-partial" "$(cat parameters)"
 
+for value in TRUE True false FALSE ""; do
+  run post-thread "$SENT" 0 THREAD="$THREAD" ALLOW_PARTIAL="$value"
+  expected=$([[ $value == [Tt]* ]] && echo --allow-partial || true)
+  expect "post-thread accepts allow-partial: '$value'" "0 $expected" "$STATUS $(cat parameters)"
+done
+
+rm received
+for value in yes 1 ture; do
+  run post-thread "$SENT" 0 THREAD="$THREAD" ALLOW_PARTIAL="$value"
+  expect "post-thread refuses allow-partial: '$value'" "1 allow-partial isn't valid. Use one of: true, false" "$STATUS $(cat log)"
+done
+expect "post-thread posts nothing if allow-partial isn't valid" "missing" "$([ -e received ] && echo found || echo missing)"
+
 run post-thread "$SENT" 0 THREAD="$THREAD" CONFIG="$CONFIG" CONFIG_PATH="$PATHS" ALLOW_PARTIAL=true
 expect "post-thread passes on each config path, in order" $'--allow-partial\n--json-path=my  settings.json\n--json-path=-secrets*.json' "$(cat parameters)"
 expect "post-thread gives the tool both config and config-path" "$CONFIG" "$(cat config)"
